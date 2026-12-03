@@ -42,7 +42,7 @@ The prompt and schema live in `factory/prompts/` and are read from `main` at run
 
 | Part | Status |
 |------|--------|
-| Repo, labels, CI, factory issues #1 to #3 | done; carcost issues P1 to P10 next |
+| Repo, labels, CI, issues F1 to F3 (#1 to #3) and P1 to P10 (#21 to #30) | done |
 | Workflow 00 Set state, 01 Refine | built, tested by hand; 01 not yet scheduled |
 | Prompt v1 → v2 + guard rails in n8n | done; results in [`docs/eval-log.md`](docs/eval-log.md) |
 | Workflow 02 Start task, 04 Track PRs, `manual_start.sh` | next (Basic A: Jacob starts the agent by hand) |

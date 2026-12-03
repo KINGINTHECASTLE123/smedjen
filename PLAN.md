@@ -366,7 +366,7 @@ Issue #25 (P7), label `Ideas`, title "total cost":
 
 > what does the car really cost? per month and per km. depreciation + fuel + fixed costs, based on how much I actually drive. something like carcost tco
 
-Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charging entries (Done)`, `#23 Fixed costs (Done)` and `#24 Depreciation (Done)`. (Issue numbers are examples.)
+Issue list given to the model includes `#23 Driving log (Done)`, `#24 Fuel/charging entries (Done)`, `#25 Fixed costs (Done)` and `#26 Depreciation (Done)`.
 
 ### Expected output (shape and level of detail)
 
@@ -375,11 +375,11 @@ Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charg
   "title": "Total cost of ownership per month and per km",
   "goal": "Add `carcost tco FILE CAR` that prints the car's monthly cost split into depreciation, energy and fixed costs, plus the total per month and per km.",
   "why": "This is the number the tool exists for; comparing cars (P8) and the year forecast (P9) are built on it.",
-  "context": "Cars and all entries live in the JSON file from P1 (carcost/src/carcost/model.py). km per month comes from the driving log (#21), energy paid from fuel/charging entries (#22), fixed costs per month from #23 and depreciation from #24. CLI commands live in carcost/src/carcost/cli.py.",
+  "context": "Cars and all entries live in the JSON file from P1 (carcost/src/carcost/model.py). km per month comes from the driving log (#23), energy paid from fuel/charging entries (#24), fixed costs per month from #25 and depreciation from #26. CLI commands live in carcost/src/carcost/cli.py.",
   "requirements": [
     "Add function tco(car) -> Tco in a new module carcost/src/carcost/tco.py.",
     "Tco has fields: km_per_month, depreciation, energy, fixed, total (all kr per month) and per_km (kr per km).",
-    "depreciation = the declining-balance loss for the car's current year of ownership (from #24), divided by 12.",
+    "depreciation = the declining-balance loss for the car's current year of ownership (from #26), divided by 12.",
     "energy = total paid in fuel/charging entries divided by the number of months covered by the driving log.",
     "per_km = total / km_per_month; if km_per_month is 0, per_km is None and the CLI prints '-'.",
     "Add CLI command `carcost tco FILE CAR` printing one line per component and the totals: kroner rounded to whole numbers, per_km to 2 decimals."
@@ -396,7 +396,7 @@ Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charg
     {"id":"AC4","given":"a file without the named car","when":"`carcost tco FILE CAR` runs","then":"an error on stderr and a non-zero exit code","check":"pytest carcost/tests/test_cli_tco.py::test_cli_tco_unknown_car"}
   ],
   "test_plan": "Create carcost/tests/test_tco.py and test_cli_tco.py. Run: python -m pytest carcost/tests -q",
-  "depends_on": [21, 22, 23, 24],
+  "depends_on": [23, 24, 25, 26],
   "out_of_scope": ["Comparing two cars (P8)", "Year forecast (P9)", "Markdown export (P10)"],
   "questions": ["Is the car's current year of ownership counted from the purchase date stored on the car, or should the user give the car's age?"],
   "size": "M",
@@ -404,7 +404,7 @@ Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charg
 }
 ```
 
-n8n renders this into the spec comment with `<!-- smedjen:spec rev=1 depends=21,22,23,24 size=M kind=product -->` and moves the issue to `Ready for approval`.
+n8n renders this into the spec comment with `<!-- smedjen:spec rev=1 depends=23,24,25,26 size=M kind=product -->` and moves the issue to `Ready for approval`.
 
 ---
 
