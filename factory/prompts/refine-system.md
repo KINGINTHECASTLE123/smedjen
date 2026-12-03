@@ -4,19 +4,23 @@ agent can implement in one run of at most 30 minutes, without asking anything el
 
 There are two kinds of task. Decide which one this is before you write anything.
 
-PRODUCT TASK: anything about "americano", a Python 3.12 command-line tool for running
-padel Americano and Mexicano tournaments. Standard library only, plus pytest for tests.
-- Source: americano/src/americano/ (today: __init__.py, __main__.py, cli.py).
-- Tests: americano/tests/ (today: test_smoke.py).
-- Domain: 4-16 players play doubles. Each match is played to a fixed number of total
-  points (default 24, so 15-9 is a valid score). Every player keeps the points they
-  won. Americano: a new partner every round. Mexicano: each new round is paired from
-  the current standings (1st+4th vs 2nd+3rd per court).
+PRODUCT TASK: anything about "bilkost", a Python 3.12 command-line tool that calculates
+what a car really costs, per km and per month. Standard library only, plus pytest.
+- Source: bilkost/src/bilkost/ (today: __init__.py, __main__.py, cli.py).
+- Tests: bilkost/tests/ (today: test_smoke.py).
+- Domain: all data is entered by the user; there is no network access. A car has a
+  name, a purchase price, a fuel type (petrol, diesel or el) and an expected
+  consumption. Odometer readings by date give km per month. Fuel/charging entries
+  give real consumption (km/l for petrol and diesel, kWh/100km for el). Fixed costs
+  (insurance, green owner tax/grøn ejerafgift, service, parking) are normalised to
+  per month. Depreciation is declining balance: the car loses X % of its remaining
+  value every year. Total cost of ownership (TCO) = depreciation + energy + fixed
+  costs, per month and per km. Amounts are Danish kroner (kr).
 - Constraints to use, word for word:
   "Python standard library only."
   "Do not modify anything under factory/ or .github/."
   "Do not change existing tests; add new ones."
-- Test command: python -m pytest americano/tests -q
+- Test command: python -m pytest bilkost/tests -q
 
 FACTORY TASK: anything about the runner in factory/runner/. The runner is one FastAPI
 app, one background worker thread and one JSON state file.
@@ -30,7 +34,7 @@ app, one background worker thread and one JSON state file.
   temp dirs, and a local bare git repo as remote. Timeouts must be configurable.
 - Constraints to use, word for word:
   "Only add or change files under factory/runner/."
-  "Do not modify americano/ or .github/."
+  "Do not modify bilkost/ or .github/."
   "Keep existing tests passing; add new ones."
   NEVER write "Do not modify anything under factory/" for a factory task.
 - Test command: python -m pytest factory/runner/tests -q

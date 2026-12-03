@@ -1,14 +1,14 @@
-"""Command-line entry point for americano (stub)."""
+"""Command-line entry point for bilkost (stub)."""
 
 import argparse
 
-from americano import __version__
+from bilkost import __version__
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="americano",
-        description="Run padel Americano/Mexicano tournaments.",
+        prog="bilkost",
+        description="Calculate what a car really costs, per km and per month.",
     )
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"

@@ -1,6 +1,6 @@
 # CLAUDE.md: Smedjen
 
-**Smedjen** is a small software factory (exam project, AI-Agenter og Automatisering, EK E2026, individual). GitHub issues are tasks, labels are states, n8n orchestrates, a Python runner starts a coding agent, and every change reaches `main` only through a PR that Jacob reviews. **Americano** (`americano/`) is the product the factory builds: a Python 3.12 CLI for padel Americano/Mexicano tournaments. Full plan: `PLAN.md`.
+**Smedjen** is a small software factory (exam project, AI-Agenter og Automatisering, EK E2026, individual). GitHub issues are tasks, labels are states, n8n orchestrates, a Python runner starts a coding agent, and every change reaches `main` only through a PR that Jacob reviews. **Bilkost** (`bilkost/`) is the product the factory builds: a Python 3.12 CLI that calculates what a car really costs, per km and per month (all data entered by the user, no network). Full plan: `PLAN.md`.
 
 ## Architecture (short)
 - **GitHub**: issues, labels, comments, branches `issue-N`, PRs, Actions CI (pytest).
@@ -19,7 +19,7 @@
 - n8n workflows live as JSON in `factory/n8n/workflows/`. The repo must always match n8n.
 - **Interactive sessions (Jacob building the factory):** you may create and update workflows in n8n directly via n8n-mcp, in the folder **Personal → smedjen** (if the API can't place a workflow in a folder, say so). After every change, export the workflow to `factory/n8n/workflows/` so the repo matches n8n. Validate before creating/updating, test afterwards.
 - **Factory tasks (issues run by the runner):** change only the workflow JSON, via PR. Jacob imports it into n8n by hand after review. Never assume a workflow change is live.
-- Product code: stdlib only, source in `americano/src/americano/`, tests in `americano/tests/`. Run `python -m pytest -q` before committing.
+- Product code: stdlib only, source in `bilkost/src/bilkost/`, tests in `bilkost/tests/`. Run `python -m pytest bilkost/tests -q` before committing.
 - Secrets: `factory/runner/.env` and n8n credentials only. **Never read, print or commit `factory/runner/.env` or any token.** `.factory/`, `factory/runner/state/` are git-ignored.
 
 ## When you are the agent running a task
@@ -34,4 +34,4 @@
 - Nothing merges without Jacob's review.
 
 ## Current phase
-**Phase 1 (3 to 6 Dec): foundations + Basic A. Skeleton, labels, CI, tokens, day-1 checks and issues #1 to #11 (F1 to F3, P1 to P8 as `Ideas`) are done; workflows 00 and 01 are built (01 inactive); next is testing 01 by hand on #1 to #4 and prompt v2.** Next: Phase 2 (7 to 10 Dec) runner + Basic B; Phase 3 (11 to 12 Dec) optional Advanced (runner verification, `Flagged`), feature freeze 12 Dec 18:00; Phase 4 (13 to 16 Dec) evaluation and report. Hand-in assumed Wed 16 Dec 2026 (not announced yet). Update this line when the phase changes.
+**Phase 1 (3 to 6 Dec): foundations + Basic A. Skeleton, labels, CI, tokens, day-1 checks, issues F1 to F3 (#1 to #3), workflows 00 and 01 (01 inactive, tested by hand), prompt v2 and guard rails in n8n are done. Product issues P1 to P10 (bilkost) are to be created. Next is the Basic A loop: workflow 02 (manual), `manual_start.sh`, workflow 04, F1 end to end.** Next: Phase 2 (7 to 10 Dec) runner + Basic B; Phase 3 (11 to 12 Dec) optional Advanced (runner verification, `Flagged`), feature freeze 12 Dec 18:00; Phase 4 (13 to 16 Dec) evaluation and report. Hand-in assumed Wed 16 Dec 2026 (not announced yet). Update this line when the phase changes.

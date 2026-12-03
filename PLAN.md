@@ -5,8 +5,8 @@ Author: Jacob (individual project)
 Plan written: Thursday 3 December 2026 (revised the same day with Jacob's answers)
 Target: Basic A + Basic B, solid and demo-able. Advanced only after the gate on 11 December.
 
-> **Smedjen** ("the forge") is the factory. **Americano** is what it builds: a CLI for running
-> padel Americano/Mexicano tournaments. Everything lives in one public repo, `smedjen`.
+> **Smedjen** ("the forge") is the factory. **Bilkost** is what it builds: a CLI that calculates
+> what a car really costs, per km and per month. Everything lives in one public repo, `smedjen`.
 
 ---
 
@@ -24,7 +24,7 @@ Decisions confirmed by Jacob (3 Dec):
 
 Non-blocking assumptions (decided, change only if you disagree):
 
-- Own case (padel tournament CLI) instead of chess. Reasoning in section 1.
+- Own case (bilkost: what a car really costs) instead of chess. Reasoning in section 1.
 - AI step runs locally on **Ollama `qwen3:14b`** with JSON-schema output, called from n8n with a plain HTTP Request node.
 - The GitHub identity is your own account (fine-grained tokens). Factory comments are recognised by a hidden marker, not by a bot account.
 - The product is pure Python 3.12 + stdlib + pytest. No web UI. That keeps every acceptance criterion testable by a command, which the runner and CI can check.
@@ -34,36 +34,38 @@ Non-blocking assumptions (decided, change only if you disagree):
 
 ## 1. Case choice
 
-### Recommendation: own case, "Americano" (padel tournament manager CLI)
+### Recommendation: own case, "Bilkost" (what a car really costs)
 
-| Criterion | Chess (example) | Americano (own case) |
-|-----------|-----------------|----------------------|
+Reason: Jacob knows the car-cost domain and can judge every result himself (is 2.40 kr/km plausible, is the depreciation right) without looking anything up. Reviewing specs and PRs is the human's main job in the factory, so a domain he can check by hand makes every review faster and more reliable.
+
+| Criterion | Chess (example) | Bilkost (own case) |
+|-----------|-----------------|--------------------|
 | Looks like classmates | High risk: most students without a case will pick it, and the 11 ideas are given verbatim | Low risk: nobody else will have it |
-| Shows dependencies | Good (opponents need rules, rating needs stats) | Equally good, and clearer: scheduling, then scores, then standings, then Mexicano and rating |
-| Testability by an agent | Rules are testable, but board UI and "AI opponent" quality are hard to check | Everything is pure logic with exact answers: schedules, sums, rankings, Elo numbers |
+| Shows dependencies | Good (opponents need rules, rating needs stats) | Equally good: the total cost (P7) needs the driving log, real consumption, fixed costs and depreciation; comparison and forecast need the total |
+| Testability by an agent | Rules are testable, but board UI and "AI opponent" quality are hard to check | Everything is arithmetic on data the user enters, with exact answers: km per month, km/l, kr per month, declining balance, break-even km |
 | Size per task | Some tasks (checkmate, hard AI) are too big for a 30-minute agent run | Each task fits in one 10 to 25 minute agent run |
-| Demo value | Fine | Strong: run `americano standings` live and show a table changing after a merged PR |
-| Risk | Agent knows chess very well, so it "over-delivers" and hides factory behaviour | Agent must follow your spec, so the spec template actually matters |
+| Demo value | Fine | Strong: run `bilkost compare` live with Jacob's Toyota Aygo (2015) and Tesla Model Y (2025) and show the break-even distance |
+| Judging results | Jacob would have to check chess rules | Jacob can check every number by hand |
+| Risk | Agent knows chess very well, so it "over-delivers" and hides factory behaviour | Agent knows cars in general but not Jacob's rules (what counts as a cost, how to normalise), so the spec template actually matters |
 
-Chess is safer only if you want zero domain thinking. Americano costs you 15 minutes of domain explanation in the report and gives you a project that is obviously yours.
-
-Domain in two sentences (for the report and for the AI step): In padel **Americano**, 4 to 16 players play doubles; every round each player gets a new partner, every match is played to a fixed number of points (e.g. 24, so a score is 15-9), and each player keeps the points they won. **Mexicano** is the same, but each new round is paired from the current standings (1st+4th vs 2nd+3rd on court 1, and so on).
+Domain in two sentences (for the report and for the AI step): The real cost of a car is **depreciation + energy (fuel or charging) + fixed costs** (insurance, green owner tax/grøn ejerafgift, service, parking), shown per month and per km driven. Everything is entered by the user (purchase price, odometer readings, fuel/charging entries, fixed costs; no network access), and depreciation is declining balance: the car loses X % of its remaining value every year.
 
 ### Product tasks (issues written as rough Ideas)
 
 | ID | Rough idea (what you type as the issue) | Depends on |
 |----|------------------------------------------|------------|
-| P1 | Tournament data model: players, rounds, matches, save/load to a JSON file | none |
-| P2 | CLI: `americano new`, `add-player`, `show` | P1 |
-| P3 | Americano scheduler: fixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players, same seed gives same schedule | P1 |
-| P4 | Score entry: `americano score R2 C1 15-9`, scores must sum to the points-per-match, edit a score | P2, P3 |
-| P5 | Standings: rank by points, tiebreak on wins then point difference, `americano standings` | P4 |
-| P6 | Mexicano mode: next round paired from standings (1+4 vs 2+3 per court) | P5 |
-| P7 | Player stats across saved tournaments: win rate, average points, best partner | P4 |
-| P8 | Doubles Elo rating across tournaments (team rating = average of the two players) | P7 |
-| P9 (spare) | Export standings to Markdown | P5 |
+| P1 | Data model: cars (name, purchase price, fuel type petrol/diesel/el, expected consumption), save/load JSON | none |
+| P2 | CLI: `bilkost add-car`, `list`, `show` | P1 |
+| P3 | Driving log: odometer readings by date → km per month | P1 |
+| P4 | Fuel/charging entries → real consumption (km/l or kWh/100km) | P3 |
+| P5 | Fixed costs: insurance, green owner tax (grøn ejerafgift), service, parking, normalised to per month | P1 |
+| P6 | Depreciation: declining balance at X % per year | P1 |
+| P7 | Total cost per km and per month (TCO) | P3 to P6 |
+| P8 | Compare two cars + break-even km/year between them | P7 |
+| P9 | Year forecast from driving so far | P7 |
+| P10 (spare) | Export report as Markdown | P7 |
 
-The dependency chain P1 → P3 → P4 → P5 → P6 and P4 → P7 → P8 is the "opponents need rules, rating needs stats" structure from the chess example, in your own domain.
+The dependency structure P1 → P3 → P4 → P7, P1 → P5/P6 → P7, then P7 → P8/P9/P10 is the "opponents need rules, rating needs stats" structure from the chess example: the total needs every cost source first, and comparison and forecast need the total.
 
 ### Factory tasks (building the factory with the factory)
 
@@ -76,7 +78,7 @@ The dependency chain P1 → P3 → P4 → P5 → P6 and P4 → P7 → P8 is the 
 | F5 | `metrics.py`: build the evaluation table from GitHub issues + runner run log | Basic B | F3 |
 | F6 | Dependency gate in workflow 02: skip an Approved issue whose dependencies are not Done (agent edits workflow JSON, you import by hand) | Basic B | none |
 
-Target: F1 to F3 + P1 through Basic A, then P2 to P8 + F4 to F6 through Basic B. That is 14 tasks; the hard minimum is 5, a realistic outcome is 10 to 12.
+Target: F1 to F3 + P1 through Basic A, then P2 to P9 + F4 to F6 through Basic B. That is 15 tasks; the hard minimum is 5, a realistic outcome is 10 to 12. P10 is the spare for the live demo.
 
 ---
 
@@ -236,7 +238,7 @@ The AI step outputs JSON matching this structure; a Code node in n8n renders it 
 ### Acceptance criteria
 | ID | Given | When | Then | Checked by |
 |----|-------|------|------|-----------|
-| AC1 | ... | ... | ... | `pytest americano/tests/test_x.py::test_y` |
+| AC1 | ... | ... | ... | `pytest bilkost/tests/test_x.py::test_y` |
 
 ### Test plan
 {{test_plan}}
@@ -282,13 +284,16 @@ You are the refinement step of a small software factory called Smedjen.
 You turn a rough task written by Jacob into a precise specification that a coding
 agent can implement in one run of at most 30 minutes, without asking anything else.
 
-The product is "americano": a Python 3.12 command-line tool for running padel
-Americano and Mexicano tournaments. Pure Python standard library plus pytest.
-Source in americano/src/americano/, tests in americano/tests/.
-Domain: 4-16 players play doubles. Each match is played to a fixed number of total
-points (default 24, so 15-9 is a valid score). Every player keeps the points they
-won. Americano: a new partner every round. Mexicano: each new round is paired
-from the current standings (1st+4th vs 2nd+3rd per court).
+The product is "bilkost": a Python 3.12 command-line tool that calculates what a
+car really costs, per km and per month. Pure Python standard library plus pytest.
+Source in bilkost/src/bilkost/, tests in bilkost/tests/.
+Domain: all data is entered by the user; there is no network access. A car has a
+name, a purchase price, a fuel type (petrol, diesel or el) and an expected
+consumption. Odometer readings by date give km per month; fuel/charging entries
+give real consumption (km/l or kWh/100km). Fixed costs (insurance, green owner tax,
+service, parking) are normalised to per month. Depreciation is declining balance at
+X % per year. Total cost of ownership (TCO) = depreciation + energy + fixed costs,
+per month and per km.
 
 Rules:
 1. Do not invent requirements Jacob did not ask for. If something important is
@@ -357,25 +362,27 @@ OPEN AND CLOSED ISSUES (number, title, state label):
 
 ### Example input
 
-Issue #9, label `Ideas`, title "standings":
+Issue #25 (P7), label `Ideas`, title "total cost":
 
-> show who is winning. total points per player, sorted. if tied maybe wins decide? command should be something like americano standings
+> what does the car really cost? per month and per km. depreciation + fuel + fixed costs, based on how much I actually drive. something like bilkost tco
 
-Issue list given to the model includes `#7 Score entry (Done)` and `#5 CLI new/add-player/show (Done)`.
+Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charging entries (Done)`, `#23 Fixed costs (Done)` and `#24 Depreciation (Done)`. (Issue numbers are examples.)
 
 ### Expected output (shape and level of detail)
 
 ```json
 {
-  "title": "Standings table ranked by points",
-  "goal": "Add `americano standings` that prints all players ranked by total points won, with ties broken by wins and then point difference.",
-  "why": "Players need to see who is winning during and after a tournament; Mexicano pairing (later task) also needs a ranking.",
-  "context": "Scores are stored on Match objects in americano/src/americano/model.py (added in #7). CLI commands live in americano/src/americano/cli.py.",
+  "title": "Total cost of ownership per month and per km",
+  "goal": "Add `bilkost tco FILE CAR` that prints the car's monthly cost split into depreciation, energy and fixed costs, plus the total per month and per km.",
+  "why": "This is the number the tool exists for; comparing cars (P8) and the year forecast (P9) are built on it.",
+  "context": "Cars and all entries live in the JSON file from P1 (bilkost/src/bilkost/model.py). km per month comes from the driving log (#21), energy paid from fuel/charging entries (#22), fixed costs per month from #23 and depreciation from #24. CLI commands live in bilkost/src/bilkost/cli.py.",
   "requirements": [
-    "Add function standings(tournament) -> list[Standing] in a new module americano/src/americano/standings.py.",
-    "Standing has fields: rank, player, points, wins, diff, played.",
-    "Only matches with a score count.",
-    "Add CLI command `americano standings FILE` printing a fixed-width table: rank, player, points, W, diff."
+    "Add function tco(car) -> Tco in a new module bilkost/src/bilkost/tco.py.",
+    "Tco has fields: km_per_month, depreciation, energy, fixed, total (all kr per month) and per_km (kr per km).",
+    "depreciation = the declining-balance loss for the car's current year of ownership (from #24), divided by 12.",
+    "energy = total paid in fuel/charging entries divided by the number of months covered by the driving log.",
+    "per_km = total / km_per_month; if km_per_month is 0, per_km is None and the CLI prints '-'.",
+    "Add CLI command `bilkost tco FILE CAR` printing one line per component and the totals: kroner rounded to whole numbers, per_km to 2 decimals."
   ],
   "constraints": [
     "Python standard library only.",
@@ -383,21 +390,21 @@ Issue list given to the model includes `#7 Score entry (Done)` and `#5 CLI new/a
     "Do not change existing tests; add new ones."
   ],
   "acceptance_criteria": [
-    {"id":"AC1","given":"4 players and one scored match 15-9","when":"standings() is called","then":"the two winners have 15 points and 1 win, the losers 9 points and 0 wins","check":"pytest americano/tests/test_standings.py::test_single_match"},
-    {"id":"AC2","given":"two players tied on points, one has more wins","when":"standings() is called","then":"the player with more wins ranks higher","check":"pytest americano/tests/test_standings.py::test_tiebreak_wins"},
-    {"id":"AC3","given":"tied on points and wins","when":"standings() is called","then":"higher point difference ranks higher","check":"pytest americano/tests/test_standings.py::test_tiebreak_diff"},
-    {"id":"AC4","given":"a saved tournament file","when":"`americano standings FILE` runs","then":"exit code 0 and one table row per player","check":"pytest americano/tests/test_cli_standings.py"}
+    {"id":"AC1","given":"a car bought for 200,000 kr with 15 % depreciation per year, 1,000 km per month, 1,200 kr fuel per month and 1,500 kr fixed costs per month, in its first year","when":"tco() is called","then":"depreciation 2,500, energy 1,200, fixed 1,500, total 5,200 kr per month and per_km 5.20","check":"pytest bilkost/tests/test_tco.py::test_tco_example_car"},
+    {"id":"AC2","given":"a car with no odometer readings","when":"tco() is called","then":"km_per_month is 0 and per_km is None","check":"pytest bilkost/tests/test_tco.py::test_tco_without_driving"},
+    {"id":"AC3","given":"a saved file with the car from AC1","when":"`bilkost tco FILE CAR` runs","then":"exit code 0 and the output shows 5200 kr/month and 5.20 kr/km","check":"pytest bilkost/tests/test_cli_tco.py::test_cli_tco"},
+    {"id":"AC4","given":"a file without the named car","when":"`bilkost tco FILE CAR` runs","then":"an error on stderr and a non-zero exit code","check":"pytest bilkost/tests/test_cli_tco.py::test_cli_tco_unknown_car"}
   ],
-  "test_plan": "Create americano/tests/test_standings.py and test_cli_standings.py. Run: python -m pytest americano/tests -q",
-  "depends_on": [7, 5],
-  "out_of_scope": ["Mexicano pairing", "Export to Markdown or HTML", "Statistics across tournaments"],
-  "questions": ["If players are still tied after wins and point difference, should they share a rank (1, 1, 3) or be ordered alphabetically?"],
-  "size": "S",
-  "advice": "Small and well defined. Answer the tie question or accept 'shared rank' as default, then approve."
+  "test_plan": "Create bilkost/tests/test_tco.py and test_cli_tco.py. Run: python -m pytest bilkost/tests -q",
+  "depends_on": [21, 22, 23, 24],
+  "out_of_scope": ["Comparing two cars (P8)", "Year forecast (P9)", "Markdown export (P10)"],
+  "questions": ["Is the car's current year of ownership counted from the purchase date stored on the car, or should the user give the car's age?"],
+  "size": "M",
+  "advice": "Well defined once the ownership-year question is answered. Check the AC1 numbers by hand before approving."
 }
 ```
 
-n8n renders this into the spec comment with `<!-- smedjen:spec rev=1 depends=7,5 size=S -->` and moves the issue to `Ready for approval`.
+n8n renders this into the spec comment with `<!-- smedjen:spec rev=1 depends=21,22,23,24 size=M kind=product -->` and moves the issue to `Ready for approval`.
 
 ---
 
@@ -590,7 +597,7 @@ smedjen/                         public GitHub repo
 ├── .gitignore                   .factory/, factory/runner/.env, factory/runner/state/, __pycache__/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/idea.md   one-field template: "What do you want? (rough is fine)"
-│   └── workflows/ci.yml         pytest for americano/ and factory/runner/ on every PR
+│   └── workflows/ci.yml         pytest for bilkost/ and factory/runner/ on every PR
 ├── docs/
 │   ├── architecture.md          the two Mermaid diagrams
 │   ├── spec-template.md
@@ -615,9 +622,9 @@ smedjen/                         public GitHub repo
 │       ├── setup_labels.sh      gh api calls creating the 10 labels with colours
 │       ├── manual_start.sh      Basic A: checkout issue-N, render prompt, start interactive claude
 │       └── metrics.py           F5: evaluation table
-└── americano/                   the product the factory builds
+└── bilkost/                     the product the factory builds
     ├── pyproject.toml
-    ├── src/americano/
+    ├── src/bilkost/
     │   ├── __init__.py
     │   └── cli.py               starts as a stub with `--version`
     └── tests/
@@ -634,22 +641,22 @@ Rule for the whole period: **after every task, fill one row in `docs/eval-log.md
 
 | Day | Goal | Done when |
 |-----|------|-----------|
-| **Thu 3 Dec** | Foundations | Repo `smedjen` public; labels created by `setup_labels.sh`; folder skeleton; `americano` stub + smoke test; CI green; CLAUDE.md committed; ✅ `claude -p "say hi" --model claude-opus-5-5 --output-format json` works headless; ✅ Ollama `qwen3:14b` answers from inside the n8n container (`curl host.docker.internal:11434` via an HTTP node); ✅ two fine-grained tokens created; issues F1 to F3 and P1 to P8 written as `Ideas` (rough, 1 to 3 lines each) |
+| **Thu 3 Dec** | Foundations | Repo `smedjen` public; labels created by `setup_labels.sh`; folder skeleton; `bilkost` stub + smoke test; CI green; CLAUDE.md committed; ✅ `claude -p "say hi" --model claude-opus-5-5 --output-format json` works headless; ✅ Ollama `qwen3:14b` answers from inside the n8n container (`curl host.docker.internal:11434` via an HTTP node); ✅ two fine-grained tokens created; issues F1 to F3 and P1 to P10 written as `Ideas` (rough, 1 to 3 lines each) |
 | **Fri 4 Dec** | AI step | Workflows 00 and 01 built in the n8n UI (with Claude Code helping write Code-node JavaScript), exported to the repo. Prompt v1 run on F1, F2, F3, P1. Read every spec critically, adjust the prompt once (commit as prompt v2), note what changed and why (report material) |
 | **Sat 5 Dec** | Basic A loop | Workflows 02 (manual mode) and 04 done. `manual_start.sh` done. **F1 runs through the full loop**: Ideas → spec → you approve → Building → you run the agent → PR → Your QA → merge → Done |
 | **Sun 6 Dec** | Basic A proven | F2 and F3 through Basic A. Runner now exists (built by the factory). P1 through Basic A. Basic A complete with 4 tasks |
 | **Mon 7 Dec** | Runner wired up | Runner tests pass with `fake_agent.py` (done, question, stuck, timeout with `AGENT_TIMEOUT_S=5`). Workflow 03 built. 02 switched to `auto`. End-to-end with fake agent: issue goes Building → Your QA with a PR opened by n8n |
 | **Tue 8 Dec** | Basic B first real runs | P2 and P3 through Basic B with the real agent. Fix whatever breaks |
 | **Wed 9 Dec: supervision** | Show Basic A done, Basic B working. This is your main supervision | Bring: both diagrams, spec template, prompt v2 + one example, live demo of one issue through Basic B (or a recording of P2/P3 if live is risky), eval log with 6 rows. Ask: (1) when is the hand-in? (2) is partial Advanced (verification + metrics, no container) worth doing vs more tasks? (3) is the eval-log structure what they want in the evaluation? |
-| **Thu 10 Dec** | Question and stuck paths, volume | P4 through Basic B. Deliberately write one vague task to trigger a build-time question (e.g. P7 without saying where tournaments are stored) and answer it on the issue. Trigger Stuck once on purpose (temporarily set timeout to 2 min on a real task, then retry it normally). P5 if time |
-| **Fri 11 Dec: Advanced gate** | Decide, then run | Morning gate: go to Advanced only if Basic B ran ≥ 4 tasks without manual label fixing and question + stuck are both demonstrated. If yes: F4 (runner verification + `Flagged`) through the factory. If no: fix reliability. Either way: P5/P6 and F6 (agent edits workflow JSON, you import by hand). ≥ 10 tasks run by evening |
-| **Sat 12 Dec** | Last tasks, freeze | P7, P8 and F5 (metrics). **Feature freeze at 18:00.** After this, only bug fixes. No container spike: there is no time for it with a 16 Dec hand-in; it goes in "future work" |
+| **Thu 10 Dec** | Question and stuck paths, volume | P4 through Basic B. Deliberately write one vague task to trigger a build-time question (e.g. P5 without saying how often each fixed cost is paid: yearly, quarterly or monthly) and answer it on the issue. Trigger Stuck once on purpose (temporarily set timeout to 2 min on a real task, then retry it normally). P5 and P6 if time |
+| **Fri 11 Dec: Advanced gate** | Decide, then run | Morning gate: go to Advanced only if Basic B ran ≥ 4 tasks without manual label fixing and question + stuck are both demonstrated. If yes: F4 (runner verification + `Flagged`) through the factory. If no: fix reliability. Either way: P6/P7 and F6 (agent edits workflow JSON, you import by hand). ≥ 10 tasks run by evening |
+| **Sat 12 Dec** | Last tasks, freeze | P8, P9 and F5 (metrics). **Feature freeze at 18:00.** After this, only bug fixes. No container spike: there is no time for it with a 16 Dec hand-in; it goes in "future work" |
 | **Sun 13 Dec** | Evaluation + report part 1 | Run `metrics.py`, produce the evaluation table. Write report sections: architecture & model choice (1 p), spec template & AI step (1 p), implementation (1 p) |
 | **Mon 14 Dec** | Report part 2 | Evaluation (1.5 p), safety & permissions, reflection & future work (0.5 p). Full draft ≤ 5 pages by evening. Email it to the supervisor if that is allowed, so the 16 Dec session can be used even on hand-in day |
 | **Tue 15 Dec** | Polish, hand-in ready | Final report PDF. README with screenshots of the board and a PR. Export every workflow again and check the JSON in the repo matches what runs in n8n. Record a 3-minute demo video (oral exam fallback). Check repo is public and has no secrets (`git log -p | grep -i token`). **Everything hand-in-ready by evening** |
 | **Wed 16 Dec: supervision + hand-in** | Hand in | Use the supervision for a last check of the report only if it is before the deadline; no new features. Submit report PDF + repo link on WISEflow, tag the repo `hand-in`. If the real deadline turns out to be later, use the extra days for supervisor feedback, one or two extra tasks, and report polish |
 
-Oral exam prep (January, before 11 to 14 Jan): a 10-minute script. 2 min architecture diagram, 2 min spec template + prompt, 4 min live: write an Idea, show the spec, approve, watch it build, open the PR, merge; 2 min evaluation numbers and safety. Keep one small spare Idea (P9) ready for the live demo, and a backup recording.
+Oral exam prep (January, before 11 to 14 Jan): a 10-minute script. 2 min architecture diagram, 2 min spec template + prompt, 4 min live: write an Idea, show the spec, approve, watch it build, open the PR, merge; 2 min evaluation numbers and safety. Keep one small spare Idea (P10, Markdown export) ready for the live demo, and a backup recording. Demo data: Jacob's own Toyota Aygo (2015, petrol) and Tesla Model Y (2025, el), so every number on screen is one he can explain.
 
 ---
 

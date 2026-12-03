@@ -43,10 +43,10 @@ Intervention: review comments on #1 to #3 (written by Claude on Jacob's behalf),
 
 **v2, local harness on the same input** (no comments):
 
-| Issue | Constraints right | 202 / layout from context | AC ids + test command | Questions |
-|-------|-------------------|---------------------------|-----------------------|-----------|
-| #1 factory | yes | yes | yes | 0 (now defensible: context answers most gaps) |
-| #4 product | 2 of 3 (missing "Do not change existing tests") | – | yes | 2 (JSON structure, data types) |
+| Task | Constraints right | Layout from context | AC ids + test command | Questions |
+|------|-------------------|---------------------|-----------------------|-----------|
+| #1 (factory) | yes | yes (202, `state/`) | yes | 0 (defensible: the context answers most gaps) |
+| a product task | 2 of 3 (missing "Do not change existing tests") | – | yes | 2 (file format, data types) |
 
 Still open after v2: the model sometimes drops one required constraint and copies constraints into requirements. A deterministic fix would be for n8n to append the standard constraints itself instead of trusting the model.
 
@@ -58,22 +58,24 @@ Still open after v2: the model sometimes drops one required constraint and copie
 | #2 | constraints, `AGENT_TIMEOUT_S` in AC2, fake agent in test plan | stripping tokens from the agent's env, killpg / SIGKILL, missing result → stuck, `--strict-mcp-config`, test command |
 | #3 | `WORK_DIR`, push only with new commits, token only in push URL, bare repo tests | push on `question`, recreate `.factory/`, test command |
 
-v1 spec for #4 (product): missing "Python standard library only", no questions despite an unspecified JSON format, no module name, no test command.
+The v1 spec for a product task had the same pattern: missing "Python standard library only", no questions despite an unspecified file format, no module name, no test command.
 
 Conclusion: safety rules cannot depend on the model. Constraints, AC ids and the test command are now set deterministically in n8n (Render spec, PR "01 Refine: guard rails set by n8n"). Security details such as token handling must be checked by Jacob at approval and later by tests/runner verification, not trusted to the spec.
 
-**v2 + guard rails on product tasks (live, #5 to #8, rev 1).** Constraints, AC ids and test command correct on all four (set by n8n). Dependencies correct. Two concrete questions per spec (v1: zero). Still wrong: invented CLI arguments (`--players`, tournament id), scope creep into later issues (standings in `show`, Mexicano in #7/#8), and a domain arithmetic error (#6: 7 players → "1 bye", correct is 3). Jacob answered the product questions (FILE argument, all-with-all schedule, overwrite to edit, text tables); Claude posted them as review comments on #4 to #8.
+**v2 + guard rails on four product tasks (live, rev 1).** Constraints, AC ids and test command correct on all four (set by n8n). Dependencies correct. Two concrete questions per spec (v1: zero). Still wrong: invented CLI arguments, scope creep into later issues, and one domain arithmetic error. Jacob answered the product questions; Claude posted the answers as review comments.
 
-**v2 rev 2 after review comments (live, #4 to #8).** Share of review points applied:
+**v2 rev 2 after review comments (live, five product tasks).** Share of review points applied:
 
-| Issue | Applied | Result |
-|-------|---------|--------|
-| #5 | ≈ 90 % (FILE, `--points`, errors, no standings in `show`) | approvable |
-| #8 | ≈ 80 % (no Mexicano, columns, unplayed players) | approvable |
-| #7 | ≈ 80 %, but dropped #6 from dependencies (regression) | one more comment |
-| #6 | ≈ 50 % (fixed the bye count, more cases) but lost the core definition (partners once each, balanced sit-outs), module and CLI command | not approvable |
-| #4 | ≈ 15 % (only the error types); ignored module, dataclasses and fields | not approvable |
+| Task | Applied | Result |
+|------|---------|--------|
+| 1 | ≈ 90 % (CLI arguments, error handling, scope) | approvable |
+| 2 | ≈ 80 % (scope, output columns, edge case) | approvable |
+| 3 | ≈ 80 %, but dropped a dependency (regression) | one more comment |
+| 4 | ≈ 50 % (fixed the arithmetic, more cases) but lost the core definition, module and CLI command | not approvable |
+| 5 | ≈ 15 % (only the error types); ignored module, data structures and fields | not approvable |
 
-Compared with v1 rev 2 (≈ 65 % on #1 to #3), v2 applies behavioural feedback better, but both versions drop design instructions (modules, data structures, invariants) and keep their own earlier structure. All 16 model calls today returned valid JSON on attempt 1 (28 to 47 s), so the retry path is still untested live.
+Compared with v1 rev 2 (≈ 65 % on #1 to #3), v2 applies behavioural feedback better, but both versions drop design instructions (modules, data structures, invariants) and keep their own earlier structure. All 16 model calls on 3 Dec returned valid JSON on attempt 1 (28 to 47 s), so the retry path is still untested live.
+
+The product tasks in this section came from a first product case that was replaced on 3 Dec; the measurements are about the factory and still hold.
 
 Design consequence for workflow 02: the spec cannot be the only channel to the agent. 02 should pass the spec **and all of Jacob's comments on the issue** verbatim, so review notes reach the agent even when the model drops them.

@@ -29,6 +29,6 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `prompt_ref` | `main` | branch/tag the prompt and schema are read from (`factory/prompts/refine-*.{md,json}`) |
 | `only_issues` | `4,5,6,7,8` | limits which issues are worked on; empty = all |
 | `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
-| `test_cmd_product`, `test_cmd_factory` | `python -m pytest americano/tests -q`, `... factory/runner/tests -q` | appended to the test plan if missing |
+| `test_cmd_product`, `test_cmd_factory` | `python -m pytest bilkost/tests -q`, `... factory/runner/tests -q` | appended to the test plan if missing |
 
-Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `americano/` → product). Mixed or missing → product rules plus a question. The kind is written into the spec marker (`kind=`).
+Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `bilkost/` → product). Mixed or missing → product rules plus a question. The kind is written into the spec marker (`kind=`).
