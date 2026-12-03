@@ -6,11 +6,11 @@ on:
     branches: [main]
 
 jobs:
-  americano:
+  bilkost:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: americano
+        working-directory: bilkost
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
