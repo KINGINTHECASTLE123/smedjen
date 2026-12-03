@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "required": ["title", "goal", "why", "context", "requirements", "constraints",
+               "acceptance_criteria", "test_plan", "depends_on", "out_of_scope",
+               "questions", "size", "advice"],
+  "properties": {
+    "title": {"type": "string"},
+    "goal": {"type": "string"},
+    "why": {"type": "string"},
+    "context": {"type": "string"},
+    "requirements": {"type": "array", "items": {"type": "string"}},
+    "constraints": {"type": "array", "items": {"type": "string"}},
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "given", "when", "then", "check"],
+        "properties": {
+          "id": {"type": "string"},
+          "given": {"type": "string"},
+          "when": {"type": "string"},
+          "then": {"type": "string"},
+          "check": {"type": "string"}
+        }
+      }
+    },
+    "test_plan": {"type": "string"},
+    "depends_on": {"type": "array", "items": {"type": "integer"}},
+    "out_of_scope": {"type": "array", "items": {"type": "string"}},
+    "questions": {"type": "array", "items": {"type": "string"}},
+    "size": {"type": "string", "enum": ["S", "M", "L"]},
+    "advice": {"type": "string"}
+  }
+}

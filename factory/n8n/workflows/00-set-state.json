@@ -1,0 +1,249 @@
+{
+  "id": "WcGWbQ4rOyMFPPo3",
+  "name": "00 Set state",
+  "nodes": [
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000001",
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "issue_number",
+              "type": "number"
+            },
+            {
+              "name": "state",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f0c2a10-0000-4000-8000-0000000000a1",
+              "name": "owner",
+              "value": "KINGINTHECASTLE123",
+              "type": "string"
+            },
+            {
+              "id": "6f0c2a10-0000-4000-8000-0000000000a2",
+              "name": "repo",
+              "value": "smedjen",
+              "type": "string"
+            },
+            {
+              "id": "6f0c2a10-0000-4000-8000-0000000000a3",
+              "name": "state_labels",
+              "value": "[\"Ideas\",\"Refining\",\"Ready for approval\",\"Approved\",\"Building\",\"Waiting for you\",\"Your QA\",\"Stuck\",\"Done\"]",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000003",
+      "name": "Valid state?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f0c2a10-0000-4000-8000-0000000000b1",
+              "leftValue": "={{ $('Config').item.json.state_labels.includes($('When called by another workflow').item.json.state) && Number($('When called by another workflow').item.json.issue_number) > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000004",
+      "name": "Unknown state",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        660,
+        160
+      ],
+      "parameters": {
+        "errorMessage": "={{ '00 Set state: invalid input issue_number=' + $('When called by another workflow').item.json.issue_number + ' state=' + $('When called by another workflow').item.json.state }}"
+      }
+    },
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000005",
+      "name": "Get issue",
+      "notes": "Why HTTP: the GitHub node's issue get works, but the label replace (PUT) is not in the GitHub node; one auth style for both calls.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('When called by another workflow').item.json.issue_number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      }
+    },
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000006",
+      "name": "Replace state label",
+      "notes": "Why HTTP: PUT /issues/{n}/labels (replace all labels) has no GitHub node operation. Keeps non-state labels such as Flagged.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -80
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('When called by another workflow').item.json.issue_number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: $json.labels.map(l => l.name).filter(n => !$('Config').item.json.state_labels.includes(n)).concat([$('When called by another workflow').item.json.state]) }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Valid state?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid state?": {
+      "main": [
+        [
+          {
+            "node": "Get issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unknown state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get issue": {
+      "main": [
+        [
+          {
+            "node": "Replace state label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": null
+}

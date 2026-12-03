@@ -273,7 +273,7 @@ _The AI advises; only Jacob sets `Approved`._
 
 ## 5. AI step prompt (first draft)
 
-Stored in `factory/prompts/refine-system.md`. n8n reads it from a Set node (paste the file content there and keep the file as the source of truth; changing the prompt is a PR like any other change).
+Stored in `factory/prompts/refine-system.md` (schema in `refine-schema.json`). Workflow 01 reads both from the repo at runtime via the GitHub Contents API (Config `prompt_ref`, default `main`), so the file is the only copy and changing the prompt is a PR like any other change.
 
 ### System prompt
 
@@ -691,6 +691,7 @@ Limits to state openly in the report:
 - In Basic B the agent runs as your macOS user. Tool allowlists stop accidents, not a determined or prompt-injected agent. Real isolation is the Advanced container on a closed network (only the model API reachable, only the runner holds the token).
 - `acceptEdits` plus an allowlist means no interactive approval during a run. That is acceptable because the blast radius is a throwaway work clone and a branch you must still merge.
 - The public repo is an injection surface; the author allowlist is the control.
+- n8n-mcp holds a full-access n8n API key and is only available in Jacob's interactive sessions (local scope in `~/.claude.json`, not in the repo). Factory agent runs use `--strict-mcp-config`, so the agent gets neither n8n-mcp nor Jacob's other connected MCP servers (Gmail, Drive, Calendar).
 - Demo safety: run the demo on a fresh issue with a small spec, with the runner timeout at 30 min and the fallback recording ready.
 
 ---
