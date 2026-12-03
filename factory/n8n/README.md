@@ -27,7 +27,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `human_login` | `KINGINTHECASTLE123` | only issues/comments by this user are processed |
 | `ollama_url`, `model` | `http://host.docker.internal:11434`, `qwen3:14b` | |
 | `prompt_ref` | `main` | branch/tag the prompt and schema are read from (`factory/prompts/refine-*.{md,json}`) |
-| `only_issues` | `5,6,7,8` | limits which issues are worked on; empty = all |
+| `only_issues` | `4,5,6,7,8` | limits which issues are worked on; empty = all |
 | `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
 | `test_cmd_product`, `test_cmd_factory` | `python -m pytest americano/tests -q`, `... factory/runner/tests -q` | appended to the test plan if missing |
 
