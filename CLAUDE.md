@@ -32,4 +32,4 @@
 - Nothing merges without Jacob's review.
 
 ## Current phase
-**Phase 1 (3 to 6 Dec): foundations + Basic A. Nothing is built yet; start with the repo skeleton, labels and CI.** Next: Phase 2 (7 to 10 Dec) runner + Basic B; Phase 3 (11 to 12 Dec) optional Advanced (runner verification, `Flagged`), feature freeze 12 Dec 18:00; Phase 4 (13 to 16 Dec) evaluation and report. Hand-in assumed Wed 16 Dec 2026 (not announced yet). Update this line when the phase changes.
+**Phase 1 (3 to 6 Dec): foundations + Basic A. Skeleton, labels, CI and issues #1 to #11 (F1 to F3, P1 to P8 as `Ideas`) are done; next is workflows 00 and 01 (AI step).** Next: Phase 2 (7 to 10 Dec) runner + Basic B; Phase 3 (11 to 12 Dec) optional Advanced (runner verification, `Flagged`), feature freeze 12 Dec 18:00; Phase 4 (13 to 16 Dec) evaluation and report. Hand-in assumed Wed 16 Dec 2026 (not announced yet). Update this line when the phase changes.
