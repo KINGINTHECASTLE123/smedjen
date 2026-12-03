@@ -1,0 +1,21 @@
+# Factory working files (agent result, work clones)
+.factory/
+
+# Runner secrets and state
+factory/runner/.env
+factory/runner/state/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
