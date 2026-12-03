@@ -1,0 +1,1367 @@
+{
+  "id": "EWkY5jvRGrrViU4N",
+  "name": "01 Refine",
+  "nodes": [
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000001",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a1",
+              "name": "owner",
+              "value": "KINGINTHECASTLE123",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a2",
+              "name": "repo",
+              "value": "smedjen",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a3",
+              "name": "human_login",
+              "value": "KINGINTHECASTLE123",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a4",
+              "name": "ollama_url",
+              "value": "http://host.docker.internal:11434",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a5",
+              "name": "model",
+              "value": "qwen3:14b",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a6",
+              "name": "prompt_ref",
+              "value": "main",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a7",
+              "name": "only_issues",
+              "value": "1,2,3,4",
+              "type": "string"
+            },
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000a8",
+              "name": "state_labels",
+              "value": "[\"Ideas\",\"Refining\",\"Ready for approval\",\"Approved\",\"Building\",\"Waiting for you\",\"Your QA\",\"Stuck\",\"Done\"]",
+              "type": "array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000003",
+      "name": "Get issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: one call for all issues (open and closed, filtered by creator). The GitHub node cannot filter by creator.",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "creator",
+              "value": "={{ $('Config').item.json.human_login }}"
+            },
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "direction",
+              "value": "asc"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000004",
+      "name": "Classify issues",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "notes": "Why Code: Filter + Sort + Limit + Aggregate considered. One node picks the work for all four branches (oldest Ideas, oldest Refining, all Ready for approval, all Waiting for you) and builds the issue list for the prompt.",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Picks this run's work. Only issues by human_login; PRs dropped; oldest first.\nconst cfg = $('Config').first().json;\nconst NL = '\\n';\nconst STATES = cfg.state_labels;\nconst only = String(cfg.only_issues || '').split(',').map(s => parseInt(s.trim(), 10)).filter(n => n > 0);\nconst issues = $input.all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request && i.user && i.user.login === cfg.human_login)\n  .map(i => ({ number: i.number, title: i.title, body: i.body || '', open: i.state === 'open',\n    state: i.state === 'open' ? ((i.labels || []).map(l => l.name).find(n => STATES.includes(n)) || 'no state') : 'closed' }))\n  .sort((a, b) => a.number - b.number);\nconst issue_list = issues.map(i => `#${i.number} ${i.title} (${i.state})`).join(NL);\nconst known = issues.map(i => ({ number: i.number, state: i.state }));\n// only_issues (e.g. 1,2,3,4) limits which issues are worked on; empty = all\nconst pick = issues.filter(i => i.open && (only.length === 0 || only.includes(i.number)));\nconst out = [];\nconst idea = pick.find(i => i.state === 'Ideas');\nif (idea) out.push({ branch: 'A', number: idea.number });\nconst refining = pick.find(i => i.state === 'Refining');\nif (refining) out.push({ branch: 'B', number: refining.number, title: refining.title, body: refining.body, issue_list, known });\nfor (const i of pick.filter(i => i.state === 'Ready for approval')) out.push({ branch: 'C', number: i.number });\nfor (const i of pick.filter(i => i.state === 'Waiting for you')) out.push({ branch: 'D', number: i.number });\nreturn out.map(json => ({ json, pairedItem: { item: 0 } }));"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000005",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "options": {},
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "A: pick up idea",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "7a1d3b20-0000-4000-8000-0000000000c1",
+                    "leftValue": "={{ $json.branch }}",
+                    "rightValue": "A",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "B: refine",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "7a1d3b20-0000-4000-8000-0000000000c2",
+                    "leftValue": "={{ $json.branch }}",
+                    "rightValue": "B",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "C/D: replies",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "or",
+                "conditions": [
+                  {
+                    "id": "7a1d3b20-0000-4000-8000-0000000000c3",
+                    "leftValue": "={{ $json.branch }}",
+                    "rightValue": "C",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "7a1d3b20-0000-4000-8000-0000000000c4",
+                    "leftValue": "={{ $json.branch }}",
+                    "rightValue": "D",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000006",
+      "name": "Set state: Refining",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WcGWbQ4rOyMFPPo3",
+          "mode": "list",
+          "cachedResultName": "00 Set state"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_number": "={{ $json.number }}",
+            "state": "Refining"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000007",
+      "name": "Get comments (B)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Always outputs data so an issue with no comments still continues.",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000008",
+      "name": "Get system prompt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: GitHub Contents API, raw file. Reads factory/prompts/refine-system.md at Config.prompt_ref so the repo is the source of truth for the prompt.",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/contents/factory/prompts/refine-system.md",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ref",
+              "value": "={{ $('Config').item.json.prompt_ref }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000009",
+      "name": "Get schema",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: GitHub Contents API, raw file factory/prompts/refine-schema.json at Config.prompt_ref.",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/contents/factory/prompts/refine-schema.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ref",
+              "value": "={{ $('Config').item.json.prompt_ref }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000010",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "notes": "Why Code: parsing comment markers and building a multi-part prompt from four sources has no native node.",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the Ollama /api/chat request for the oldest Refining issue.\nconst cfg = $('Config').first().json;\nconst NL = '\\n';\nconst issue = $('Classify issues').all().map(i => i.json).find(i => i.branch === 'B');\nconst comments = $('Get comments (B)').all().map(i => i.json).filter(c => c && c.id);\nconst system = $('Get system prompt').first().json.data;\nconst schema = JSON.parse($('Get schema').first().json.data);\n// Factory comments start with <!-- smedjen:KIND ... -->\nconst kind = c => { const b = String(c.body || '').trimStart(); return b.startsWith('<!-- smedjen:') ? b.slice(13).split(' ')[0].split('-')[0].split('>')[0] : null; };\nconst isHuman = c => !!c.user && c.user.login === cfg.human_login && !kind(c);\nconst t = c => (c ? Date.parse(c.created_at) : 0);\nconst specs = comments.filter(c => kind(c) === 'spec');\nconst lastSpec = specs[specs.length - 1];\nconst lastHuman = comments.filter(isHuman).pop();\nconst lastMarked = comments.filter(c => kind(c)).pop();\n// Guard: a spec is already posted and Jacob has not replied since (e.g. the label change failed last run)\nconst resume = !!lastSpec && t(lastSpec) >= t(lastHuman);\n// Post the AI-failed notice only once per failure\nconst failNoticePosted = !!lastMarked && kind(lastMarked) === 'status' && lastMarked.body.includes('ai-failed') && t(lastMarked) >= t(lastHuman);\nconst convo = comments.filter(c => isHuman(c) || ['spec', 'question'].includes(kind(c)))\n  .map(c => `--- ${isHuman(c) ? 'Jacob' : 'AI'} (${c.created_at}):${NL}${c.body}`).join(NL + NL);\nconst user = [`ISSUE #${issue.number}: ${issue.title}`, 'ROUGH TASK:', issue.body || '(empty)', '',\n  'CONVERSATION SO FAR (oldest first, AI = earlier spec, Jacob = human):', convo || '(none)', '',\n  `PREVIOUS SPEC REVISION: ${specs.length ? specs.length : 'none'}`, '',\n  'OPEN AND CLOSED ISSUES (number, title, state label):', issue.issue_list].join(NL);\nconst body = { model: cfg.model, stream: false, think: false, format: schema,\n  options: { temperature: 0.2, num_ctx: 8192 },\n  messages: [{ role: 'system', content: system }, { role: 'user', content: user }] };\nreturn [{ json: { number: issue.number, rev: specs.length + 1, resume, failNoticePosted,\n  lastCommentId: comments.length ? comments[comments.length - 1].id : null,\n  startedAt: Date.now(), body } }];"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000011",
+      "name": "Spec already posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000d1",
+              "leftValue": "={{ $json.resume }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000012",
+      "name": "Set state: Ready for approval (resume)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        120
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WcGWbQ4rOyMFPPo3",
+          "mode": "list",
+          "cachedResultName": "00 Set state"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_number": "={{ $json.number }}",
+            "state": "Ready for approval"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000013",
+      "name": "Ollama chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Why HTTP: /api/chat with format = JSON schema and think = false; the Ollama model nodes do not expose both. Errors continue so Parse spec can retry once.",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.ollama_url }}/api/chat",
+        "authentication": "none",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 600000
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000014",
+      "name": "Parse spec",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        400
+      ],
+      "notes": "Why Code: JSON.parse plus a check of required fields and types; no native node validates against a schema. attempt = $runIndex + 1 (the retry loops back through Ollama chat).",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Parses and checks the model's JSON. Never throws: returns ok/error for the IF nodes.\nconst res = $input.first().json;\nconst content = res.message ? res.message.content : null;\nlet spec = null;\nlet error = null;\ntry {\n  if (res.error) throw new Error('Ollama call failed: ' + (res.error.message || JSON.stringify(res.error)));\n  if (!content) throw new Error('empty answer from the model');\n  spec = JSON.parse(content);\n  const need = { title: 'string', goal: 'string', why: 'string', context: 'string', test_plan: 'string', advice: 'string',\n    requirements: 'array', constraints: 'array', acceptance_criteria: 'array', depends_on: 'array', out_of_scope: 'array', questions: 'array' };\n  for (const [k, ty] of Object.entries(need)) {\n    const ok = ty === 'array' ? Array.isArray(spec[k]) : typeof spec[k] === 'string' && spec[k].trim() !== '';\n    if (!ok) throw new Error(`field ${k} is missing or not a ${ty}`);\n  }\n  if (!['S', 'M', 'L'].includes(spec.size)) throw new Error('size must be S, M or L');\n  if (spec.acceptance_criteria.length === 0) throw new Error('acceptance_criteria is empty');\n  for (const ac of spec.acceptance_criteria) for (const f of ['id', 'given', 'when', 'then', 'check'])\n    if (typeof ac[f] !== 'string' || ac[f].trim() === '') throw new Error(`an acceptance criterion has no ${f}`);\n} catch (e) { error = e.message; spec = null; }\nreturn [{ json: { ok: error === null, attempt: $runIndex + 1, error, spec, content } }];"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000015",
+      "name": "Spec valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        400
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000d2",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000016",
+      "name": "Retry once?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        560
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000d3",
+              "leftValue": "={{ $json.attempt < 2 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000017",
+      "name": "Build retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        700
+      ],
+      "notes": "Why Code: appends the rejected answer and the error to the chat history; Edit Fields cannot append to an array cleanly.",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Second attempt: same conversation plus the rejected answer and why it was rejected.\nconst req = $('Build request').first().json;\nconst p = $input.first().json;\nconst messages = [...req.body.messages];\nif (p.content) messages.push({ role: 'assistant', content: p.content });\nmessages.push({ role: 'user', content: `Your previous answer was rejected: ${p.error}. Return only JSON that matches the schema, with every required field filled in.` });\nreturn [{ json: { body: { ...req.body, messages } } }];"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000018",
+      "name": "Notice not posted yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        480
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7a1d3b20-0000-4000-8000-0000000000d4",
+              "leftValue": "={{ !$('Build request').first().json.failNoticePosted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000019",
+      "name": "Post failure notice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        480
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Issue stays in Refining; the next run tries again.",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('Build request').first().json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- smedjen:status ai-failed -->' + '\\n' + '**AI step failed** after 2 attempts: ' + $json.error + '. The issue stays in `Refining`; the next run tries again.' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000020",
+      "name": "Render spec",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        300
+      ],
+      "notes": "Why Code: renders the spec template (tables, numbered lists, marker) as Markdown; the Markdown node converts formats but does not template.",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Renders the spec comment (template in PLAN.md section 4).\nconst req = $('Build request').first().json;\nconst known = $('Classify issues').all().map(i => i.json).find(i => i.branch === 'B').known;\nconst NL = '\\n';\nconst p = $input.first().json;\nconst s = p.spec;\nconst stateOf = n => (known.find(k => k.number === n) || {}).state;\n// Keep only real issue numbers, never the issue itself\nconst deps = [...new Set(s.depends_on.map(Number))].filter(n => n !== req.number && stateOf(n));\nconst cell = v => String(v).split('|').join('/').split(NL).join(' ');\nconst list = (a, numbered) => a.length ? a.map((x, i) => (numbered ? `${i + 1}. ` : '- ') + x).join(NL) : '_None._';\nconst secs = Math.round((Date.now() - req.startedAt) / 1000);\nconst md = [\n  `<!-- smedjen:spec rev=${req.rev} depends=${deps.join(',')} size=${s.size} -->`,\n  `## Spec for #${req.number}: ${s.title}`, '',\n  `**Goal.** ${s.goal}`, `**Why.** ${s.why}`, '',\n  '### Context', s.context, '',\n  '### Requirements', list(s.requirements, true), '',\n  '### Constraints', list(s.constraints), '',\n  '### Acceptance criteria',\n  '| ID | Given | When | Then | Checked by |',\n  '|----|-------|------|------|-----------|',\n  ...s.acceptance_criteria.map(a => `| ${cell(a.id)} | ${cell(a.given)} | ${cell(a.when)} | ${cell(a.then)} | ${cell(a.check)} |`), '',\n  '### Test plan', s.test_plan, '',\n  '### Dependencies', deps.length ? deps.map(n => `#${n} (${stateOf(n)})`).join(', ') : 'None', '',\n  '### Out of scope', list(s.out_of_scope), '',\n  '### Questions for Jacob', list(s.questions, true), '',\n  '### Size and advice', `Size: ${s.size}. Advice: ${s.advice}`,\n  '_The AI advises; only Jacob sets `Approved`._', '',\n  `<sub>Revision ${req.rev} · ${req.body.model} · ${secs} s · attempt ${p.attempt}</sub>`\n].join(NL);\nreturn [{ json: { number: req.number, rev: req.rev, seconds: secs, attempt: p.attempt, comment: md, lastCommentId: req.lastCommentId } }];"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000021",
+      "name": "Re-check comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        300
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Double-spec guard: the model call takes 20-60 s.",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000022",
+      "name": "Thread unchanged?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        300
+      ],
+      "notes": "Why Code: IF considered, but the check needs all comment items at once (the API list is split into one item per comment) and must output exactly one item or none.",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Skip posting if a comment arrived while the model was running; the next run refines again.\nconst r = $('Render spec').first().json;\nconst cs = $input.all().map(i => i.json).filter(c => c && c.id);\nconst last = cs.length ? cs[cs.length - 1].id : null;\nif (last !== r.lastCommentId) return [];\nreturn [{ json: r }];"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000023",
+      "name": "Post spec comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls.",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: $json.comment }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000024",
+      "name": "Set state: Ready for approval",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3740,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WcGWbQ4rOyMFPPo3",
+          "mode": "list",
+          "cachedResultName": "00 Set state"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_number": "={{ $('Thread unchanged?').item.json.number }}",
+            "state": "Ready for approval"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000025",
+      "name": "Get comments (C/D)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        900
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Runs once per issue; comments are grouped again by issue_url.",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000026",
+      "name": "Find new replies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        900
+      ],
+      "notes": "Why Code: per issue, compare the newest human comment with the newest marker comment; needs marker parsing and grouping by issue, no native node fits.",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// C: Ready for approval + human comment newer than the newest spec     -> Refining\n// D: Waiting for you    + human comment newer than the newest question -> Approved\nconst cfg = $('Config').first().json;\nconst kind = c => { const b = String(c.body || '').trimStart(); return b.startsWith('<!-- smedjen:') ? b.slice(13).split(' ')[0].split('-')[0].split('>')[0] : null; };\nconst targets = $('Classify issues').all().map(i => i.json).filter(i => i.branch === 'C' || i.branch === 'D');\nconst comments = $input.all().map(i => i.json).filter(c => c && c.id && c.issue_url);\nconst out = [];\nfor (const t of targets) {\n  const cs = comments.filter(c => Number(c.issue_url.split('/').pop()) === t.number);\n  const marker = t.branch === 'C' ? 'spec' : 'question';\n  const lastMarker = cs.filter(c => kind(c) === marker).pop();\n  const lastHuman = cs.filter(c => c.user && c.user.login === cfg.human_login && !kind(c)).pop();\n  if (lastMarker && lastHuman && Date.parse(lastHuman.created_at) > Date.parse(lastMarker.created_at)) {\n    out.push({ json: { issue_number: t.number, state: t.branch === 'C' ? 'Refining' : 'Approved' } });\n  }\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000027",
+      "name": "Set state: from reply",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        900
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WcGWbQ4rOyMFPPo3",
+          "mode": "list",
+          "cachedResultName": "00 Set state"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_number": "={{ $json.issue_number }}",
+            "state": "={{ $json.state }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      }
+    },
+    {
+      "id": "7a1d3b20-0000-4000-8000-000000000028",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "width": 860,
+        "height": 420,
+        "content": "## 01 Refine\nOne GET of all issues by `human_login`, then four branches:\n- **A** oldest `Ideas` -> `Refining` (one per run)\n- **B** oldest `Refining`: comments + prompt and schema from the repo (`prompt_ref`) -> Ollama -> check -> one retry -> render -> guard -> spec comment -> `Ready for approval`\n- **C** `Ready for approval` + newer human comment -> `Refining`\n- **D** `Waiting for you` + newer human comment -> `Approved`\n\nAll label changes go through **00 Set state**.\n`only_issues` in Config limits which issues are worked on (empty = all).\nAI failure: one `ai-failed` notice, issue stays in `Refining`."
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get issues": {
+      "main": [
+        [
+          {
+            "node": "Classify issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify issues": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Set state: Refining",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get comments (B)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get comments (C/D)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments (B)": {
+      "main": [
+        [
+          {
+            "node": "Get system prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get system prompt": {
+      "main": [
+        [
+          {
+            "node": "Get schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get schema": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Spec already posted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spec already posted?": {
+      "main": [
+        [
+          {
+            "node": "Set state: Ready for approval (resume)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ollama chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama chat": {
+      "main": [
+        [
+          {
+            "node": "Parse spec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse spec": {
+      "main": [
+        [
+          {
+            "node": "Spec valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spec valid?": {
+      "main": [
+        [
+          {
+            "node": "Render spec",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry once?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry once?": {
+      "main": [
+        [
+          {
+            "node": "Build retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notice not posted yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build retry": {
+      "main": [
+        [
+          {
+            "node": "Ollama chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notice not posted yet?": {
+      "main": [
+        [
+          {
+            "node": "Post failure notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render spec": {
+      "main": [
+        [
+          {
+            "node": "Re-check comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-check comments": {
+      "main": [
+        [
+          {
+            "node": "Thread unchanged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Thread unchanged?": {
+      "main": [
+        [
+          {
+            "node": "Post spec comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post spec comment": {
+      "main": [
+        [
+          {
+            "node": "Set state: Ready for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments (C/D)": {
+      "main": [
+        [
+          {
+            "node": "Find new replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find new replies": {
+      "main": [
+        [
+          {
+            "node": "Set state: from reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": null
+}

@@ -16,7 +16,9 @@
 - Branch per task: `issue-N`. PR title `#N: <title>`, body contains `Closes #N`.
 - Factory comments start with a hidden marker `<!-- smedjen:spec|question|status ... -->`. A comment without a marker by `KINGINTHECASTLE123` is a human comment. Only issues/comments by that user are processed.
 - Specs declare dependencies in the marker: `depends=3,4`. A task does not start before its dependencies are closed.
-- n8n workflows live as JSON in the repo. Change the JSON in a PR; Jacob imports it into n8n by hand after review. Never assume a workflow change is live.
+- n8n workflows live as JSON in `factory/n8n/workflows/`. The repo must always match n8n.
+- **Interactive sessions (Jacob building the factory):** you may create and update workflows in n8n directly via n8n-mcp, in the folder **Personal → smedjen** (if the API can't place a workflow in a folder, say so). After every change, export the workflow to `factory/n8n/workflows/` so the repo matches n8n. Validate before creating/updating, test afterwards.
+- **Factory tasks (issues run by the runner):** change only the workflow JSON, via PR. Jacob imports it into n8n by hand after review. Never assume a workflow change is live.
 - Product code: stdlib only, source in `americano/src/americano/`, tests in `americano/tests/`. Run `python -m pytest -q` before committing.
 - Secrets: `factory/runner/.env` and n8n credentials only. **Never read, print or commit `factory/runner/.env` or any token.** `.factory/`, `factory/runner/state/` are git-ignored.
 
@@ -32,4 +34,4 @@
 - Nothing merges without Jacob's review.
 
 ## Current phase
-**Phase 1 (3 to 6 Dec): foundations + Basic A. Skeleton, labels, CI, tokens, day-1 checks and issues #1 to #11 (F1 to F3, P1 to P8 as `Ideas`) are done; next is workflows 00 and 01 (AI step).** Next: Phase 2 (7 to 10 Dec) runner + Basic B; Phase 3 (11 to 12 Dec) optional Advanced (runner verification, `Flagged`), feature freeze 12 Dec 18:00; Phase 4 (13 to 16 Dec) evaluation and report. Hand-in assumed Wed 16 Dec 2026 (not announced yet). Update this line when the phase changes.
+**Phase 1 (3 to 6 Dec): foundations + Basic A. Skeleton, labels, CI, tokens, day-1 checks and issues #1 to #11 (F1 to F3, P1 to P8 as `Ideas`) are done; workflows 00 and 01 are built (01 inactive); next is testing 01 by hand on #1 to #4 and prompt v2.** Next: Phase 2 (7 to 10 Dec) runner + Basic B; Phase 3 (11 to 12 Dec) optional Advanced (runner verification, `Flagged`), feature freeze 12 Dec 18:00; Phase 4 (13 to 16 Dec) evaluation and report. Hand-in assumed Wed 16 Dec 2026 (not announced yet). Update this line when the phase changes.
