@@ -1,13 +1,13 @@
-"""Command-line entry point for bilkost (stub)."""
+"""Command-line entry point for carcost (stub)."""
 
 import argparse
 
-from bilkost import __version__
+from carcost import __version__
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="bilkost",
+        prog="carcost",
         description="Calculate what a car really costs, per km and per month.",
     )
     parser.add_argument(
