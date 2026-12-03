@@ -19,6 +19,8 @@ Decisions confirmed by Jacob (3 Dec):
 | Coding agent | **Claude Code with Opus 5.5**, both for building the factory interactively and as the agent the runner starts (`claude -p --model claude-opus-5-5`). |
 | Hand-in date | Not announced yet. **Plan for Wednesday 16 December 2026.** If the real date turns out later, the spare days go to report polish and more tasks, never to new features. |
 | Starting point | **Nothing is built.** The plan starts from an empty repo today. |
+| Claude Code version and plan | **2.1.318**, logged in with a Claude **Pro** account (not Max). Agent runs are covered by the subscription but count against Pro usage limits, which are the tightest. |
+| Day-1 checks (3 Dec) | **Done.** Headless `claude -p` works with `--output-format json`; all planned flags exist; n8n (Docker) reaches Ollama at `host.docker.internal:11434` and `qwen3:14b` is available. |
 
 Non-blocking assumptions (decided, change only if you disagree):
 
@@ -200,12 +202,14 @@ Report angle: measure refinement time per issue and count how often you had to s
 
 | Option | Capability | Cost | Limits |
 |--------|-----------|------|--------|
-| **Claude Code + Opus 5.5 (chosen)** | Anthropic's most capable model in Claude Code: best at following a spec exactly, asking instead of guessing, and multi-file Python + pytest. Headless mode has JSON output, tool allowlists and turn limits built in | Covered by your Claude subscription; `--output-format json` reports turns, duration and an API-equivalent cost per run, which you log as evaluation data. Opus is the most expensive model per token, so the API-equivalent cost will be noticeably higher than Sonnet's: say so in the report | Opus uses up subscription usage windows fastest. Keep tasks S/M, run tasks spread over the day, and use `--model sonnet` as the fallback when you hit the limit (log which model ran each task) |
+| **Claude Code + Opus 5.5 (chosen)** | Anthropic's most capable model in Claude Code: best at following a spec exactly, asking instead of guessing, and multi-file Python + pytest. Headless mode has JSON output, tool allowlists and turn limits built in | Covered by the Claude **Pro** plan (not Max), so it counts against the tightest usage limits; `--output-format json` reports turns, duration and an API-equivalent cost per run, which you log as evaluation data. Opus is the most expensive model per token, so the API-equivalent cost will be noticeably higher than Sonnet's: say so in the report | Opus uses up subscription usage windows fastest. Keep tasks S/M, run tasks spread over the day, and use `--model sonnet` as the fallback when you hit the limit (log which model ran each task) |
 | Claude Code + Sonnet | Slightly weaker, usually enough for S tasks | Cheaper; stretches usage limits | Fallback only; a run on Sonnet is also a small model comparison you can mention in the evaluation |
 | Codex CLI (`codex exec`) | Comparable for this size of task | Needs a ChatGPT plan | Not used. Mention as an alternative: only `agent.py`'s command would change |
 | Local agent via Ollama (qwen3:14b) | Too weak for reliable multi-step tool use and multi-file edits; would make the evaluation about model failure instead of factory design | 0 | Mention in the report as a considered and rejected option. Not tested; no time in a 2-week plan |
 
-Check on day 1 with `claude --help` that the flags used in section 6 exist in your installed version; Claude Code changes often.
+Check on day 1 with `claude --help` that the flags used in section 6 exist in your installed version; Claude Code changes often. (Done 3 Dec, version 2.1.318.)
+
+**Measured baseline (3 Dec):** a trivial `claude -p "say hi"` run costs about **$0.13** API-equivalent with no CLAUDE.md and about **$0.17** inside the repo. That is about 25 to 30k tokens of system prompt, tool definitions and CLAUDE.md before the model writes anything. So every agent run has a fixed overhead, and CLAUDE.md adds about 5k tokens per run, which is a reason to keep it short. Details in `docs/eval-log.md`.
 
 ---
 
@@ -494,18 +498,23 @@ claude -p "$PROMPT" \
   --allowedTools "Read" "Edit" "Write" "Glob" "Grep" \
      "Bash(python -m pytest:*)" "Bash(pytest:*)" \
      "Bash(git status:*)" "Bash(git diff:*)" "Bash(git add:*)" "Bash(git commit:*)" "Bash(git log:*)" \
-  --disallowedTools "Bash(git push:*)" "Bash(gh:*)" "WebFetch" "WebSearch"
+  --disallowedTools "Bash(git push:*)" "Bash(gh:*)" "WebFetch" "WebSearch" \
+  --strict-mcp-config
 ```
 
-Read `num_turns`, `duration_ms` and `total_cost_usd` from the JSON on stdout into the job record. Verify flag names with `claude --help` on day 1. Codex equivalent: `codex exec --full-auto --json "$PROMPT"` with the sandbox set to workspace-write.
+`--strict-mcp-config` without any `--mcp-config` means the agent starts with zero MCP servers, so it only has the allowlisted tools above.
+
+Read `num_turns`, `duration_ms` and `total_cost_usd` from the JSON on stdout into the job record. Flag names verified with `claude --help` on 3 Dec (2.1.318). Note: `--max-turns` is hidden from `claude --help` in 2.1.318 but works (tested). Codex equivalent: `codex exec --full-auto --json "$PROMPT"` with the sandbox set to workspace-write.
 
 ### Where the GitHub tokens live
 
 | Token | Scope (fine-grained, repo `smedjen` only) | Lives in |
 |-------|-------------------------------------------|----------|
-| n8n token | Issues: RW, Pull requests: RW, Contents: Read, Metadata: Read | n8n credential store (GitHub API credential) |
-| Runner token | Contents: RW, Metadata: Read | `factory/runner/.env` (git-ignored), removed from the agent's environment |
+| n8n token | Issues: RW, Pull requests: RW, Contents: Read, Metadata: Read | n8n credential **"GitHub smedjen"**, with Allowed HTTP Request Domains restricted to `api.github.com` |
+| Runner token | Contents: RW, Metadata: Read | `factory/runner/.env` as `RUNNER_GIT_TOKEN`, next to `RUNNER_TOKEN` (shared secret for `X-Factory-Token`); removed from the agent's environment |
 | Agent | none | — |
+
+Status 3 Dec: both tokens are created (90-day expiry, repo `smedjen` only). `factory/runner/.env` is git-ignored (verified with `git check-ignore`); `factory/runner/.env.example` is committed.
 
 Honest Basic B limitation for the report: the agent still runs as your macOS user, so it could in principle read `~/.ssh` or use a `gh` login. The allowlist and stripped environment are policy, not isolation. The Advanced "own container on a closed network" fixes that; mention it as future work if you don't build it.
 
@@ -625,7 +634,7 @@ Rule for the whole period: **after every task, fill one row in `docs/eval-log.md
 
 | Day | Goal | Done when |
 |-----|------|-----------|
-| **Thu 3 Dec** | Foundations | Repo `smedjen` public; labels created by `setup_labels.sh`; folder skeleton; `americano` stub + smoke test; CI green; CLAUDE.md committed; `claude -p "say hi" --model claude-opus-5-5 --output-format json` works headless; Ollama `qwen3:14b` answers from inside the n8n container (`curl host.docker.internal:11434` via an HTTP node); two fine-grained tokens created; issues F1 to F3 and P1 to P8 written as `Ideas` (rough, 1 to 3 lines each) |
+| **Thu 3 Dec** | Foundations | Repo `smedjen` public; labels created by `setup_labels.sh`; folder skeleton; `americano` stub + smoke test; CI green; CLAUDE.md committed; ✅ `claude -p "say hi" --model claude-opus-5-5 --output-format json` works headless; ✅ Ollama `qwen3:14b` answers from inside the n8n container (`curl host.docker.internal:11434` via an HTTP node); ✅ two fine-grained tokens created; issues F1 to F3 and P1 to P8 written as `Ideas` (rough, 1 to 3 lines each) |
 | **Fri 4 Dec** | AI step | Workflows 00 and 01 built in the n8n UI (with Claude Code helping write Code-node JavaScript), exported to the repo. Prompt v1 run on F1, F2, F3, P1. Read every spec critically, adjust the prompt once (commit as prompt v2), note what changed and why (report material) |
 | **Sat 5 Dec** | Basic A loop | Workflows 02 (manual mode) and 04 done. `manual_start.sh` done. **F1 runs through the full loop**: Ideas → spec → you approve → Building → you run the agent → PR → Your QA → merge → Done |
 | **Sun 6 Dec** | Basic A proven | F2 and F3 through Basic A. Runner now exists (built by the factory). P1 through Basic A. Basic A complete with 4 tasks |
@@ -650,7 +659,7 @@ Oral exam prep (January, before 11 to 14 Jan): a 10-minute script. 2 min archite
 |---|------|-------------------|-----------|----------|
 | 1 | n8n workflow logic double-processes or skips issues (comment detection, label races) | High, eats a day | One issue per run, labels changed first, comment markers, `00-set-state` used everywhere, polling interval longer than a run | Move the label by hand and log it in `eval-log.md` as an intervention. That is honest evaluation data, not a failure of the project |
 | 2 | Headless Claude Code hangs on a permission prompt or flags differ from the plan | Medium | Test `claude -p` with the full flag set on day 1 in the work clone; `--max-turns`; the 30-min kill | Switch the agent command to Codex (`codex exec --full-auto`) if you have it, or run that task in Basic A mode by hand |
-| 3 | Subscription usage limit hit in the middle of the task runs (Opus uses it fastest, and you also build with Opus interactively) | High | S/M tasks only; runner tests use the fake agent; don't run tasks back-to-back on 8 to 12 Dec in one usage window; do interactive building and factory runs at different times of day | Switch the runner to `--model sonnet` for the rest of that window and log it; the stuck path handles a rate-limited run (good evaluation data) |
+| 3 | Subscription usage limit hit in the middle of the task runs (Opus uses it fastest, and you also build with Opus interactively) | High: the Pro plan has the tightest usage limits | Check the Usage tab (`/status` in claude) before starting factory runs; near the limit, use `--model sonnet` as fallback and log it. S/M tasks only; runner tests use the fake agent; don't run tasks back-to-back on 8 to 12 Dec in one usage window; do interactive building and factory runs at different times of day | Switch the runner to `--model sonnet` for the rest of that window and log it; the stuck path handles a rate-limited run (good evaluation data) |
 | 4 | Local AI step is slow or returns broken JSON | Medium | `format` schema, `think:false`, temperature 0.2, validate + one retry | `qwen2.5:7b`; if quality is the problem rather than format, accept that you fix specs more often and report it |
 | 5 | Networking and tokens: n8n can't reach the runner/Ollama, push rejected, token scopes wrong | Medium on day 1, low after | Test both URLs from inside n8n on day 1; fine-grained tokens scoped to the one repo with the exact permissions in section 6 | Bind services to `0.0.0.0` (keep the runner token check); run the push by hand once to see the real error |
 | (6) | The report gets squeezed | High: only 3 days for it with a 16 Dec hand-in | Eval log filled after every task; report written 13 to 14 Dec; feature freeze 12 Dec 18:00 | Cut Advanced and extra tasks, never cut evaluation |
@@ -675,6 +684,8 @@ Principle: **the agent proposes, the human disposes.** Every path into `main` go
 | Install packages, network access (web fetch/search) | ❌ | — | ✅ |
 | Hold a GitHub token | ❌ (stripped from env) | n8n: issues/PRs; runner: contents | ✅ |
 | Process issues/comments from other GitHub users | ❌ | ❌ (author allowlist) | ✅ |
+| Use MCP servers | ❌ starts with none (`--strict-mcp-config`), so only the allowlisted tools | — | ✅ |
+| Send the GitHub credential to other hosts | — | ❌ n8n credential "GitHub smedjen" only allowed for `api.github.com` | — |
 
 Limits to state openly in the report:
 - In Basic B the agent runs as your macOS user. Tool allowlists stop accidents, not a determined or prompt-injected agent. Real isolation is the Advanced container on a closed network (only the model API reachable, only the runner holds the token).
