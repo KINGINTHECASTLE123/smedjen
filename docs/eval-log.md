@@ -22,3 +22,30 @@ A trivial headless run, `claude -p "say hi" --output-format json` (Claude Code 2
 | Inside the repo | yes | ≈ 0.17 | ≈ 30k (+ ≈ 5k for CLAUDE.md) |
 
 Takeaway: every run pays about 25 to 30k tokens of overhead, and CLAUDE.md alone adds about 5k per run, so keep it short.
+
+## AI step: prompt v1 → v2 (3 Dec)
+
+Model `qwen3:14b` via Ollama, `think: false`, `temperature: 0.2`, JSON schema in `format`. Every v1 run returned valid JSON on attempt 1 (29 to 44 s per spec, including a local test run).
+
+**v1, live in n8n on #1 to #3 (factory tasks).** Problems found when reading the specs:
+
+| Problem | #1 | #2 | #3 |
+|---------|----|----|----|
+| "Do not modify anything under factory/" on a factory task (agent would be blocked) | yes | yes | yes |
+| Invented details that contradict PLAN.md (201 instead of 202, `main.py`, `state.json`, token from repo-root `.env`) | yes | – | yes |
+| Uncheckable criteria ("30 minutes pass", "no errors are logged") | – | yes | yes |
+| Test plan without a test command | yes | – | – |
+| Questions asked despite real gaps | 0 | 0 | 0 |
+
+Intervention: review comments on #1 to #3 (written by Claude on Jacob's behalf), which sends them back to `Refining` (branch C).
+
+**v2 changes** (`factory/prompts/refine-system.md`): separate PRODUCT and FACTORY sections, each with its own repo context, word-for-word constraints and test command; rules to ask instead of inventing status codes, files and formats; checks must be `path::test` with AC1..ACn and no time spans or log messages; test plan must end with the command.
+
+**v2, local harness on the same input** (no comments):
+
+| Issue | Constraints right | 202 / layout from context | AC ids + test command | Questions |
+|-------|-------------------|---------------------------|-----------------------|-----------|
+| #1 factory | yes | yes | yes | 0 (now defensible: context answers most gaps) |
+| #4 product | 2 of 3 (missing "Do not change existing tests") | – | yes | 2 (JSON structure, data types) |
+
+Still open after v2: the model sometimes drops one required constraint and copies constraints into requirements. A deterministic fix would be for n8n to append the standard constraints itself instead of trusting the model.
