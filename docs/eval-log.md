@@ -49,3 +49,15 @@ Intervention: review comments on #1 to #3 (written by Claude on Jacob's behalf),
 | #4 product | 2 of 3 (missing "Do not change existing tests") | – | yes | 2 (JSON structure, data types) |
 
 Still open after v2: the model sometimes drops one required constraint and copies constraints into requirements. A deterministic fix would be for n8n to append the standard constraints itself instead of trusting the model.
+
+**v1 rev 2 after review comments (live, #1 to #3).** The model applied about two thirds of the feedback, often copying sentences word for word, and dropped exactly the safety details:
+
+| Issue | Applied | Dropped |
+|-------|---------|---------|
+| #1 | `app.py`, `state/jobs.json`, 202, all endpoints, constraint, test command | `X-Factory-Token` / 401, `jobs.py` / `config.py`, fake agent behaviour |
+| #2 | constraints, `AGENT_TIMEOUT_S` in AC2, fake agent in test plan | stripping tokens from the agent's env, killpg / SIGKILL, missing result → stuck, `--strict-mcp-config`, test command |
+| #3 | `WORK_DIR`, push only with new commits, token only in push URL, bare repo tests | push on `question`, recreate `.factory/`, test command |
+
+v1 spec for #4 (product): missing "Python standard library only", no questions despite an unspecified JSON format, no module name, no test command.
+
+Conclusion: safety rules cannot depend on the model. Constraints, AC ids and the test command are now set deterministically in n8n (Render spec, PR "01 Refine: guard rails set by n8n"). Security details such as token handling must be checked by Jacob at approval and later by tests/runner verification, not trusted to the spec.
