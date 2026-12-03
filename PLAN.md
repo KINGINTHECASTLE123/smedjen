@@ -5,7 +5,7 @@ Author: Jacob (individual project)
 Plan written: Thursday 3 December 2026 (revised the same day with Jacob's answers)
 Target: Basic A + Basic B, solid and demo-able. Advanced only after the gate on 11 December.
 
-> **Smedjen** ("the forge") is the factory. **Bilkost** is what it builds: a CLI that calculates
+> **Smedjen** ("the forge") is the factory. **Carcost** is what it builds: a CLI that calculates
 > what a car really costs, per km and per month. Everything lives in one public repo, `smedjen`.
 
 ---
@@ -24,7 +24,7 @@ Decisions confirmed by Jacob (3 Dec):
 
 Non-blocking assumptions (decided, change only if you disagree):
 
-- Own case (bilkost: what a car really costs) instead of chess. Reasoning in section 1.
+- Own case (carcost: what a car really costs) instead of chess. Reasoning in section 1.
 - AI step runs locally on **Ollama `qwen3:14b`** with JSON-schema output, called from n8n with a plain HTTP Request node.
 - The GitHub identity is your own account (fine-grained tokens). Factory comments are recognised by a hidden marker, not by a bot account.
 - The product is pure Python 3.12 + stdlib + pytest. No web UI. That keeps every acceptance criterion testable by a command, which the runner and CI can check.
@@ -34,17 +34,17 @@ Non-blocking assumptions (decided, change only if you disagree):
 
 ## 1. Case choice
 
-### Recommendation: own case, "Bilkost" (what a car really costs)
+### Recommendation: own case, "Carcost" (what a car really costs)
 
 Reason: Jacob knows the car-cost domain and can judge every result himself (is 2.40 kr/km plausible, is the depreciation right) without looking anything up. Reviewing specs and PRs is the human's main job in the factory, so a domain he can check by hand makes every review faster and more reliable.
 
-| Criterion | Chess (example) | Bilkost (own case) |
+| Criterion | Chess (example) | Carcost (own case) |
 |-----------|-----------------|--------------------|
 | Looks like classmates | High risk: most students without a case will pick it, and the 11 ideas are given verbatim | Low risk: nobody else will have it |
 | Shows dependencies | Good (opponents need rules, rating needs stats) | Equally good: the total cost (P7) needs the driving log, real consumption, fixed costs and depreciation; comparison and forecast need the total |
 | Testability by an agent | Rules are testable, but board UI and "AI opponent" quality are hard to check | Everything is arithmetic on data the user enters, with exact answers: km per month, km/l, kr per month, declining balance, break-even km |
 | Size per task | Some tasks (checkmate, hard AI) are too big for a 30-minute agent run | Each task fits in one 10 to 25 minute agent run |
-| Demo value | Fine | Strong: run `bilkost compare` live with Jacob's Toyota Aygo (2015) and Tesla Model Y (2025) and show the break-even distance |
+| Demo value | Fine | Strong: run `carcost compare` live with Jacob's Toyota Aygo (2015) and Tesla Model Y (2025) and show the break-even distance |
 | Judging results | Jacob would have to check chess rules | Jacob can check every number by hand |
 | Risk | Agent knows chess very well, so it "over-delivers" and hides factory behaviour | Agent knows cars in general but not Jacob's rules (what counts as a cost, how to normalise), so the spec template actually matters |
 
@@ -55,7 +55,7 @@ Domain in two sentences (for the report and for the AI step): The real cost of a
 | ID | Rough idea (what you type as the issue) | Depends on |
 |----|------------------------------------------|------------|
 | P1 | Data model: cars (name, purchase price, fuel type petrol/diesel/el, expected consumption), save/load JSON | none |
-| P2 | CLI: `bilkost add-car`, `list`, `show` | P1 |
+| P2 | CLI: `carcost add-car`, `list`, `show` | P1 |
 | P3 | Driving log: odometer readings by date → km per month | P1 |
 | P4 | Fuel/charging entries → real consumption (km/l or kWh/100km) | P3 |
 | P5 | Fixed costs: insurance, green owner tax (grøn ejerafgift), service, parking, normalised to per month | P1 |
@@ -238,7 +238,7 @@ The AI step outputs JSON matching this structure; a Code node in n8n renders it 
 ### Acceptance criteria
 | ID | Given | When | Then | Checked by |
 |----|-------|------|------|-----------|
-| AC1 | ... | ... | ... | `pytest bilkost/tests/test_x.py::test_y` |
+| AC1 | ... | ... | ... | `pytest carcost/tests/test_x.py::test_y` |
 
 ### Test plan
 {{test_plan}}
@@ -284,9 +284,9 @@ You are the refinement step of a small software factory called Smedjen.
 You turn a rough task written by Jacob into a precise specification that a coding
 agent can implement in one run of at most 30 minutes, without asking anything else.
 
-The product is "bilkost": a Python 3.12 command-line tool that calculates what a
+The product is "carcost": a Python 3.12 command-line tool that calculates what a
 car really costs, per km and per month. Pure Python standard library plus pytest.
-Source in bilkost/src/bilkost/, tests in bilkost/tests/.
+Source in carcost/src/carcost/, tests in carcost/tests/.
 Domain: all data is entered by the user; there is no network access. A car has a
 name, a purchase price, a fuel type (petrol, diesel or el) and an expected
 consumption. Odometer readings by date give km per month; fuel/charging entries
@@ -364,7 +364,7 @@ OPEN AND CLOSED ISSUES (number, title, state label):
 
 Issue #25 (P7), label `Ideas`, title "total cost":
 
-> what does the car really cost? per month and per km. depreciation + fuel + fixed costs, based on how much I actually drive. something like bilkost tco
+> what does the car really cost? per month and per km. depreciation + fuel + fixed costs, based on how much I actually drive. something like carcost tco
 
 Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charging entries (Done)`, `#23 Fixed costs (Done)` and `#24 Depreciation (Done)`. (Issue numbers are examples.)
 
@@ -373,16 +373,16 @@ Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charg
 ```json
 {
   "title": "Total cost of ownership per month and per km",
-  "goal": "Add `bilkost tco FILE CAR` that prints the car's monthly cost split into depreciation, energy and fixed costs, plus the total per month and per km.",
+  "goal": "Add `carcost tco FILE CAR` that prints the car's monthly cost split into depreciation, energy and fixed costs, plus the total per month and per km.",
   "why": "This is the number the tool exists for; comparing cars (P8) and the year forecast (P9) are built on it.",
-  "context": "Cars and all entries live in the JSON file from P1 (bilkost/src/bilkost/model.py). km per month comes from the driving log (#21), energy paid from fuel/charging entries (#22), fixed costs per month from #23 and depreciation from #24. CLI commands live in bilkost/src/bilkost/cli.py.",
+  "context": "Cars and all entries live in the JSON file from P1 (carcost/src/carcost/model.py). km per month comes from the driving log (#21), energy paid from fuel/charging entries (#22), fixed costs per month from #23 and depreciation from #24. CLI commands live in carcost/src/carcost/cli.py.",
   "requirements": [
-    "Add function tco(car) -> Tco in a new module bilkost/src/bilkost/tco.py.",
+    "Add function tco(car) -> Tco in a new module carcost/src/carcost/tco.py.",
     "Tco has fields: km_per_month, depreciation, energy, fixed, total (all kr per month) and per_km (kr per km).",
     "depreciation = the declining-balance loss for the car's current year of ownership (from #24), divided by 12.",
     "energy = total paid in fuel/charging entries divided by the number of months covered by the driving log.",
     "per_km = total / km_per_month; if km_per_month is 0, per_km is None and the CLI prints '-'.",
-    "Add CLI command `bilkost tco FILE CAR` printing one line per component and the totals: kroner rounded to whole numbers, per_km to 2 decimals."
+    "Add CLI command `carcost tco FILE CAR` printing one line per component and the totals: kroner rounded to whole numbers, per_km to 2 decimals."
   ],
   "constraints": [
     "Python standard library only.",
@@ -390,12 +390,12 @@ Issue list given to the model includes `#21 Driving log (Done)`, `#22 Fuel/charg
     "Do not change existing tests; add new ones."
   ],
   "acceptance_criteria": [
-    {"id":"AC1","given":"a car bought for 200,000 kr with 15 % depreciation per year, 1,000 km per month, 1,200 kr fuel per month and 1,500 kr fixed costs per month, in its first year","when":"tco() is called","then":"depreciation 2,500, energy 1,200, fixed 1,500, total 5,200 kr per month and per_km 5.20","check":"pytest bilkost/tests/test_tco.py::test_tco_example_car"},
-    {"id":"AC2","given":"a car with no odometer readings","when":"tco() is called","then":"km_per_month is 0 and per_km is None","check":"pytest bilkost/tests/test_tco.py::test_tco_without_driving"},
-    {"id":"AC3","given":"a saved file with the car from AC1","when":"`bilkost tco FILE CAR` runs","then":"exit code 0 and the output shows 5200 kr/month and 5.20 kr/km","check":"pytest bilkost/tests/test_cli_tco.py::test_cli_tco"},
-    {"id":"AC4","given":"a file without the named car","when":"`bilkost tco FILE CAR` runs","then":"an error on stderr and a non-zero exit code","check":"pytest bilkost/tests/test_cli_tco.py::test_cli_tco_unknown_car"}
+    {"id":"AC1","given":"a car bought for 200,000 kr with 15 % depreciation per year, 1,000 km per month, 1,200 kr fuel per month and 1,500 kr fixed costs per month, in its first year","when":"tco() is called","then":"depreciation 2,500, energy 1,200, fixed 1,500, total 5,200 kr per month and per_km 5.20","check":"pytest carcost/tests/test_tco.py::test_tco_example_car"},
+    {"id":"AC2","given":"a car with no odometer readings","when":"tco() is called","then":"km_per_month is 0 and per_km is None","check":"pytest carcost/tests/test_tco.py::test_tco_without_driving"},
+    {"id":"AC3","given":"a saved file with the car from AC1","when":"`carcost tco FILE CAR` runs","then":"exit code 0 and the output shows 5200 kr/month and 5.20 kr/km","check":"pytest carcost/tests/test_cli_tco.py::test_cli_tco"},
+    {"id":"AC4","given":"a file without the named car","when":"`carcost tco FILE CAR` runs","then":"an error on stderr and a non-zero exit code","check":"pytest carcost/tests/test_cli_tco.py::test_cli_tco_unknown_car"}
   ],
-  "test_plan": "Create bilkost/tests/test_tco.py and test_cli_tco.py. Run: python -m pytest bilkost/tests -q",
+  "test_plan": "Create carcost/tests/test_tco.py and test_cli_tco.py. Run: python -m pytest carcost/tests -q",
   "depends_on": [21, 22, 23, 24],
   "out_of_scope": ["Comparing two cars (P8)", "Year forecast (P9)", "Markdown export (P10)"],
   "questions": ["Is the car's current year of ownership counted from the purchase date stored on the car, or should the user give the car's age?"],
@@ -597,7 +597,7 @@ smedjen/                         public GitHub repo
 ├── .gitignore                   .factory/, factory/runner/.env, factory/runner/state/, __pycache__/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/idea.md   one-field template: "What do you want? (rough is fine)"
-│   └── workflows/ci.yml         pytest for bilkost/ and factory/runner/ on every PR
+│   └── workflows/ci.yml         pytest for carcost/ and factory/runner/ on every PR
 ├── docs/
 │   ├── architecture.md          the two Mermaid diagrams
 │   ├── spec-template.md
@@ -622,9 +622,9 @@ smedjen/                         public GitHub repo
 │       ├── setup_labels.sh      gh api calls creating the 10 labels with colours
 │       ├── manual_start.sh      Basic A: checkout issue-N, render prompt, start interactive claude
 │       └── metrics.py           F5: evaluation table
-└── bilkost/                     the product the factory builds
+└── carcost/                     the product the factory builds
     ├── pyproject.toml
-    ├── src/bilkost/
+    ├── src/carcost/
     │   ├── __init__.py
     │   └── cli.py               starts as a stub with `--version`
     └── tests/
@@ -641,7 +641,7 @@ Rule for the whole period: **after every task, fill one row in `docs/eval-log.md
 
 | Day | Goal | Done when |
 |-----|------|-----------|
-| **Thu 3 Dec** | Foundations | Repo `smedjen` public; labels created by `setup_labels.sh`; folder skeleton; `bilkost` stub + smoke test; CI green; CLAUDE.md committed; ✅ `claude -p "say hi" --model claude-opus-5-5 --output-format json` works headless; ✅ Ollama `qwen3:14b` answers from inside the n8n container (`curl host.docker.internal:11434` via an HTTP node); ✅ two fine-grained tokens created; issues F1 to F3 and P1 to P10 written as `Ideas` (rough, 1 to 3 lines each) |
+| **Thu 3 Dec** | Foundations | Repo `smedjen` public; labels created by `setup_labels.sh`; folder skeleton; `carcost` stub + smoke test; CI green; CLAUDE.md committed; ✅ `claude -p "say hi" --model claude-opus-5-5 --output-format json` works headless; ✅ Ollama `qwen3:14b` answers from inside the n8n container (`curl host.docker.internal:11434` via an HTTP node); ✅ two fine-grained tokens created; issues F1 to F3 and P1 to P10 written as `Ideas` (rough, 1 to 3 lines each) |
 | **Fri 4 Dec** | AI step | Workflows 00 and 01 built in the n8n UI (with Claude Code helping write Code-node JavaScript), exported to the repo. Prompt v1 run on F1, F2, F3, P1. Read every spec critically, adjust the prompt once (commit as prompt v2), note what changed and why (report material) |
 | **Sat 5 Dec** | Basic A loop | Workflows 02 (manual mode) and 04 done. `manual_start.sh` done. **F1 runs through the full loop**: Ideas → spec → you approve → Building → you run the agent → PR → Your QA → merge → Done |
 | **Sun 6 Dec** | Basic A proven | F2 and F3 through Basic A. Runner now exists (built by the factory). P1 through Basic A. Basic A complete with 4 tasks |

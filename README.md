@@ -4,7 +4,7 @@ A small software factory, built as an individual exam project in *AI-agenter og 
 
 GitHub issues are tasks, labels are states, n8n orchestrates, a local model writes the specification, and a coding agent (Claude Code) implements it on its own branch. Every change reaches `main` only through a pull request that a human reviews and merges.
 
-The product the factory builds is **bilkost** (`bilkost/`): a Python 3.12 command-line tool that calculates what a car really costs, per km and per month. All prices and data are entered by the user; there is no network access.
+The product the factory builds is **carcost** (`carcost/`): a Python 3.12 command-line tool that calculates what a car really costs, per km and per month. All prices and data are entered by the user; there is no network access.
 
 ## How it works
 
@@ -42,7 +42,7 @@ The prompt and schema live in `factory/prompts/` and are read from `main` at run
 
 | Part | Status |
 |------|--------|
-| Repo, labels, CI, factory issues #1 to #3 | done; bilkost issues P1 to P10 next |
+| Repo, labels, CI, factory issues #1 to #3 | done; carcost issues P1 to P10 next |
 | Workflow 00 Set state, 01 Refine | built, tested by hand; 01 not yet scheduled |
 | Prompt v1 → v2 + guard rails in n8n | done; results in [`docs/eval-log.md`](docs/eval-log.md) |
 | Workflow 02 Start task, 04 Track PRs, `manual_start.sh` | next (Basic A: Jacob starts the agent by hand) |
@@ -54,7 +54,7 @@ The full plan, design decisions and schedule are in [`PLAN.md`](PLAN.md).
 ## Repository layout
 
 ```
-bilkost/              the product (stdlib only, tests with pytest)
+carcost/              the product (stdlib only, tests with pytest)
 factory/
   n8n/                exported n8n workflows + import notes
   prompts/            prompts for the AI step and the coding agent
@@ -79,7 +79,7 @@ Requirements: Docker (n8n), Ollama with `qwen3:14b`, the GitHub CLI.
 
 After changing a workflow in n8n, export it with `factory/scripts/export_workflow.sh <workflow-id> <file>.json` so the repo matches what runs.
 
-Product tests: `python -m pytest bilkost/tests -q`.
+Product tests: `python -m pytest carcost/tests -q`.
 
 ## Safety
 

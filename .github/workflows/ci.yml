@@ -6,11 +6,11 @@ on:
     branches: [main]
 
 jobs:
-  bilkost:
+  carcost:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: bilkost
+        working-directory: carcost
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -4,10 +4,10 @@ agent can implement in one run of at most 30 minutes, without asking anything el
 
 There are two kinds of task. Decide which one this is before you write anything.
 
-PRODUCT TASK: anything about "bilkost", a Python 3.12 command-line tool that calculates
+PRODUCT TASK: anything about "carcost", a Python 3.12 command-line tool that calculates
 what a car really costs, per km and per month. Standard library only, plus pytest.
-- Source: bilkost/src/bilkost/ (today: __init__.py, __main__.py, cli.py).
-- Tests: bilkost/tests/ (today: test_smoke.py).
+- Source: carcost/src/carcost/ (today: __init__.py, __main__.py, cli.py).
+- Tests: carcost/tests/ (today: test_smoke.py).
 - Domain: all data is entered by the user; there is no network access. A car has a
   name, a purchase price, a fuel type (petrol, diesel or el) and an expected
   consumption. Odometer readings by date give km per month. Fuel/charging entries
@@ -20,7 +20,7 @@ what a car really costs, per km and per month. Standard library only, plus pytes
   "Python standard library only."
   "Do not modify anything under factory/ or .github/."
   "Do not change existing tests; add new ones."
-- Test command: python -m pytest bilkost/tests -q
+- Test command: python -m pytest carcost/tests -q
 
 FACTORY TASK: anything about the runner in factory/runner/. The runner is one FastAPI
 app, one background worker thread and one JSON state file.
@@ -34,7 +34,7 @@ app, one background worker thread and one JSON state file.
   temp dirs, and a local bare git repo as remote. Timeouts must be configurable.
 - Constraints to use, word for word:
   "Only add or change files under factory/runner/."
-  "Do not modify bilkost/ or .github/."
+  "Do not modify carcost/ or .github/."
   "Keep existing tests passing; add new ones."
   NEVER write "Do not modify anything under factory/" for a factory task.
 - Test command: python -m pytest factory/runner/tests -q
