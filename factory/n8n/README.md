@@ -31,4 +31,4 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
 | `test_cmd_product`, `test_cmd_factory` | `python -m pytest carcost/tests -q`, `... factory/runner/tests -q` | appended to the test plan if missing |
 
-Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `carcost/` → product). Mixed or missing → product rules plus a question. The kind is written into the spec marker (`kind=`).
+Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `carcost/` → product; the test folders come from `test_cmd_product` / `test_cmd_factory`). A bare test file (`test_x.py::t` or `tests/test_x.py::t`) gets the folder the other checks use, otherwise the product folder, and the footer says "test paths completed by n8n". Mixed locations or a check that is not a test → product rules plus a question. The kind is written into the spec marker (`kind=`).

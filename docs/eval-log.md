@@ -79,3 +79,25 @@ Compared with v1 rev 2 (≈ 65 % on #1 to #3), v2 applies behavioural feedback b
 The product tasks in this section came from a first product case that was replaced on 3 Dec; the measurements are about the factory and still hold.
 
 Design consequence for workflow 02: the spec cannot be the only channel to the agent. 02 should pass the spec **and all of Jacob's comments on the issue** verbatim, so review notes reach the agent even when the model drops them.
+
+## First carcost spec: #21 P1 (3 Dec)
+
+**Live, rev 1 (prompt v2, guard rails).** Dependencies, size, standard constraints and test command were right. Three faults:
+
+| Fault | Cause | Fix |
+|-------|-------|-----|
+| Invented `--save` / `--load` CLI options; the CLI belongs to #22 | scope creep into another issue (seen before) | prompt rule 1: build only what this task asks, nothing that belongs to another issue |
+| Tests added to the existing `test_smoke.py` | prompt only named `test_smoke.py` as today's test file | prompt: new tests go in a new file per module, never in `test_smoke.py` |
+| Checks written as `test_smoke.py::…` without a folder, so Render could not tell the kind and added a needless "product or factory?" question | prompt said `path::test_name` without an example | prompt rule 3 with full-path examples; Render completes a bare test file with the test folder (product by default) and notes it in the footer; the question is now only asked for mixed locations or non-test checks |
+
+Also: requirements were empty and the real requirements sat under constraints (new rule: requirements say what to build, constraints only what must not be done). Jacob's review comment (written by Claude) answered the model's own two questions (file format, error handling) and asked for a module design.
+
+**Local harness after the fix** (same issue, nothing posted):
+
+| Input | CLI invented | Check paths | Requirements | Notes |
+|-------|--------------|-------------|--------------|-------|
+| fresh, no earlier spec | no | full, new `test_model.py` | 4, filled | still no question about error handling |
+| earlier rev 1 spec, no review (×2) | yes | full, new `test_model.py` | as rev 1 | the model copies its own earlier spec; only review comments change it |
+| earlier spec + review comment | no | full | all 7 review points applied | two errors: "file does not exist → `OSError`" on save (review said missing *directory*), and AC1 and AC5 use the same test |
+
+Conclusion: deterministic path completion removes a class of noise, and the prompt fixes work on a fresh spec. They do not undo a bad earlier spec; review comments still do that, and Jacob must still read rev 2 for meaning, not just structure.
