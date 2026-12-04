@@ -550,7 +550,7 @@ All exported to `factory/n8n/workflows/*.json`. After a PR changes one, you impo
 - Trigger: Schedule, every 2 min.
 - Nodes: GET issues label `Building` → IF any: stop (one at a time) → GET issues label `Approved`, author = human, oldest first → Code: read `depends=` from the newest spec marker, look up each dependency's state; pick the first issue whose dependencies are closed (F6 adds a one-time "Blocked by #x" comment) → Set state `Building` → Switch on `mode`:
   - `manual` (Basic A): comment with `<!-- smedjen:status -->` and the exact command `./factory/scripts/manual_start.sh 9`.
-  - `auto` (Basic B): Code: collect spec Markdown + human comments after the spec as `answers` → HTTP POST runner `/jobs`. On 409 or connection error: Set state `Approved` and comment "Runner offline or busy" (so nothing is lost).
+  - `auto` (Basic B): Code: collect spec Markdown + **all** of Jacob's comments on the issue (decided 4 Dec: review notes the model dropped must still reach the agent) as `answers` → HTTP POST runner `/jobs`. On 409 or connection error: Set state `Approved` and comment "Runner offline or busy" (so nothing is lost).
 
 ### 03 Collect results (Basic B: Building → Your QA / Waiting for you / Stuck)
 
