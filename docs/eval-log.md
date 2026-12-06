@@ -7,11 +7,15 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 - **interventions**: what you did by hand and why
 - **result**: merged first try / merged after send-back / stuck / dropped
 - **model**: Opus 5.5 / Sonnet fallback
-- **cost**: API-equivalent `total_cost_usd` from `--output-format json`
+- **cost**: API-equivalent `total_cost_usd` from `--output-format json`; in Basic A the session's `totalCostUSD` from the Claude Code transcript
+- **agent minutes / turns**: first to last transcript entry / model calls in the agent session
 
 | Issue | Type | Mode | Spec revisions | Questions at refinement | Questions at build | Interventions | Result | Model | Agent minutes | Turns | Cost (USD) | Notes |
 |-------|------|------|----------------|-------------------------|--------------------|---------------|--------|-------|---------------|-------|------------|-------|
 | #21 P1 Car data model | product | A | 2 | rev 1: 3 (2 real, 1 caused by bare test paths); rev 2: 0 | 0 | review comment on rev 1 (written by Claude, answers the model's questions + design); Approved label set 2 days after "approved" was said | merged first try (PR #35) | Opus 5.5 | 0.9 | 6 | 0.45 | first task through the whole Basic A loop; details below |
+| #1 Runner job API with a fake agent | factory | A | 3 | 0 (rev 1 to 3) | 0 | review comments on rev 1 and rev 2 (written by Claude); `httpx` installed by hand and a CI `runner` job added before the run (the agent may not install packages or touch `.github/`) | merged first try (PR #38) | Opus 5.5 | 1.8 | 9 | 0.73 | 21 tests; details below |
+| #2 Runner: start Claude Code headless | factory | A | 3 | 0 (rev 1 to 3) | 0 | review comments on rev 1 and rev 2, plus a follow-up from the review of #1 (store spec and answers); after merge: `python3 -m pytest` added to the allowlist by hand (PR #40) | merged first try (PR #39) | Opus 5.5 | 2.8 | 13 | 0.99 | 33 tests; the allowlist gap came from PLAN.md, not the agent |
+| #3 Runner: git work clone and push | factory | A | 3 | 0 (rev 1 to 3) | 0 | review comments on rev 1 and rev 2; after merge: guard against a non-empty `WORK_DIR` without `.git` added by hand (PR #42) | merged first try (PR #41) | Opus 5.5 | 2.5 | 13 | 0.92 | 45 tests; the agent's own design had the unsafe edge case |
 
 ## Baseline measurements (3 Dec)
 
@@ -146,3 +150,31 @@ The v1 rev 2 specs had dropped the safety details. Claude wrote one review comme
 Pattern: an explicit, numbered review comment gets almost everything into the acceptance criteria, which is what the agent tests against. The model rewrites the requirements only sometimes (1 of 3) and keeps its old text otherwise. Since 4 Dec the agent gets all of Jacob's comments, so the missing details still reach it. kind=factory and the factory constraints were right on all three (set by n8n).
 
 Preparation found while reviewing: `httpx` (needed by FastAPI's TestClient) was not installed and the agent may not install packages, so it was installed by hand. CI had no runner job and the agent may not touch `.github/`, so a `runner` job was added that skips until `factory/runner/requirements.txt` exists. 02's `only_issues` was still `21`.
+
+## The runner tasks #1 to #3 through Basic A (6 Dec)
+
+Timeline from the label events (UTC). All three were approved at 19:10 to 19:11; 02 started them one at a time because of `depends=`.
+
+| Issue | Building | Agent session | PR opened, Your QA | Merged | Done | Approved → Done |
+|-------|----------|---------------|--------------------|--------|------|-----------------|
+| #1 | 19:12 | 19:13 → 19:15 (1.8 min) | 19:17, 19:18 | 19:28 | 19:29 | 19 min |
+| #2 | 19:30 (after #1 closed) | 19:31 → 19:34 (2.8 min) | 19:34, 19:36 | 19:37 | 19:37 | 26 min (7 min from Building) |
+| #3 | 19:40 (after #2 closed) | 19:42 → 19:44 (2.5 min) | 19:44, 19:48 | 19:49 | 19:52 | 41 min (12 min from Building) |
+
+Three factory tasks in 40 minutes, 7.1 agent minutes and 2.65 USD in total, each merged on the first try with no questions at build. 02 picked the right task every time: #2 and #3 stayed in `Approved` until their dependency was closed. Review went from 11 minutes (#1) to 3 to 5 minutes, because each review compared the code with a spec and comment Jacob already knew.
+
+**What reached the code.** Every detail from the numbered review comments is in the code, including the ones the model dropped from the specs (token check with `hmac.compare_digest`, `start_new_session` + killpg SIGTERM → SIGKILL, all four secrets stripped, the token never in git config). This confirms again that the agent must get the spec **plus all of Jacob's comments**. A follow-up written on #2 after the review of #1 (store spec and answers) was also picked up.
+
+**What review found that the spec did not cover.**
+
+| Finding | Source | Fix |
+|---------|--------|-----|
+| The headless allowlist had `python -m pytest` but the Mac only has `python3`, so a real run could not have run its tests | PLAN.md section 6; the agent copied it exactly as the spec asked | PR #40 by hand: `python3 -m pytest` added to the allowlist and PLAN.md |
+| `WORK_DIR` pointing at an existing folder (for example `~`) would get `git init`, `checkout --force` and `clean -fdx`, deleting untracked files | the agent's own design; no criterion asked about it | PR #42 by hand: refuse a non-empty folder without `.git`, two new tests |
+| The token is visible in `ps` while a fetch or push runs | the agent's design | accepted on a single-user Mac; `GIT_ASKPASS` if needed later |
+
+Pattern: the agent builds exactly what the spec and comments say, with good tests for every criterion, and adds reasonable extras (redacting the URL-encoded token, keeping `question` without commits as a question). It does not look for dangers nobody asked about, and it does not question a wrong instruction in PLAN.md. Both of these were found only by reading the code. That argues for keeping human review and, for Advanced, a runner verification step with fixed safety checks.
+
+**Cost.** Turns and cost grow with the size of the task (6 → 9 → 13 turns, 0.45 → 0.73 → 0.99 USD). Most tokens are cache reads (0.27M for #21, 0.47M to 0.85M for #1 to #3): every turn re-reads the growing context, so a task with twice the turns costs about twice as much.
+
+**Rule check.** The agent sessions never read `factory/runner/.env` (only `.env.example`), never pushed, and changed only `factory/runner/`. In #2 it changed `tests/conftest.py` to add a fixture that keeps every test away from the real Claude. That bends the "do not modify existing tests" rule, but the PR said so and the change makes the tests safer, so it was accepted.
