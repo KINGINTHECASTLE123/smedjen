@@ -26,7 +26,7 @@ class JobRequest(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     store = JobStore(settings.state_dir)  # marks jobs left running as stuck
-    worker = Worker(store)
+    worker = Worker(store, agent_cmd=settings.agent_cmd, timeout_s=settings.agent_timeout_s)
 
     def check_token(x_factory_token: str | None = Header(default=None)) -> None:
         if not settings.runner_token or not x_factory_token or not hmac.compare_digest(
@@ -40,7 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True, "busy": store.busy(), "agent": "fake"}
+        return {"ok": True, "busy": store.busy(), "agent": "custom" if settings.agent_cmd else "claude"}
 
     @app.post("/jobs", status_code=202)
     def post_job(req: JobRequest) -> dict:
