@@ -31,7 +31,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `human_login` | `KINGINTHECASTLE123` | only issues/comments by this user are processed |
 | `ollama_url`, `model` | `http://host.docker.internal:11434`, `qwen3:14b` | |
 | `prompt_ref` | `main` | branch/tag the prompt and schema are read from (`factory/prompts/refine-*.{md,json}`) |
-| `only_issues` | `1,2,3,21` | limits which issues are worked on; empty = all |
+| `only_issues` | `24,25` | limits which issues are worked on; empty = all |
 | `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
 | `test_cmd_product`, `test_cmd_factory` | `python -m pytest carcost/tests -q`, `... factory/runner/tests -q` | appended to the test plan if missing |
 
@@ -40,9 +40,9 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | Field | Value | Notes |
 |-------|-------|-------|
 | `owner`, `repo`, `human_login`, `state_labels` | as in 01 | |
-| `mode` | `manual` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B): POST the job to the runner first; only on 202 set `Building` and post `<!-- smedjen:status start mode=auto attempt=A -->`. On 409 or no connection nothing changes, and the issue is tried again next run |
+| `mode` | `auto` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B): POST the job to the runner first; only on 202 set `Building` and post `<!-- smedjen:status start mode=auto attempt=A -->`. On 409 or no connection nothing changes, and the issue is tried again next run |
 | `runner_url` | `http://host.docker.internal:8787` | the runner on the Mac (`factory/scripts/start_runner.sh`) |
-| `only_issues` | `1,2,3` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
+| `only_issues` | `24,25` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 
 02 starts at most one task: nothing starts while any open issue is `Building`. It takes the oldest `Approved` issue whose newest spec marker has only closed issues in `depends=`; an issue without a spec, or with an unknown dependency number, is skipped.
 
