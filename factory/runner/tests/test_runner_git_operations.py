@@ -220,3 +220,25 @@ def test_load_env_file_keeps_existing_variables(tmp_path, monkeypatch):
     assert os.environ["SMEDJEN_TEST_A"] == "from-env"
     assert os.environ["SMEDJEN_TEST_B"] == "quoted"
     monkeypatch.delenv("SMEDJEN_TEST_B")
+
+
+def test_non_empty_work_dir_without_git_is_refused(origin, tmp_path):
+    work = tmp_path / "not-a-clone"
+    work.mkdir()
+    keep = work / "keep.txt"
+    keep.write_text("must survive\n", encoding="utf-8")
+    worker = make_worker(tmp_path, GitOps(work, str(origin)), committing_agent())
+
+    fields = worker.run_job(ISSUE, {"issue": ISSUE})
+
+    assert fields["status"] == "stuck"
+    assert fields["stuck_reason"].startswith("git: WORK_DIR")
+    assert keep.read_text(encoding="utf-8") == "must survive\n"
+    assert not (work / ".git").exists()
+
+
+def test_empty_work_dir_is_used(origin, tmp_path):
+    work = tmp_path / "empty"
+    work.mkdir()
+    assert GitOps(work, str(origin)).prepare(ISSUE) == work
+    assert git(work, "rev-parse", "--abbrev-ref", "HEAD") == BRANCH
