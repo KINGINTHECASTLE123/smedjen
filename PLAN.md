@@ -503,7 +503,7 @@ claude -p "$PROMPT" \
   --max-turns 60 \
   --permission-mode acceptEdits \
   --allowedTools "Read" "Edit" "Write" "Glob" "Grep" \
-     "Bash(python -m pytest:*)" "Bash(pytest:*)" \
+     "Bash(python -m pytest:*)" "Bash(python3 -m pytest:*)" "Bash(pytest:*)" \
      "Bash(git status:*)" "Bash(git diff:*)" "Bash(git add:*)" "Bash(git commit:*)" "Bash(git log:*)" \
   --disallowedTools "Bash(git push:*)" "Bash(gh:*)" "WebFetch" "WebSearch" \
   --strict-mcp-config
