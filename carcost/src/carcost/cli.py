@@ -1,8 +1,21 @@
-"""Command-line entry point for carcost (stub)."""
+"""Command-line entry point for carcost.
+
+Usage: ``carcost [--file PATH] add-car|list|show``. The data file defaults to
+``carcost.json`` in the current directory.
+"""
 
 import argparse
+import sys
 
 from carcost import __version__
+from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
+
+DEFAULT_FILE = "carcost.json"
+UNITS = {"petrol": "km/l", "diesel": "km/l", "el": "kWh/100km"}
+
+
+class CliError(Exception):
+    """An error reported as ``carcost: error: <message>`` with exit code 1."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -13,13 +26,106 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
+    parser.add_argument(
+        "--file",
+        default=DEFAULT_FILE,
+        metavar="PATH",
+        help=f"car data file (default: {DEFAULT_FILE} in the current directory)",
+    )
+    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    add = subparsers.add_parser("add-car", help="add a car")
+    add.add_argument("--name", required=True, help="name of the car")
+    add.add_argument("--price", required=True, type=int, help="purchase price in whole kroner")
+    add.add_argument("--fuel", required=True, choices=FUEL_TYPES, help="fuel type")
+    add.add_argument(
+        "--consumption",
+        required=True,
+        type=float,
+        help="expected consumption (km/l for petrol and diesel, kWh/100km for el)",
+    )
+
+    subparsers.add_parser("list", help="list all cars")
+
+    show = subparsers.add_parser("show", help="show one car")
+    show.add_argument("name", help="name of the car")
+
     return parser
+
+
+def _format_consumption(car: Car) -> str:
+    return f"{car.expected_consumption} {UNITS[car.fuel_type]}"
+
+
+def _load(path: str) -> list[Car]:
+    try:
+        return load_cars(path)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(f"Could not open file '{path}': [Errno {exc.errno}] {exc.strerror}.") from exc
+
+
+def _add_car(args: argparse.Namespace) -> None:
+    if args.price < 0:
+        raise CliError("Price must be a positive integer.")
+    if args.consumption < 0:
+        raise CliError("Consumption must be a positive number.")
+    cars = _load(args.file)
+    if any(car.name == args.name for car in cars):
+        raise CliError(f"A car named '{args.name}' already exists.")
+    car = Car(
+        name=args.name,
+        purchase_price=args.price,
+        fuel_type=args.fuel,
+        expected_consumption=args.consumption,
+    )
+    try:
+        save_cars(args.file, cars + [car])
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(
+            f"Could not open file '{args.file}': [Errno {exc.errno}] {exc.strerror}."
+        ) from exc
+    print(f"Added {args.name}.")
+
+
+def _list(args: argparse.Namespace) -> None:
+    cars = _load(args.file)
+    if not cars:
+        print(f"No cars in {args.file}.")
+        return
+    for car in cars:
+        print(f"{car.name}: {car.fuel_type}, {car.purchase_price} kr, {_format_consumption(car)}")
+
+
+def _show(args: argparse.Namespace) -> None:
+    cars = _load(args.file)
+    for car in cars:
+        if car.name == args.name:
+            print(f"Name: {car.name}")
+            print(f"Fuel type: {car.fuel_type}")
+            print(f"Purchase price: {car.purchase_price} kr")
+            print(f"Expected consumption: {_format_consumption(car)}")
+            return
+    raise CliError(f"No car named '{args.name}' found.")
+
+
+COMMANDS = {"add-car": _add_car, "list": _list, "show": _show}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    parser.parse_args(argv)
-    parser.print_help()
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
+    try:
+        COMMANDS[args.command](args)
+    except CliError as exc:
+        print(f"carcost: error: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 
