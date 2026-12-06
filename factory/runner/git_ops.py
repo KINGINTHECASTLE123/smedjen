@@ -92,9 +92,15 @@ class GitOps:
     # -- public API -----------------------------------------------------------
 
     def ensure_clone(self) -> None:
-        """Create the work clone at WORK_DIR if it does not exist yet (init + plain origin)."""
+        """Create the work clone at WORK_DIR if it does not exist yet (init + plain origin).
+
+        Refuses a non-empty folder without .git: prepare() runs `checkout --force` and
+        `clean -fdx`, which would delete untracked files there (for example WORK_DIR=~).
+        """
         if (self.work_dir / ".git").exists():
             return
+        if self.work_dir.exists() and any(self.work_dir.iterdir()):
+            raise GitError(f"WORK_DIR {self.work_dir} is not empty and not a git clone; refusing to use it")
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self._git("init", "--quiet")
         self._git("remote", "add", "origin", self.repo_url)
