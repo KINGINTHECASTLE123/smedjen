@@ -1,8 +1,9 @@
 """Job store (state/jobs.json) and the single worker thread.
 
-One job runs at a time. The worker renders the prompt from the request, runs the
-agent (agent.py) in a temporary directory and stores the result on the job.
-The git work clone comes in #3.
+One job runs at a time. With a GitOps (git_ops.py) the worker prepares the work
+clone on issue-N, runs the agent there and pushes the branch afterwards; without
+one (tests) the agent runs in a temporary directory. A failed git command makes
+the job stuck with reason "git: <short message>" (token removed).
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import agent
 import prompt
+from git_ops import GitError, GitOps
 
 
 class BusyError(Exception):
@@ -112,9 +114,17 @@ class JobStore:
 class Worker:
     """Starts at most one background thread at a time."""
 
-    def __init__(self, store: JobStore, agent_fn=None, agent_cmd: str | None = None, timeout_s: float = 1800):
+    def __init__(
+        self,
+        store: JobStore,
+        agent_fn=None,
+        agent_cmd: str | None = None,
+        timeout_s: float = 1800,
+        git: GitOps | None = None,
+    ):
         """agent_fn(workdir, request) -> fields; default: render the prompt and run agent.run."""
         self.store = store
+        self.git = git
         self.agent_cmd = agent_cmd
         self.timeout_s = timeout_s
         self.agent_fn = agent_fn or self._run_agent
@@ -128,10 +138,19 @@ class Worker:
         threading.Thread(target=self._run, args=(job["issue"], dict(request)), daemon=True).start()
         return job
 
-    def _run(self, issue: int, request: dict) -> None:
+    def run_job(self, issue: int, request: dict) -> dict:
+        """Run one job synchronously and return the fields to store on it."""
         try:
-            with tempfile.TemporaryDirectory(prefix=f"smedjen-issue-{issue}-") as tmp:
-                fields = self.agent_fn(Path(tmp), request)
+            if self.git is None:
+                with tempfile.TemporaryDirectory(prefix=f"smedjen-issue-{issue}-") as tmp:
+                    return self.agent_fn(Path(tmp), request)
+            workdir = self.git.prepare(issue)
+            fields = self.agent_fn(workdir, request)
+            return self.git.finish(issue, fields)
+        except GitError as exc:
+            return {"status": "stuck", "stuck_reason": f"git: {exc}"}
         except Exception as exc:  # never leave a job running forever
-            fields = {"status": "stuck", "stuck_reason": f"runner error: {exc}"}
-        self.store.finish(issue, **fields)
+            return {"status": "stuck", "stuck_reason": f"runner error: {exc}"}
+
+    def _run(self, issue: int, request: dict) -> None:
+        self.store.finish(issue, **self.run_job(issue, request))

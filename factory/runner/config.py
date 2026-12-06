@@ -5,6 +5,14 @@ STATE_DIR     directory for jobs.json (default: factory/runner/state)
 AGENT_CMD     agent command line (default: unset = real Claude Code, see agent.py);
               tests set it to `python fake_agent.py`. The prompt is appended as last argument.
 AGENT_TIMEOUT_S  seconds before the agent is killed (default 1800)
+WORK_DIR      git work clone for the agent (default ~/smedjen-work); see git_ops.py
+REPO_URL      repository the work clone fetches from and pushes to
+              (default https://github.com/KINGINTHECASTLE123/smedjen.git)
+RUNNER_GIT_TOKEN  GitHub token, used only in the URL of one fetch/push command
+
+load_settings() also reads factory/runner/.env (KEY=VALUE lines); variables already
+set in the environment win. Settings(...) built directly (tests) has no work clone:
+the agent then runs in a temporary directory without git.
 """
 
 from __future__ import annotations
@@ -14,6 +22,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 RUNNER_DIR = Path(__file__).resolve().parent
+ENV_FILE = RUNNER_DIR / ".env"
+DEFAULT_WORK_DIR = "~/smedjen-work"
+DEFAULT_REPO_URL = "https://github.com/KINGINTHECASTLE123/smedjen.git"
 
 
 @dataclass(frozen=True)
@@ -22,10 +33,33 @@ class Settings:
     state_dir: Path
     agent_cmd: str | None = field(default_factory=lambda: os.environ.get("AGENT_CMD") or None)
     agent_timeout_s: float = field(default_factory=lambda: float(os.environ.get("AGENT_TIMEOUT_S") or 1800))
+    work_dir: Path | None = None
+    repo_url: str = DEFAULT_REPO_URL
+    git_token: str | None = field(default=None, repr=False)
+
+
+def load_env_file(path: Path = ENV_FILE) -> None:
+    """Put KEY=VALUE lines from path into os.environ (existing variables win)."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
 
 
 def load_settings() -> Settings:
+    load_env_file()
     return Settings(
         runner_token=os.environ.get("RUNNER_TOKEN", ""),
         state_dir=Path(os.environ.get("STATE_DIR") or RUNNER_DIR / "state"),
+        work_dir=Path(os.environ.get("WORK_DIR") or DEFAULT_WORK_DIR).expanduser(),
+        repo_url=os.environ.get("REPO_URL") or DEFAULT_REPO_URL,
+        git_token=os.environ.get("RUNNER_GIT_TOKEN") or None,
     )

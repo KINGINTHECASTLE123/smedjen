@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from config import Settings, load_settings
+from git_ops import GitOps
 from jobs import BusyError, JobStore, Worker
 
 
@@ -26,7 +27,8 @@ class JobRequest(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     store = JobStore(settings.state_dir)  # marks jobs left running as stuck
-    worker = Worker(store, agent_cmd=settings.agent_cmd, timeout_s=settings.agent_timeout_s)
+    git = GitOps(settings.work_dir, settings.repo_url, settings.git_token) if settings.work_dir else None
+    worker = Worker(store, agent_cmd=settings.agent_cmd, timeout_s=settings.agent_timeout_s, git=git)
 
     def check_token(x_factory_token: str | None = Header(default=None)) -> None:
         if not settings.runner_token or not x_factory_token or not hmac.compare_digest(
