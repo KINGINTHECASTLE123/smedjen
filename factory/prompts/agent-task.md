@@ -24,6 +24,7 @@ issue on the branch issue-{{number}}, which is already checked out.
    network.
 4. Write the tests from the acceptance criteria: each "Checked by" is the exact test to
    write. Implement, then run the test command from the test plan until it passes.
+   If `python` is not found, run the same command with `python3`.
 5. Commit on issue-{{number}} with a message that starts with "#{{number}}: ".
    Do not push, open pull requests, merge or switch branches.
 6. Before you stop, write .factory/result.json (it is git-ignored, do not commit it):
