@@ -1,0 +1,87 @@
+"""Smedjen runner: FastAPI endpoints and token check.
+
+Start (from factory/runner/, with RUNNER_TOKEN in the environment):
+    uvicorn app:app --host 0.0.0.0 --port 8787
+"""
+
+from __future__ import annotations
+
+import hmac
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from config import Settings, load_settings
+from jobs import BusyError, JobStore, Worker
+
+
+class JobRequest(BaseModel):
+    issue: int = Field(gt=0)
+    title: str = ""
+    spec_markdown: str = ""
+    answers: list[str] = []
+    attempt: int = 1
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    store = JobStore(settings.state_dir)  # marks jobs left running as stuck
+    worker = Worker(store)
+
+    def check_token(x_factory_token: str | None = Header(default=None)) -> None:
+        if not settings.runner_token or not x_factory_token or not hmac.compare_digest(
+            x_factory_token.encode(), settings.runner_token.encode()
+        ):
+            raise HTTPException(status_code=401, detail="missing or wrong X-Factory-Token")
+
+    app = FastAPI(title="Smedjen runner", dependencies=[Depends(check_token)])
+    app.state.store = store
+    app.state.worker = worker
+
+    @app.get("/health")
+    def health() -> dict:
+        return {"ok": True, "busy": store.busy(), "agent": "fake"}
+
+    @app.post("/jobs", status_code=202)
+    def post_job(req: JobRequest) -> dict:
+        try:
+            job = worker.submit(req.model_dump())
+        except BusyError:
+            raise HTTPException(status_code=409, detail="a job is already running")
+        return {"issue": job["issue"], "status": job["status"]}
+
+    @app.get("/jobs")
+    def list_jobs(unacked: int = 0) -> list[dict]:
+        return store.list(unacked=bool(unacked))
+
+    @app.get("/jobs/{issue}")
+    def get_job(issue: int) -> dict:
+        job = store.get(issue)
+        if job is None:
+            raise HTTPException(status_code=404, detail=f"no job for issue {issue}")
+        return job
+
+    @app.post("/jobs/{issue}/ack")
+    def ack_job(issue: int) -> dict:
+        job = store.get(issue)
+        if job is None:
+            raise HTTPException(status_code=404, detail=f"no job for issue {issue}")
+        if job["status"] == "running":
+            raise HTTPException(status_code=409, detail="job is still running")
+        return store.ack(issue)
+
+    return app
+
+
+_app: FastAPI | None = None
+
+
+def __getattr__(name: str):
+    # `uvicorn app:app` builds the app on first access, so importing this module
+    # (e.g. in tests) never touches the real state/jobs.json.
+    global _app
+    if name == "app":
+        if _app is None:
+            _app = create_app()
+        return _app
+    raise AttributeError(name)
