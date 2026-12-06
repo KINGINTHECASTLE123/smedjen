@@ -242,3 +242,17 @@ def test_empty_work_dir_is_used(origin, tmp_path):
     work.mkdir()
     assert GitOps(work, str(origin)).prepare(ISSUE) == work
     assert git(work, "rev-parse", "--abbrev-ref", "HEAD") == BRANCH
+
+
+def test_fake_agent_commit_mode_reaches_push(origin, tmp_path, monkeypatch):
+    """start_runner.sh --fake: the real agent path with fake_agent.py committing one file."""
+    from conftest import FAKE_AGENT_CMD
+
+    monkeypatch.setenv("FAKE_AGENT_COMMIT", "1")
+    worker = Worker(JobStore(tmp_path / "state"), agent_cmd=FAKE_AGENT_CMD, git=GitOps(tmp_path / "work", str(origin)))
+
+    fields = worker.run_job(ISSUE, {"issue": ISSUE, "title": "Smoke", "spec_markdown": "spec"})
+
+    assert fields["status"] == "done"
+    assert remote_sha(origin, f"refs/heads/{BRANCH}") is not None
+    assert git(origin, "log", "-1", "--format=%s", BRANCH) == f"#{ISSUE}: fake agent smoke commit"
