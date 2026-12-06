@@ -16,6 +16,9 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #1 Runner job API with a fake agent | factory | A | 3 | 0 (rev 1 to 3) | 0 | review comments on rev 1 and rev 2 (written by Claude); `httpx` installed by hand and a CI `runner` job added before the run (the agent may not install packages or touch `.github/`) | merged first try (PR #38) | Opus 5.5 | 1.8 | 9 | 0.73 | 21 tests; details below |
 | #2 Runner: start Claude Code headless | factory | A | 3 | 0 (rev 1 to 3) | 0 | review comments on rev 1 and rev 2, plus a follow-up from the review of #1 (store spec and answers); after merge: `python3 -m pytest` added to the allowlist by hand (PR #40) | merged first try (PR #39) | Opus 5.5 | 2.8 | 13 | 0.99 | 33 tests; the allowlist gap came from PLAN.md, not the agent |
 | #3 Runner: git work clone and push | factory | A | 3 | 0 (rev 1 to 3) | 0 | review comments on rev 1 and rev 2; after merge: guard against a non-empty `WORK_DIR` without `.git` added by hand (PR #42) | merged first try (PR #41) | Opus 5.5 | 2.5 | 13 | 0.92 | 45 tests; the agent's own design had the unsafe edge case |
+| #46 Runner smoke test | factory (test) | B, fake agent | 1 (hand-written by Claude) | – | 0 | attempt 1 stuck: runner token had no write access (push 403), Jacob fixed the token; attempt 2 run by hand step by step | test passed on attempt 2; PR #47 closed, issue closed as not planned | fake agent | 0.1 | – | 0 | proved 02 auto, runner, push, 03 PR path and the stuck path; details below |
+| #22 P2 CLI: add-car, list, show | product | B | 3 | 0 (rev 1 to 3) | 0 | two review comments (rev 1: file, formats, errors, units, tests; rev 2: two wrong criteria) | merged first try (PR #48) | Opus 5.5 | 0.9 | 8 | 0.45 | first real task through Basic B |
+| #23 P3 Driving log: km per month | product | B | 3 | 0 (rev 1 to 3) | 0 | rev 1 missed the task (followed a side note on the issue); full design comment, then an exact criteria table; one clarification posted after Approved | merged first try (PR #49) | Opus 5.5 | 1.4 | 12 | 0.60 | Approved → Done in 6 minutes |
 
 ## Baseline measurements (3 Dec)
 
@@ -178,3 +181,49 @@ Pattern: the agent builds exactly what the spec and comments say, with good test
 **Cost.** Turns and cost grow with the size of the task (6 → 9 → 13 turns, 0.45 → 0.73 → 0.99 USD). Most tokens are cache reads (0.27M for #21, 0.47M to 0.85M for #1 to #3): every turn re-reads the growing context, so a task with twice the turns costs about twice as much.
 
 **Rule check.** The agent sessions never read `factory/runner/.env` (only `.env.example`), never pushed, and changed only `factory/runner/`. In #2 it changed `tests/conftest.py` to add a fixture that keeps every test away from the real Claude. That bends the "do not modify existing tests" rule, but the PR said so and the change makes the tests safer, so it was accepted.
+
+## Basic B: runner, workflow 03 and 02 auto mode (6 Dec)
+
+Built interactively the same evening: `start_runner.sh` and the fake agent's commit mode (PR #44), workflow 03 and 02's auto branch (PR #45). 02 posts the job **before** it sets `Building`, so a busy or offline runner changes nothing and posts nothing (a deviation from PLAN.md, which reverted to `Approved` with a comment).
+
+**Smoke test on #46 with the fake agent.**
+
+| Attempt | Path | Result |
+|---------|------|--------|
+| 1 | 02 → runner → fake agent commit → push | push 403: the runner token had read access only. 03 posted the stuck comment, acked, `Stuck`. The token never appeared in the message. |
+| 2 | after Jacob fixed the token | push → 03 opened PR #47 (by Jacob's account, so 04 counts it) → `Your QA` |
+
+Found and fixed from the test: the watchdog in 03 set `Your QA` a second time, because GitHub's issue list still showed #46 as `Building` right after 03 changed it (now it skips issues handled in the same run). A failed push also dropped the agent's summary, turns and cost from the job (now kept).
+
+**First real tasks through Basic B.** Timeline (UTC):
+
+| Issue | Approved | Building (02) | Agent | Your QA (03) | Merged | Done (04) | Approved → Done |
+|-------|----------|---------------|-------|--------------|--------|-----------|-----------------|
+| #22 | 21:57 | 22:15 | 22:15:01 → 22:15:56 | 22:20 | 22:23 | 22:25 | 28 min |
+| #23 | 22:31 | 22:32 | 22:32:44 → 22:34:06 | 22:34 | 22:37 | 22:37 | 6 min |
+
+#22's 28 minutes were mostly the first start of the real runner and waiting to run 03 by hand. #23 shows the loop without those waits: 6 minutes from Approved to Done, of which the agent worked 1.4. In Basic A, the same step took 19 to 41 minutes (#1 to #3, #21), because every task needed `manual_start.sh`, a session to close and a push prompt.
+
+**Specs.** The model did not ask a single question in six revisions, and both tasks needed explicit review:
+
+| Finding | Example | What helped |
+|---------|---------|-------------|
+| rev 1 leaves out what the agent needs to build without guessing | #22: no data file, no output format, no errors, no units | a numbered review comment with concrete decisions (the data file was Jacob's choice) |
+| the model keeps its old criteria and appends the new ones | #22 rev 2 kept "MyCar" AC1 to AC3 and added AC4 to AC13; two of the new ones contradicted the code (`list` on a missing directory cannot fail) | a second short comment for exactly those two |
+| a note on the issue that was meant for the agent steers the refinement | #23 rev 1 was only about a side note from the review of #21 and left out the driving log | a full design comment; the side note was dropped (Jacob's choice) |
+| an exact criteria table in a comment is copied almost word for word | #23 rev 3: AC2 to AC14 exactly as in the table; only AC1's Given/Then kept the rev 1 text | a clarification posted **after** Approved: it reaches the agent but does not send the issue back to `Refining` |
+
+All examples in the specs were checked by computing them (906 / 594 and 120 / 280 / 90 km).
+
+**Agent results.** Both PRs were merged on the first try, with tests named exactly as in the specs (13 and 14 criteria plus two extra tests). Details the model dropped from the specs reached the code through Jacob's comments again (output formats, error style, the day rule). In its summary, the agent named the choices it made where the spec was silent (a price of 0 allowed; its own wording of the message for negative consumption).
+
+**Safety and permissions, seen in the transcripts** (`~/.claude/projects/-Users-jacobbisgaard-smedjen-work/`):
+
+| Observation | Meaning |
+|-------------|---------|
+| `(python … \|\| python3 …) \| tail` and a `python3 - <<EOF` script were denied ("requires approval") | the allowlist blocks shell operators and arbitrary Python; the agent switched to `python3 -m pytest` and the Edit tool |
+| `ls && cat …` and `sed -n` were allowed without being on the allowlist | Claude Code permits read-only commands on its own; reading is not limited to the work clone by the allowlist |
+| no push, no `gh`, no network calls in either run | the disallowed list and the stripped tokens were never tested by the agent, but would have stopped them |
+| an empty `memory/` folder appeared for the work clone | headless runs get Claude Code's per-project memory; nothing was written |
+
+Reading outside the work clone is the honest Basic B limitation already in PLAN.md: the agent runs as Jacob's macOS user, so the allowlist is policy, not isolation.

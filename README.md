@@ -47,8 +47,8 @@ The prompt and schema live in `factory/prompts/` and are read from `main` at run
 | Prompt v1 → v2 + guard rails in n8n | done; results in [`docs/eval-log.md`](docs/eval-log.md) |
 | Workflow 02 Start task (manual mode), `manual_start.sh`, agent prompt | live; four tasks (#21, #1 to #3) through Basic A |
 | Workflow 04 Track PRs | live; moves tasks to Your QA and Done |
-| Runner (`factory/runner/`) | built by the factory itself (#1 to #3, merged 6 Dec); not yet started for real |
-| Workflow 03 Collect results | after the runner (Basic B: fully automatic) |
+| Runner (`factory/runner/`) | built by the factory itself (#1 to #3); live since 6 Dec (`factory/scripts/start_runner.sh`) |
+| Workflow 03 Collect results, 02 auto mode | live; #22 and #23 went through Basic B on 6 Dec |
 
 The full plan, design decisions and schedule are in [`PLAN.md`](PLAN.md).
 
