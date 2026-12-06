@@ -1,13 +1,15 @@
 """Command-line entry point for carcost.
 
-Usage: ``carcost [--file PATH] add-car|list|show``. The data file defaults to
-``carcost.json`` in the current directory.
+Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month``. The
+data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
+import datetime
 import sys
 
 from carcost import __version__
+from carcost.driving import add_reading, km_per_month, load_readings
 from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
 
 DEFAULT_FILE = "carcost.json"
@@ -16,6 +18,16 @@ UNITS = {"petrol": "km/l", "diesel": "km/l", "el": "kWh/100km"}
 
 class CliError(Exception):
     """An error reported as ``carcost: error: <message>`` with exit code 1."""
+
+
+def _iso_date(value: str) -> datetime.date:
+    try:
+        date = datetime.date.fromisoformat(value)
+    except ValueError:
+        date = None
+    if date is None or date.isoformat() != value:
+        raise argparse.ArgumentTypeError(f"invalid date '{value}', expected YYYY-MM-DD")
+    return date
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,6 +61,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     show = subparsers.add_parser("show", help="show one car")
     show.add_argument("name", help="name of the car")
+
+    reading = subparsers.add_parser("add-reading", help="add an odometer reading")
+    reading.add_argument("name", help="name of the car")
+    reading.add_argument("--date", required=True, type=_iso_date, help="date of the reading (YYYY-MM-DD)")
+    reading.add_argument("--km", required=True, type=int, help="odometer reading in whole km")
+
+    per_month = subparsers.add_parser("km-per-month", help="show km driven per month")
+    per_month.add_argument("name", help="name of the car")
 
     return parser
 
@@ -112,7 +132,41 @@ def _show(args: argparse.Namespace) -> None:
     raise CliError(f"No car named '{args.name}' found.")
 
 
-COMMANDS = {"add-car": _add_car, "list": _list, "show": _show}
+def _add_reading(args: argparse.Namespace) -> None:
+    try:
+        add_reading(args.file, args.name, args.date, args.km)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(
+            f"Could not open file '{args.file}': [Errno {exc.errno}] {exc.strerror}."
+        ) from exc
+    print(f"Added reading for {args.name}: {args.km} km on {args.date.isoformat()}.")
+
+
+def _km_per_month(args: argparse.Namespace) -> None:
+    cars = _load(args.file)
+    if not any(car.name == args.name for car in cars):
+        raise CliError(f"No car named '{args.name}' found.")
+    try:
+        readings = load_readings(args.file)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    months = km_per_month(readings, args.name)
+    if not months:
+        print(f"Need at least two readings for {args.name}.")
+        return
+    for month, km in months.items():
+        print(f"{month}: {km} km")
+
+
+COMMANDS = {
+    "add-car": _add_car,
+    "list": _list,
+    "show": _show,
+    "add-reading": _add_reading,
+    "km-per-month": _km_per_month,
+}
 
 
 def main(argv: list[str] | None = None) -> int:
