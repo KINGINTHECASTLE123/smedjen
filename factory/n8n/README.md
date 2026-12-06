@@ -11,14 +11,16 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 |------|--------|---------|--------|
 | `00-set-state.json` | `WcGWbQ4rOyMFPPo3` | Execute Workflow Trigger (`issue_number`, `state`) | built |
 | `01-refine.json` | `EWkY5jvRGrrViU4N` | Schedule, every 2 min | built, **inactive** (test by hand with "Execute workflow") |
-| `02-start-task.json` | `Sm02StartTask001` | Schedule, every 2 min | built (`mode=manual` only), **inactive** |
+| `02-start-task.json` | `Sm02StartTask001` | Schedule, every 2 min | built (`manual` and `auto`), **inactive** |
+| `03-collect-results.json` | `Sm03CollectRes01` | Schedule, every minute | built (Basic B), **inactive** |
 | `04-track-prs.json` | `Sm04TrackPRs0001` | Schedule, every 2 min | built, **inactive** |
 
-01, 02 and 04 call 00 by id. Importing into another n8n instance means re-selecting "00 Set state" in every `Set state: …` node.
+01 to 04 call 00 by id. Importing into another n8n instance means re-selecting "00 Set state" in every `Set state: …` node.
 
 ## Credentials
 
 - **GitHub smedjen** (type GitHub API), restricted to `api.github.com`. Every GitHub HTTP node uses Authentication → Predefined Credential Type → GitHub API → "GitHub smedjen".
+- **Smedjen runner** (type Header Auth): header `X-Factory-Token` = `RUNNER_TOKEN` from `factory/runner/.env`. Used by every runner call in 02 and 03 (Authentication → Generic Credential Type → Header Auth).
 - Ollama needs no credential (`http://host.docker.internal:11434`).
 
 ## Config (01 Refine)
@@ -38,10 +40,36 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | Field | Value | Notes |
 |-------|-------|-------|
 | `owner`, `repo`, `human_login`, `state_labels` | as in 01 | |
-| `mode` | `manual` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B) is not built yet and stops with an error before changing anything |
+| `mode` | `manual` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B): POST the job to the runner first; only on 202 set `Building` and post `<!-- smedjen:status start mode=auto attempt=A -->`. On 409 or no connection nothing changes, and the issue is tried again next run |
+| `runner_url` | `http://host.docker.internal:8787` | the runner on the Mac (`factory/scripts/start_runner.sh`) |
 | `only_issues` | `1,2,3` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 
 02 starts at most one task: nothing starts while any open issue is `Building`. It takes the oldest `Approved` issue whose newest spec marker has only closed issues in `depends=`; an issue without a spec, or with an unknown dependency number, is skipped.
+
+In `auto` mode the job's `spec_markdown` is the newest spec without its marker line, and `answers` holds, in order, the issue text, every comment by `human_login` without a marker, and the agent's earlier questions (`smedjen:question`), so an answer always has its question next to it. `attempt` is the number of earlier start comments + 1.
+
+## 03 Collect results (Basic B)
+
+**Results**: GET runner `/jobs?unacked=1`, one item per finished job.
+
+| Job status | GitHub | State |
+|------------|--------|-------|
+| `done` | open a PR from `issue-N` (`#N: <title>`, body: `<!-- smedjen:pr issue=N mode=auto attempt=A -->`, summary, tests, minutes, turns, cost, `Closes #N`); if an open PR already exists (retry), comment on it instead | `Your QA` |
+| `question` | `<!-- smedjen:question attempt=A -->` comment with the question; 01 moves the issue to `Approved` when Jacob answers | `Waiting for you` |
+| `stuck` | `<!-- smedjen:status stuck attempt=A -->` comment with the reason | `Stuck` |
+
+Order: GitHub write → POST `/jobs/N/ack` → 00 Set state. A failed GitHub write is retried next minute, because the job is still unacked.
+
+**Watchdog**: open `Building` issues whose newest start comment has `mode=auto` (Basic A issues are skipped) → GET `/jobs/N`:
+
+| Runner says | Action |
+|-------------|--------|
+| 404 | comment + `Stuck` (runner lost the job) |
+| `running` for more than `watchdog_minutes` (35) | comment + `Stuck` |
+| finished and acked more than 3 min ago | set the state from the job's status without a comment (repairs a failed 00 call) |
+| finished, not acked | nothing (the results branch handles it) |
+
+Runner offline: both runner calls go to their error output, and nothing changes.
 
 ## 04 Track PRs
 

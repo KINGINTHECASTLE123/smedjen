@@ -256,3 +256,20 @@ def test_fake_agent_commit_mode_reaches_push(origin, tmp_path, monkeypatch):
     assert fields["status"] == "done"
     assert remote_sha(origin, f"refs/heads/{BRANCH}") is not None
     assert git(origin, "log", "-1", "--format=%s", BRANCH) == f"#{ISSUE}: fake agent smoke commit"
+
+
+def test_push_failure_keeps_agent_fields(origin, tmp_path):
+    ops = GitOps(tmp_path / "work", str(origin))
+
+    def agent_then_remote_gone(workdir, request):
+        fields = committing_agent("done")(workdir, request)
+        fields["agent_turns"] = 9
+        ops.repo_url = str(tmp_path / "missing" / "repo.git")
+        return fields
+
+    fields = make_worker(tmp_path, ops, agent_then_remote_gone).run_job(ISSUE, {"issue": ISSUE})
+
+    assert fields["status"] == "stuck"
+    assert fields["stuck_reason"].startswith("git: push: ")
+    assert fields["summary"] == "fake"
+    assert fields["agent_turns"] == 9

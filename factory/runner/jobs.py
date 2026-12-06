@@ -146,7 +146,10 @@ class Worker:
                     return self.agent_fn(Path(tmp), request)
             workdir = self.git.prepare(issue)
             fields = self.agent_fn(workdir, request)
-            return self.git.finish(issue, fields)
+            try:
+                return self.git.finish(issue, fields)
+            except GitError as exc:  # keep the agent's summary, turns and cost
+                return {**fields, "status": "stuck", "stuck_reason": f"git: {exc}"}
         except GitError as exc:
             return {"status": "stuck", "stuck_reason": f"git: {exc}"}
         except Exception as exc:  # never leave a job running forever
