@@ -1,23 +1,21 @@
 """Job store (state/jobs.json) and the single worker thread.
 
-One job runs at a time. The worker runs the fake agent in a temporary directory,
-reads .factory/result.json and stores status, summary and question on the job.
-Real Claude, timeouts and git come in #2 and #3.
+One job runs at a time. The worker renders the prompt from the request, runs the
+agent (agent.py) in a temporary directory and stores the result on the job.
+The git work clone comes in #3.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-FAKE_AGENT = Path(__file__).resolve().parent / "fake_agent.py"
-RESULT_STATUSES = {"done", "question", "stuck"}
+import agent
+import prompt
 
 
 class BusyError(Exception):
@@ -85,6 +83,9 @@ class JobStore:
                 "question": None,
                 "stuck_reason": None,
                 "tests_passed": None,
+                "agent_turns": None,
+                "agent_duration_ms": None,
+                "agent_cost_usd": None,
                 "started_at": _now(),
                 "finished_at": None,
                 "acked": False,
@@ -108,50 +109,29 @@ class JobStore:
             return dict(job)
 
 
-def run_fake_agent(workdir: Path) -> dict:
-    """Run fake_agent.py in workdir and return the fields to store on the job."""
-    proc = subprocess.run(
-        [sys.executable, str(FAKE_AGENT)],
-        cwd=workdir,
-        env=dict(os.environ),
-        capture_output=True,
-        text=True,
-    )
-    result_file = workdir / ".factory" / "result.json"
-    try:
-        result = json.loads(result_file.read_text(encoding="utf-8"))
-        status = result["status"]
-        if status not in RESULT_STATUSES:
-            raise ValueError(status)
-    except (OSError, ValueError, KeyError, TypeError):
-        if proc.returncode != 0:
-            return {"status": "stuck", "stuck_reason": f"agent exit code {proc.returncode}"}
-        return {"status": "stuck", "stuck_reason": "agent gave no status"}
-    return {
-        "status": status,
-        "summary": result.get("summary"),
-        "question": result.get("question"),
-        "tests_passed": result.get("tests_passed"),
-        "stuck_reason": result.get("summary") if status == "stuck" else None,
-    }
-
-
 class Worker:
     """Starts at most one background thread at a time."""
 
-    def __init__(self, store: JobStore, agent=run_fake_agent):
+    def __init__(self, store: JobStore, agent_fn=None, agent_cmd: str | None = None, timeout_s: float = 1800):
+        """agent_fn(workdir, request) -> fields; default: render the prompt and run agent.run."""
         self.store = store
-        self.agent = agent
+        self.agent_cmd = agent_cmd
+        self.timeout_s = timeout_s
+        self.agent_fn = agent_fn or self._run_agent
+
+    def _run_agent(self, workdir: Path, request: dict) -> dict:
+        text = prompt.render_request(request)
+        return agent.run(workdir, text, agent_cmd=self.agent_cmd, timeout_s=self.timeout_s)
 
     def submit(self, request: dict) -> dict:
         job = self.store.start(request)
-        threading.Thread(target=self._run, args=(job["issue"],), daemon=True).start()
+        threading.Thread(target=self._run, args=(job["issue"], dict(request)), daemon=True).start()
         return job
 
-    def _run(self, issue: int) -> None:
+    def _run(self, issue: int, request: dict) -> None:
         try:
             with tempfile.TemporaryDirectory(prefix=f"smedjen-issue-{issue}-") as tmp:
-                fields = self.agent(Path(tmp))
+                fields = self.agent_fn(Path(tmp), request)
         except Exception as exc:  # never leave a job running forever
             fields = {"status": "stuck", "stuck_reason": f"runner error: {exc}"}
         self.store.finish(issue, **fields)
