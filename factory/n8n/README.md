@@ -12,8 +12,9 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `00-set-state.json` | `WcGWbQ4rOyMFPPo3` | Execute Workflow Trigger (`issue_number`, `state`) | built |
 | `01-refine.json` | `EWkY5jvRGrrViU4N` | Schedule, every 2 min | built, **inactive** (test by hand with "Execute workflow") |
 | `02-start-task.json` | `Sm02StartTask001` | Schedule, every 2 min | built (`mode=manual` only), **inactive** |
+| `04-track-prs.json` | `Sm04TrackPRs0001` | Schedule, every 2 min | built, **inactive** |
 
-01 and 02 call 00 by id. Importing into another n8n instance means re-selecting "00 Set state" in every `Set state: …` node.
+01, 02 and 04 call 00 by id. Importing into another n8n instance means re-selecting "00 Set state" in every `Set state: …` node.
 
 ## Credentials
 
@@ -41,6 +42,18 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `only_issues` | `21` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 
 02 starts at most one task: nothing starts while any open issue is `Building`. It takes the oldest `Approved` issue whose newest spec marker has only closed issues in `depends=`; an issue without a spec, or with an unknown dependency number, is skipped.
+
+## 04 Track PRs
+
+One GET of all issues and one of all PRs. Only PRs by `human_login` from a branch `issue-N` in this repo count (never forks); the newest PR per branch wins.
+
+| Issue | Newest PR from `issue-N` | New state |
+|-------|--------------------------|-----------|
+| open, `Building` | open | `Your QA` |
+| open, `Building` or `Your QA` | merged | `Done` |
+| open, `Your QA` | closed without merge | `Stuck` + one comment (decided 6 Dec instead of "comment, keep label": the label change keeps it to one comment) |
+| closed as completed, not `Done` | – | `Done` |
+| closed as not planned | – | left alone |
 
 ## Basic A: `factory/scripts/manual_start.sh N`
 
