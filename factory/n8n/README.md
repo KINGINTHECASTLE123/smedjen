@@ -39,7 +39,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 |-------|-------|-------|
 | `owner`, `repo`, `human_login`, `state_labels` | as in 01 | |
 | `mode` | `manual` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B) is not built yet and stops with an error before changing anything |
-| `only_issues` | `21` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
+| `only_issues` | `1,2,3` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 
 02 starts at most one task: nothing starts while any open issue is `Building`. It takes the oldest `Approved` issue whose newest spec marker has only closed issues in `depends=`; an issue without a spec, or with an unknown dependency number, is skipped.
 
