@@ -8,13 +8,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -200,
-        -260
+        32,
+        -240
       ],
       "parameters": {
-        "width": 1180,
-        "height": 420,
-        "content": "## 03 Collect results (Basic B: Building -> Your QA / Waiting for you / Stuck)\n**Results** (top): GET runner `/jobs?unacked=1` -> per finished job:\n- `done` -> open PR from `issue-N` (or a comment on the open one, on a retry)\n- `question` -> `smedjen:question` comment (01 moves it to `Approved` when Jacob answers)\n- `stuck` -> `smedjen:status stuck` comment\n-> POST `/jobs/N/ack` -> **00 Set state**. Ack comes after the GitHub write, so a failed write is retried next minute.\n\n**Watchdog** (bottom): open `Building` issues whose newest start comment has `mode=auto` -> GET `/jobs/N`:\n- 404 -> comment + `Stuck` (runner lost the job); running longer than `watchdog_minutes` -> comment + `Stuck`\n- finished + acked more than 3 min ago but still `Building` -> set the state from the job (repairs a failed 00 call)\n\nRunner offline: both runner calls go to their error output and nothing changes. Credential **Smedjen runner** = header `X-Factory-Token`."
+        "content": "## 03 Collect results (Basic B: Building -> Your QA / Waiting for you / Stuck)\n**Results** (top): GET runner `/jobs?unacked=1` -> per finished job:\n- `done` -> open PR from `issue-N` (or a comment on the open one, on a retry)\n- `question` -> `smedjen:question` comment (01 moves it to `Approved` when Jacob answers)\n- `stuck` -> `smedjen:status stuck` comment\n-> POST `/jobs/N/ack` -> **00 Set state**. Ack comes after the GitHub write, so a failed write is retried next minute.\n\n**Watchdog** (bottom): open `Building` issues whose newest start comment has `mode=auto` -> GET `/jobs/N`:\n- 404 -> comment + `Stuck` (runner lost the job); running longer than `watchdog_minutes` -> comment + `Stuck`\n- finished + acked more than 3 min ago but still `Building` -> set the state from the job (repairs a failed 00 call)\n\nRunner offline: both runner calls go to their error output and nothing changes. Credential **Smedjen runner** = header `X-Factory-Token`.",
+        "height": 292,
+        "width": 956
       }
     },
     {
@@ -24,7 +24,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        300
+        368
       ],
       "parameters": {
         "rule": {
@@ -43,13 +43,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        300
+        224,
+        368
       ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": false,
-        "options": {},
         "assignments": {
           "assignments": [
             {
@@ -83,27 +80,27 @@
               "type": "number"
             }
           ]
-        }
+        },
+        "options": {}
       }
     },
     {
       "id": "0e288cc8-bede-4981-b9f2-149f7d8800db",
       "name": "Get finished jobs",
+      "notes": "Why HTTP: the runner's own API (no n8n node). A JSON array becomes one item per job; none = nothing to do.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
       "position": [
-        440,
-        200
+        448,
+        192
       ],
       "parameters": {
-        "method": "GET",
         "url": "={{ $('Config').first().json.runner_url }}/jobs?unacked=1",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {}
       },
-      "onError": "continueErrorOutput",
-      "notes": "Why HTTP: the runner's own API (no n8n node). A JSON array becomes one item per job; none = nothing to do.",
       "credentials": {
         "httpHeaderAuth": {
           "id": "ibjD8BHHtlyK7AAu",
@@ -117,24 +114,24 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        660,
-        360
+        672,
+        384
       ],
       "parameters": {}
     },
     {
       "id": "b4167780-a914-4ab6-98da-2ddb1dda0945",
       "name": "Prepare",
+      "notes": "Why Code: builds the PR body and the question/stuck comments from the job record (several multi-line texts with fallbacks); expressions would need function bodies.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        200
+        672,
+        96
       ],
       "parameters": {
         "jsCode": "// One item per finished job: the texts for GitHub and the state to set afterwards.\nconst cfg = $('Config').first().json;\nconst fmt = (v, unit) => (v === null || v === undefined) ? null : `${v} ${unit}`;\nreturn $input.all().map((item, i) => {\n  const j = item.json;\n  const n = j.issue, a = j.attempt || 1, branch = `issue-${n}`;\n  const mins = (j.started_at && j.finished_at) ? ((Date.parse(j.finished_at) - Date.parse(j.started_at)) / 60000).toFixed(1) : null;\n  const tests = { true: 'passed', false: 'failed' }[String(j.tests_passed)] || 'unknown';\n  const cost = (typeof j.agent_cost_usd === 'number') ? j.agent_cost_usd.toFixed(2) : null;\n  const facts = [`tests (agent): ${tests}`, fmt(mins, 'min'), fmt(j.agent_turns, 'turns'), fmt(cost, 'USD'), `Basic B (runner, attempt ${a})`].filter(Boolean).join(' · ');\n  const summary = (j.summary || '').trim() || '_No summary from the agent._';\n  const retry = `Set \\`Approved\\` to try again (the agent continues on \\`${branch}\\`), or close the issue.`;\n  const out = { issue: n, attempt: a, status: j.status, branch, head: `${cfg.owner}:${branch}` };\n  if (j.status === 'done') {\n    out.target_state = 'Your QA';\n    out.pr_title = `#${n}: ${j.title || ''}`.trim();\n    out.pr_body = [`<!-- smedjen:pr issue=${n} mode=auto attempt=${a} -->`, summary, '', `Agent status: done · ${facts}`, '', `Closes #${n}`].join('\\n');\n    out.pr_comment = [`<!-- smedjen:status pr-update attempt=${a} -->`, `**New run pushed to \\`${branch}\\`** (attempt ${a}).`, '', summary, '', facts].join('\\n');\n  } else if (j.status === 'question') {\n    out.target_state = 'Waiting for you';\n    out.comment = [`<!-- smedjen:question attempt=${a} -->`, `**Question from the agent** (attempt ${a})`, '', (j.question || '').trim() || '_The agent gave no question text._', '',\n      `What it did so far: ${summary}`, '', `Answer in a comment on this issue. 01 then moves it to \\`Approved\\`, and the agent continues on \\`${branch}\\` with your answer.`].join('\\n');\n  } else {\n    out.target_state = 'Stuck';\n    const reason = (j.stuck_reason || '').trim() || 'no reason given';\n    const extra = (j.summary && j.summary.trim() !== reason) ? ['', j.summary.trim()] : [];\n    out.comment = [`<!-- smedjen:status stuck attempt=${a} -->`, `**Stuck** (attempt ${a}): ${reason}`, ...extra, '', facts, '', retry].join('\\n');\n  }\n  return { json: out, pairedItem: { item: i } };\n});"
-      },
-      "notes": "Why Code: builds the PR body and the question/stuck comments from the job record (several multi-line texts with fallbacks); expressions would need function bodies."
+      }
     },
     {
       "id": "eb529128-b530-498f-817a-5b1c2a6b6d50",
@@ -142,15 +139,13 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        880,
-        200
+        896,
+        80
       ],
       "parameters": {
         "rules": {
           "values": [
             {
-              "renameOutput": true,
-              "outputKey": "done",
               "conditions": {
                 "options": {
                   "caseSensitive": true,
@@ -170,11 +165,11 @@
                     }
                   }
                 ]
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "done"
             },
             {
-              "renameOutput": true,
-              "outputKey": "question",
               "conditions": {
                 "options": {
                   "caseSensitive": true,
@@ -194,11 +189,11 @@
                     }
                   }
                 ]
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "question"
             },
             {
-              "renameOutput": true,
-              "outputKey": "stuck",
               "conditions": {
                 "options": {
                   "caseSensitive": true,
@@ -218,7 +213,9 @@
                     }
                   }
                 ]
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "stuck"
             }
           ]
         },
@@ -228,14 +225,15 @@
     {
       "id": "574d1a2e-7fac-45eb-831b-2c1e58b90a23",
       "name": "Find open PR",
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Empty list = no open PR (alwaysOutputData gives one empty item).",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "alwaysOutputData": true,
       "position": [
-        1100,
-        60
+        1120,
+        0
       ],
       "parameters": {
-        "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/pulls",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
@@ -272,9 +270,7 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "alwaysOutputData": true,
-      "notes": "Why HTTP: same auth style as the other GitHub calls. Empty list = no open PR (alwaysOutputData gives one empty item)."
+      }
     },
     {
       "id": "7eb522c6-fe66-4436-b800-824fec892363",
@@ -282,8 +278,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1320,
-        60
+        1344,
+        0
       ],
       "parameters": {
         "conditions": {
@@ -313,11 +309,12 @@
     {
       "id": "1166f9ae-3289-4ffb-8aaf-277722043297",
       "name": "Comment on PR",
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Retry of a task whose PR is still open: the push already updated it.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
-        -40
+        1568,
+        -48
       ],
       "parameters": {
         "method": "POST",
@@ -347,17 +344,17 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "notes": "Why HTTP: same auth style as the other GitHub calls. Retry of a task whose PR is still open: the push already updated it."
+      }
     },
     {
       "id": "aa31c6e9-bd68-4da7-88ae-186cfe8b0cf1",
       "name": "Create PR",
+      "notes": "Why HTTP: same auth style as the other GitHub calls; the PR is opened with Jacob's n8n token, so 04 counts it.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
-        120
+        1568,
+        144
       ],
       "parameters": {
         "method": "POST",
@@ -387,17 +384,17 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "notes": "Why HTTP: same auth style as the other GitHub calls; the PR is opened with Jacob's n8n token, so 04 counts it."
+      }
     },
     {
       "id": "a807cdb7-2b4d-433b-a194-4b77e2e12a3d",
       "name": "Post result comment",
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Question or stuck comment on the issue.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1100,
-        280
+        1568,
+        336
       ],
       "parameters": {
         "method": "POST",
@@ -427,17 +424,17 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "notes": "Why HTTP: same auth style as the other GitHub calls. Question or stuck comment on the issue."
+      }
     },
     {
       "id": "e1025d46-3e66-43e0-ba4c-a8cf79b42993",
       "name": "Ack job",
+      "notes": "Why HTTP: the runner's own API. Only after the GitHub write succeeded, so a failure is retried next minute.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1760,
-        200
+        1792,
+        144
       ],
       "parameters": {
         "method": "POST",
@@ -446,7 +443,6 @@
         "genericAuthType": "httpHeaderAuth",
         "options": {}
       },
-      "notes": "Why HTTP: the runner's own API. Only after the GitHub write succeeded, so a failure is retried next minute.",
       "credentials": {
         "httpHeaderAuth": {
           "id": "ibjD8BHHtlyK7AAu",
@@ -460,8 +456,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        200
+        2016,
+        144
       ],
       "parameters": {
         "workflowId": {
@@ -469,10 +465,6 @@
           "value": "WcGWbQ4rOyMFPPo3",
           "mode": "list",
           "cachedResultName": "00 Set state"
-        },
-        "mode": "each",
-        "options": {
-          "waitForSubWorkflow": true
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -505,20 +497,24 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
         }
       }
     },
     {
       "id": "c01e4d40-3faf-4b52-8a0a-dfbff9dd1997",
       "name": "Get Building issues",
+      "notes": "Why HTTP: one call, filtered by label and creator. None = the watchdog stops here.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
-        620
+        448,
+        656
       ],
       "parameters": {
-        "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
@@ -563,20 +559,20 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "notes": "Why HTTP: one call, filtered by label and creator. None = the watchdog stops here."
+      }
     },
     {
       "id": "a997d36f-4eb1-482d-abc4-91f4537d674c",
       "name": "Get comments (W)",
+      "notes": "Why HTTP: same auth style as the other GitHub calls. Runs once per Building issue.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "alwaysOutputData": true,
       "position": [
-        660,
-        620
+        672,
+        656
       ],
       "parameters": {
-        "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $json.number }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
@@ -609,49 +605,46 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "alwaysOutputData": true,
-      "notes": "Why HTTP: same auth style as the other GitHub calls. Runs once per Building issue."
+      }
     },
     {
       "id": "3ad515e8-0961-40c9-8034-b77163480dd3",
       "name": "Auto-started?",
+      "notes": "Why Code: finds the newest start marker per issue across all comments; no native node parses markers.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        620
+        896,
+        656
       ],
       "parameters": {
         "jsCode": "// Building issues whose newest start comment says mode=auto (Basic A issues are left alone).\nconst cfg = $('Config').first().json;\nconst issues = $('Get Building issues').all().map(i => i.json).filter(i => i.number && !i.pull_request);\nconst comments = $input.all().map(i => i.json).filter(c => c && c.id && c.issue_url);\nconst out = [];\nfor (const issue of issues) {\n  const starts = comments.filter(c => Number(c.issue_url.split('/').pop()) === issue.number\n    && c.user && c.user.login === cfg.human_login && String(c.body || '').trimStart().startsWith('<!-- smedjen:status start'));\n  const start = starts.pop();\n  if (start && /mode=auto/.test(start.body.split('\\n')[0])) out.push({ json: { issue: issue.number, started_comment_at: start.created_at }, pairedItem: { item: 0 } });\n}\nreturn out;"
-      },
-      "notes": "Why Code: finds the newest start marker per issue across all comments; no native node parses markers."
+      }
     },
     {
       "id": "a8c8d2aa-f8d5-4338-88f9-6ca3fd1370a4",
       "name": "Get job",
+      "notes": "Why HTTP: the runner's own API. neverError keeps the 404 as data; a connection error goes to the error output.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
       "position": [
-        1100,
-        620
+        1120,
+        656
       ],
       "parameters": {
-        "method": "GET",
         "url": "={{ $('Config').first().json.runner_url }}/jobs/{{ $json.issue }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
           "response": {
             "response": {
-              "neverError": true,
-              "fullResponse": true
+              "fullResponse": true,
+              "neverError": true
             }
           }
         }
       },
-      "onError": "continueErrorOutput",
-      "notes": "Why HTTP: the runner's own API. neverError keeps the 404 as data; a connection error goes to the error output.",
       "credentials": {
         "httpHeaderAuth": {
           "id": "ibjD8BHHtlyK7AAu",
@@ -665,24 +658,24 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1320,
-        780
+        1344,
+        752
       ],
       "parameters": {}
     },
     {
       "id": "0c0ddc50-4759-405f-bde5-4a0affdfc6cc",
       "name": "Check job",
+      "notes": "Why Code: combines the HTTP status, job status, age and ack flag into one decision table; IF/Switch chains would need 5+ nodes.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        620
+        1344,
+        560
       ],
       "parameters": {
-        "jsCode": "// Decide per auto-started Building issue: lost job, overrun, or a state that was never set.\nconst cfg = $('Config').first().json;\nconst STATE = { done: 'Your QA', question: 'Waiting for you', stuck: 'Stuck' };\nconst now = Date.now();\nconst out = [];\n$input.all().forEach((item, i) => {\n  const src = $('Auto-started?').itemMatching(i).json;\n  const n = src.issue, r = item.json, job = r.body || {};\n  const stuck = (why) => ({ issue: n, state: 'Stuck', why, comment: [`<!-- smedjen:status stuck watchdog -->`, `**Stuck** (watchdog): ${why}`, '',\n    `Set \\`Approved\\` to try again (the agent continues on \\`issue-${n}\\`), or close the issue.`].join('\\n') });\n  if (r.statusCode === 404) { out.push(stuck('the runner has no job for this issue (runner lost the job)')); return; }\n  if (r.statusCode !== 200) return;\n  if (job.status === 'running') {\n    const mins = (now - Date.parse(job.started_at)) / 60000;\n    if (mins > cfg.watchdog_minutes) out.push(stuck(`the runner job has been running for ${Math.round(mins)} min (limit ${cfg.watchdog_minutes})`));\n    return;\n  }\n  // Finished: 03's result branch handles unacked jobs. Acked but still Building = the 00 call failed.\n  if (job.acked && STATE[job.status] && job.finished_at && now - Date.parse(job.finished_at) > 3 * 60000) {\n    out.push({ issue: n, state: STATE[job.status], why: `repair: job was ${job.status} and acked`, comment: '' });\n  }\n});\nreturn out.map((json, i) => ({ json, pairedItem: { item: 0 } }));"
-      },
-      "notes": "Why Code: combines the HTTP status, job status, age and ack flag into one decision table; IF/Switch chains would need 5+ nodes."
+        "jsCode": "// Decide per auto-started Building issue: lost job, overrun, or a state that was never set.\nconst cfg = $('Config').first().json;\nconst STATE = { done: 'Your QA', question: 'Waiting for you', stuck: 'Stuck' };\nconst now = Date.now();\n// Issues the results branch handled in this run: GitHub's issue list can still show them as Building.\nlet handled = [];\ntry { handled = $('Prepare').all().map(i => i.json.issue); } catch (e) { handled = []; }\nconst out = [];\n$input.all().forEach((item, i) => {\n  const src = $('Auto-started?').itemMatching(i).json;\n  const n = src.issue, r = item.json, job = r.body || {};\n  if (handled.includes(n)) return;\n  const stuck = (why) => ({ issue: n, state: 'Stuck', why, comment: [`<!-- smedjen:status stuck watchdog -->`, `**Stuck** (watchdog): ${why}`, '',\n    `Set \\`Approved\\` to try again (the agent continues on \\`issue-${n}\\`), or close the issue.`].join('\\n') });\n  if (r.statusCode === 404) { out.push(stuck('the runner has no job for this issue (runner lost the job)')); return; }\n  if (r.statusCode !== 200) return;\n  if (job.status === 'running') {\n    const mins = (now - Date.parse(job.started_at)) / 60000;\n    if (mins > cfg.watchdog_minutes) out.push(stuck(`the runner job has been running for ${Math.round(mins)} min (limit ${cfg.watchdog_minutes})`));\n    return;\n  }\n  // Finished: 03's result branch handles unacked jobs. Acked but still Building = the 00 call failed.\n  if (job.acked && STATE[job.status] && job.finished_at && now - Date.parse(job.finished_at) > 3 * 60000) {\n    out.push({ issue: n, state: STATE[job.status], why: `repair: job was ${job.status} and acked`, comment: '' });\n  }\n});\nreturn out.map((json, i) => ({ json, pairedItem: { item: 0 } }));"
+      }
     },
     {
       "id": "ae9d59eb-6861-495f-a620-e7e9e1acdc42",
@@ -690,8 +683,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1540,
-        620
+        1568,
+        560
       ],
       "parameters": {
         "conditions": {
@@ -721,11 +714,12 @@
     {
       "id": "050a30fd-866c-4ce9-bdf0-d1a6758d0a21",
       "name": "Post watchdog comment",
+      "notes": "Why HTTP: same auth style as the other GitHub calls.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1760,
-        540
+        1792,
+        480
       ],
       "parameters": {
         "method": "POST",
@@ -755,8 +749,7 @@
           "id": "HznMUMgogetKnGTD",
           "name": "GitHub smedjen"
         }
-      },
-      "notes": "Why HTTP: same auth style as the other GitHub calls."
+      }
     },
     {
       "id": "ea1e054a-c300-4053-a47d-d11fa0f2d2aa",
@@ -764,8 +757,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        620
+        2016,
+        560
       ],
       "parameters": {
         "workflowId": {
@@ -773,10 +766,6 @@
           "value": "WcGWbQ4rOyMFPPo3",
           "mode": "list",
           "cachedResultName": "00 Set state"
-        },
-        "mode": "each",
-        "options": {
-          "waitForSubWorkflow": true
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -809,6 +798,10 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
         }
       }
     }
@@ -1061,7 +1054,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
   "pinData": {}
 }
