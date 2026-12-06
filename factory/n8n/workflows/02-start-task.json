@@ -13,8 +13,8 @@
       ],
       "parameters": {
         "width": 1000,
-        "height": 360,
-        "content": "## 02 Start task (Approved -> Building)\nOne GET of all issues by `human_login`.\n- If any open issue is `Building`: stop (one task at a time).\n- Else the oldest `Approved` issue (within `only_issues`) whose spec marker `depends=` are all closed.\n- `mode=manual` (Basic A): **00 Set state** -> `Building`, then a `smedjen:status start` comment with `./factory/scripts/manual_start.sh N`.\n- `mode=auto` (Basic B): not built yet; stops with an error before changing anything.\n\nInactive: run by hand with Execute workflow until Basic A is proven."
+        "height": 420,
+        "content": "## 02 Start task (Approved -> Building)\nOne GET of all issues by `human_login`.\n- If any open issue is `Building`: stop (one task at a time).\n- Else the oldest `Approved` issue (within `only_issues`) whose spec marker `depends=` are all closed.\n- `mode=manual` (Basic A): **00 Set state** -> `Building`, then a `smedjen:status start mode=manual` comment with `./factory/scripts/manual_start.sh N`.\n- `mode=auto` (Basic B): POST runner `/jobs` with the spec, the issue text and ALL of Jacob's comments (plus the agent's earlier questions) as `answers`.\n  202 -> **00 Set state** -> `Building` -> `smedjen:status start mode=auto attempt=A` comment. 409 / runner offline -> nothing changes; the issue stays `Approved` and is tried again next run.\n  Workflow 03 collects the result.\n\nCredential **Smedjen runner** = header `X-Factory-Token`."
       }
     },
     {
@@ -74,6 +74,12 @@
               "id": "a8b2c3ea-52ff-43b6-a47a-4c999289170a",
               "name": "mode",
               "value": "manual",
+              "type": "string"
+            },
+            {
+              "id": "e8784550-eb52-4822-9bab-4419f6784e6c",
+              "name": "runner_url",
+              "value": "http://host.docker.internal:8787",
               "type": "string"
             },
             {
@@ -389,16 +395,150 @@
       }
     },
     {
-      "id": "9f8f9eb2-a499-4721-b7c9-8ac641c5e822",
-      "name": "Auto mode not built yet",
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "id": "a5d55249-16f9-4a21-8be0-7f665a8bb45d",
+      "name": "Build job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         1540,
-        420
+        440
+      ],
+      "notes": "Why Code: collects the spec, issue text and every human comment in order into the runner request, and counts attempts; no native node parses markers.",
+      "parameters": {
+        "jsCode": "// Basic B: the runner request (same content as manual_start.sh gives the agent) and the start comment.\nconst c = $input.first().json;\nconst n = c.number;\nconst issue = $('Get issues').all().map(i => i.json).find(i => i.number === n) || {};\nconst human = $('Config').first().json.human_login;\nconst comments = $('Get comments').all().map(i => i.json)\n  .filter(x => x && x.id && x.issue_url && Number(x.issue_url.split('/').pop()) === n && x.user && x.user.login === human);\nconst head = x => String(x.body || '').trimStart();\nconst when = x => String(x.created_at).slice(0, 16).replace('T', ' ');\nconst spec = comments.filter(x => head(x).startsWith('<!-- smedjen:spec')).pop();\nconst specMarkdown = spec ? head(spec).split('\\n').slice(1).join('\\n').trim() : '';\nconst answers = [];\nif ((issue.body || '').trim()) answers.push(`### Issue text\\n\\n${issue.body.trim()}`);\nfor (const x of comments) {\n  const b = head(x);\n  if (!b.startsWith('<!-- smedjen:')) answers.push(`### Comment ${when(x)} UTC\\n\\n${b.trim()}`);\n  else if (b.startsWith('<!-- smedjen:question')) answers.push(`### The agent's earlier question ${when(x)} UTC\\n\\n${b.split('\\n').slice(1).join('\\n').trim()}`);\n}\nconst attempt = comments.filter(x => head(x).startsWith('<!-- smedjen:status start')).length + 1;\nconst doneText = c.deps.length ? ` Dependencies ${c.deps.map(d => '#' + d).join(', ')} are closed.` : '';\nconst comment = [\n  `<!-- smedjen:status start mode=auto attempt=${attempt} -->`,\n  `**Building** (attempt ${attempt}). Approved by Jacob.${doneText}`,\n  '',\n  `Basic B: the runner started the coding agent on \\`issue-${n}\\` with the spec and all of Jacob's comments.`,\n  'Workflow 03 opens the PR, posts the agent\\'s question here, or reports Stuck.'\n].join('\\n');\nreturn [{ json: { number: n, attempt, comment, request: { issue: n, title: c.title, spec_markdown: specMarkdown, answers, attempt } } }];"
+      }
+    },
+    {
+      "id": "e2e42611-8720-4b5c-b57c-6dfb17aad00d",
+      "name": "Post job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        440
+      ],
+      "onError": "continueErrorOutput",
+      "notes": "Why HTTP: the runner's own API. 202 = started; 409 (busy) or no connection -> error output, nothing changes.",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.runner_url }}/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ibjD8BHHtlyK7AAu",
+          "name": "Smedjen runner"
+        }
+      }
+    },
+    {
+      "id": "a2b530a7-cd59-452f-8c74-c65bce0930e0",
+      "name": "Runner offline or busy",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        560
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "17659d20-1871-4485-9dea-a0c43d4da03c",
+      "name": "Set state: Building (auto)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        400
       ],
       "parameters": {
-        "errorMessage": "=02 Start task: mode=auto needs the runner (Basic B). Nothing was changed on #{{ $json.number }}."
+        "workflowId": {
+          "__rl": true,
+          "value": "WcGWbQ4rOyMFPPo3",
+          "mode": "list",
+          "cachedResultName": "00 Set state"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_number": "={{ $('Build job').first().json.number }}",
+            "state": "Building"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      }
+    },
+    {
+      "id": "41c3d7a6-3c5e-44b1-b118-67f30e6664c0",
+      "name": "Post start comment (auto)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        400
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls.",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('Build job').first().json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: $('Build job').first().json.comment }) }}",
+        "options": {}
       }
     }
   ],
@@ -480,7 +620,7 @@
         ],
         [
           {
-            "node": "Auto mode not built yet",
+            "node": "Build job",
             "type": "main",
             "index": 0
           }
@@ -492,6 +632,46 @@
         [
           {
             "node": "Post start comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build job": {
+      "main": [
+        [
+          {
+            "node": "Post job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post job": {
+      "main": [
+        [
+          {
+            "node": "Set state: Building (auto)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Runner offline or busy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set state: Building (auto)": {
+      "main": [
+        [
+          {
+            "node": "Post start comment (auto)",
             "type": "main",
             "index": 0
           }
