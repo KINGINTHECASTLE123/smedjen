@@ -6,7 +6,7 @@
 #
 # Steps: check the issue (author, open, label Building) -> render the agent prompt from
 # factory/prompts/agent-task.md with the newest spec and ALL of Jacob's comments ->
-# switch to branch issue-N -> interactive Claude Code session (you watch and approve) ->
+# switch to branch issue-N -> interactive Claude Code session (your normal permission mode; you watch) ->
 # show .factory/result.json and the new commits -> on "y": push issue-N and open the PR.
 # Workflow 04 then moves the issue to "Your QA" when it sees the PR.
 set -euo pipefail
@@ -79,9 +79,9 @@ else
   git switch -q -c "$BRANCH" origin/main
 fi
 rm -f .factory/result.json
-echo "On branch $BRANCH. Starting Claude Code ($MODEL). Exit the session when the agent is done."
+echo "On branch $BRANCH. Starting Claude Code ($MODEL). Exit the session (/exit) when the agent is done; this script then asks whether to push and open the PR."
 
-# 4. Interactive agent session: no MCP servers, you approve tool use
+# 4. Interactive agent session: no MCP servers from your config; tool approvals follow your normal permission mode
 claude --model "$MODEL" --strict-mcp-config "$(cat .factory/prompt.md)" || true
 
 # 5. Result and commits
@@ -95,7 +95,9 @@ echo "$COMMITS"
 [[ -z "$(git status --porcelain)" ]] || echo "warning: uncommitted changes are left in the working tree (not pushed)"
 
 # 6. Push and open the PR only when you say yes
-read -r -p "Push $BRANCH and open a PR? [y/N] " ANSWER
+echo
+echo "=================================================================="
+read -r -p ">>> Push $BRANCH and open a PR? [y/N] " ANSWER
 [[ "$ANSWER" == "y" || "$ANSWER" == "Y" ]] || { echo "Not pushed. Rerun this script or push by hand."; exit 0; }
 python3 - "$N" <<'PY' > .factory/pr.md
 import json, os, sys

@@ -11,6 +11,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 
 | Issue | Type | Mode | Spec revisions | Questions at refinement | Questions at build | Interventions | Result | Model | Agent minutes | Turns | Cost (USD) | Notes |
 |-------|------|------|----------------|-------------------------|--------------------|---------------|--------|-------|---------------|-------|------------|-------|
+| #21 P1 Car data model | product | A | 2 | rev 1: 3 (2 real, 1 caused by bare test paths); rev 2: 0 | 0 | review comment on rev 1 (written by Claude, answers the model's questions + design); Approved label set 2 days after "approved" was said | merged first try (PR #35) | Opus 5.5 | 0.9 | 6 | 0.45 | first task through the whole Basic A loop; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -103,3 +104,31 @@ Also: requirements were empty and the real requirements sat under constraints (n
 Conclusion: deterministic path completion removes a class of noise, and the prompt fixes work on a fresh spec. They do not undo a bad earlier spec; review comments still do that, and Jacob must still read rev 2 for meaning, not just structure.
 
 **Live rev 2 on #21 (prompt v2.1, after the review comment).** About 80 % of the review applied: no CLI, the module design (`model.py`, `Car`, `load_cars` / `save_cars`), file format, keeping other top-level keys, every error case as its own criterion (AC3 to AC8), `OSError` only for a missing directory, full test paths in a new `test_model.py`, and requirements separated from constraints. Dropped: the units (whole kroner, km/l, kWh/100km) and the Aygo / Model Y test data. The harness error ("file does not exist → `OSError`") did not occur live. Jacob approved rev 2 as it is, because workflow 02 / `manual_start.sh` now give the agent the spec **plus all of Jacob's comments**, so the units still reach it (decided 4 Dec).
+
+## First task through Basic A: #21 P1 (6 Dec)
+
+Timeline from the issue's label events (UTC):
+
+| Step | Time | By |
+|------|------|----|
+| Ideas → Refining → Ready for approval (rev 1) | 3 Dec 17:35 → 17:40 | 01 |
+| review comment → Refining → Ready for approval (rev 2) | 17:41 → 17:49 | Claude's comment, 01 |
+| Approved | 6 Dec 18:08 | Jacob |
+| Building + start comment | 18:22 | 02 |
+| agent session (`manual_start.sh 21`) | 18:24 → 18:25 (53 s) | Claude Code |
+| PR #35 opened, Your QA | 18:31 | script after Jacob's "y", then 04 |
+| review comment, merge, issue closed | 18:43 | Jacob |
+| Done | 18:44 | 04 |
+
+From Approved to Done took 36 minutes; the agent worked for under one minute of it. The rest was waiting for a human: starting 02 by hand, answering the script's push prompt (it waited about 6 minutes because the question was easy to miss; it now has a banner), and reviewing. Basic B removes the first two.
+
+Result: all 7 requirements and AC1 to AC8 met, test names exactly as in the spec, 23 tests pass locally and in CI. The units and the Aygo / Model Y test data, which the model dropped from rev 2, reached the agent through Jacob's review comment and are in the code. This confirms the 4 Dec decision to give the agent the spec **plus all of Jacob's comments**. One design point (a file without a `"cars"` key raises `ValueError`) was moved to #23 as a comment instead of a send-back.
+
+Factory findings:
+
+| Finding | Effect | Action |
+|---------|--------|--------|
+| `python` is not on the agent's PATH, only `python3` | the first test run failed; the agent switched to `python3` by itself | agent prompt: use `python3` if `python` is missing |
+| the interactive session ran in Jacob's default permission mode (`auto`), so he was not asked to approve tool use | fine in Basic A (he watches), but the script's text promised approvals | script text says what really happens; Basic B uses the runner's explicit tool allowlist |
+| `--strict-mcp-config` kept n8n-mcp and the claude.ai connectors out, but a plugin tool (`easel`) and the IDE tools were still available | not used by the agent | note for Basic B and the safety section |
+| the script's "Push and open a PR?" question is easy to miss after the session closes | PR opened about 6 minutes late | a banner before the question now; Basic B opens the PR from n8n |
