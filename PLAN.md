@@ -568,7 +568,7 @@ All exported to `factory/n8n/workflows/*.json`. After a PR changes one, you impo
 - Branch A: GET issues `Your QA` (in Basic A also `Building`) → HTTP GET `/pulls?head={owner}:issue-N&state=all` →
   - open PR and issue in `Building` (Basic A) → Set state `Your QA`
   - merged → Set state `Done`
-  - closed, not merged → comment once "PR closed without merge. Set Approved to retry, or close the issue."
+  - closed, not merged (issue in `Your QA`) → comment "PR closed without merge. Set Approved to retry, or close the issue." and Set state `Stuck` (decided 6 Dec; the label change keeps it to one comment)
 - Branch B: GET closed issues updated in the last day with a state label other than `Done` → Set state `Done`.
 
 ### Label transitions summary

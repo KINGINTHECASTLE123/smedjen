@@ -38,7 +38,7 @@ Every two minutes n8n reads all issues and:
 
 The prompt and schema live in `factory/prompts/` and are read from `main` at runtime, so changing the prompt is an ordinary PR. Guard rails are not left to the model: n8n decides whether a task is a product or factory task, inserts the standard constraints, numbers the acceptance criteria and adds the test command.
 
-## Status (4 December 2026)
+## Status (6 December 2026)
 
 | Part | Status |
 |------|--------|
@@ -46,7 +46,7 @@ The prompt and schema live in `factory/prompts/` and are read from `main` at run
 | Workflow 00 Set state, 01 Refine | built, tested by hand; 01 not yet scheduled |
 | Prompt v1 → v2 + guard rails in n8n | done; results in [`docs/eval-log.md`](docs/eval-log.md) |
 | Workflow 02 Start task (manual mode), `manual_start.sh`, agent prompt | built and tested locally; first live run next, on #21 |
-| Workflow 04 Track PRs | next (Basic A: Jacob starts the agent by hand) |
+| Workflow 04 Track PRs | built and tested locally; first live run with #21 |
 | Runner (`factory/runner/`) | to be built by the factory itself (issues #1 to #3) |
 | Workflow 03 Collect results | after the runner (Basic B: fully automatic) |
 
@@ -75,7 +75,7 @@ Requirements: Docker (n8n), Ollama with `qwen3:14b`, the GitHub CLI.
 1. Create the labels: `factory/scripts/setup_labels.sh`.
 2. Start n8n in Docker. n8n reaches Ollama on the Mac at `http://host.docker.internal:11434`.
 3. In n8n, create a credential of type **GitHub API** named `GitHub smedjen` (a fine-grained token with Issues and Pull requests read/write, Contents and Metadata read), restricted to `api.github.com`.
-4. Import `factory/n8n/workflows/00-set-state.json`, then `01-refine.json` and `02-start-task.json`. See [`factory/n8n/README.md`](factory/n8n/README.md) for the Config fields (for example `only_issues`).
+4. Import `factory/n8n/workflows/00-set-state.json`, then `01-refine.json` and `02-start-task.json` and `04-track-prs.json`. See [`factory/n8n/README.md`](factory/n8n/README.md) for the Config fields (for example `only_issues`).
 5. Write an issue, give it the label `Ideas`, and run 01 Refine.
 
 After changing a workflow in n8n, export it with `factory/scripts/export_workflow.sh <workflow-id> <file>.json` so the repo matches what runs.
