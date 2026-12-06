@@ -132,3 +132,17 @@ Factory findings:
 | the interactive session ran in Jacob's default permission mode (`auto`), so he was not asked to approve tool use | fine in Basic A (he watches), but the script's text promised approvals | script text says what really happens; Basic B uses the runner's explicit tool allowlist |
 | `--strict-mcp-config` kept n8n-mcp and the claude.ai connectors out, but a plugin tool (`easel`) and the IDE tools were still available | not used by the agent | note for Basic B and the safety section |
 | the script's "Push and open a PR?" question is easy to miss after the session closes | PR opened about 6 minutes late | a banner before the question now; Basic B opens the PR from n8n |
+
+## Rev 3 of the runner tasks #1 to #3 (6 Dec, prompt v2.1)
+
+The v1 rev 2 specs had dropped the safety details. Claude wrote one review comment per issue that listed exactly what rev 3 must contain, then 01 ran four times (C moved all three to Refining, then one spec per run, 74 to 83 s each).
+
+| Issue | Acceptance criteria | Requirements | Still missing in the spec (but in the comment, so the agent gets it) |
+|-------|---------------------|--------------|------------------------------------------------------------------------|
+| #1 | all 7 asked-for criteria added (10 in total; 401, restart → stuck, unacked + ack, 404) | copied unchanged from rev 2 | token rule, file split, request body with `answers`, fake agent env vars |
+| #2 | all asked-for criteria added (rendered prompt, no secrets in env, missing result → stuck, real command, JSON parsing) | copied unchanged from rev 2 | `start_new_session`, killpg SIGTERM → 10 s → SIGKILL |
+| #3 | all asked-for criteria added (existing branch kept, no push without commits, token scrubbed, empty `.factory/`) | rewritten from the comment | push on `question` is in the requirements but has no criterion |
+
+Pattern: an explicit, numbered review comment gets almost everything into the acceptance criteria, which is what the agent tests against. The model rewrites the requirements only sometimes (1 of 3) and keeps its old text otherwise. Since 4 Dec the agent gets all of Jacob's comments, so the missing details still reach it. kind=factory and the factory constraints were right on all three (set by n8n).
+
+Preparation found while reviewing: `httpx` (needed by FastAPI's TestClient) was not installed and the agent may not install packages, so it was installed by hand. CI had no runner job and the agent may not touch `.github/`, so a `runner` job was added that skips until `factory/runner/requirements.txt` exists. 02's `only_issues` was still `21`.

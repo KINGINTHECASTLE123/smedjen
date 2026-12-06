@@ -20,3 +20,25 @@ jobs:
         run: pip install -e ".[test]"
       - name: Test
         run: python -m pytest -q
+
+  runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          if [ -f factory/runner/requirements.txt ]; then
+            pip install -r factory/runner/requirements.txt
+          else
+            echo "No factory/runner/requirements.txt yet; runner tests are skipped."
+          fi
+      - name: Test
+        run: |
+          if [ -d factory/runner/tests ]; then
+            python -m pytest factory/runner/tests -q
+          else
+            echo "No factory/runner/tests yet; skipped."
+          fi
