@@ -24,6 +24,7 @@ Each open issue has exactly one state label:
 - n8n changes labels only through the sub-workflow `00 Set state`.
 - Comments written by the factory start with a hidden marker (`<!-- smedjen:spec ... -->`). A comment without a marker is treated as Jacob's reply.
 - Only issues and comments by the repository owner are processed, because the repository is public.
+- The [project board](https://github.com/users/KINGINTHECASTLE123/projects/1) shows the issues as a kanban board with one column per state. The GitHub Action `project-sync.yml` copies each label change to the board's `Status` field; the labels stay the source of truth. It needs the repo secret `PROJECT_TOKEN` (a classic PAT with the `project` scope). One-off backfill: `gh issue list --state all --json number -q '.[].number' | REPO=... PROJECT_OWNER=... PROJECT_NUMBER=1 xargs bash .github/scripts/project_sync.sh`.
 
 ### The AI step (workflow 01 Refine)
 

@@ -1,0 +1,33 @@
+name: Project board sync
+
+# Mirrors each issue's state label to the Status column of the project board
+# (https://github.com/users/KINGINTHECASTLE123/projects/1). Labels stay the source
+# of truth; the board is only a view. Needs the repo secret PROJECT_TOKEN: a classic
+# PAT with the `project` scope (GITHUB_TOKEN cannot reach a user-owned project).
+
+on:
+  issues:
+    types: [opened, reopened, labeled, unlabeled, closed]
+
+concurrency:
+  # One run per issue at a time; a newer event replaces a pending one. Each run reads
+  # the issue's current labels, so the last run always writes the latest state.
+  group: project-sync-${{ github.event.issue.number }}
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Sync Status
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          REPO: ${{ github.repository }}
+          PROJECT_OWNER: KINGINTHECASTLE123
+          PROJECT_NUMBER: "1"
+        run: bash .github/scripts/project_sync.sh "${{ github.event.issue.number }}"
