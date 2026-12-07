@@ -1,7 +1,8 @@
 """Command-line entry point for carcost.
 
-Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month``. The
-data file defaults to ``carcost.json`` in the current directory.
+Usage: ``carcost [--file PATH]
+add-car|list|show|add-reading|km-per-month|add-fuel|consumption``. The data file
+defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
@@ -10,10 +11,12 @@ import sys
 
 from carcost import __version__
 from carcost.driving import add_reading, km_per_month, load_readings
+from carcost.fuel import add_fuel, load_fuel, real_consumption
 from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
 
 DEFAULT_FILE = "carcost.json"
 UNITS = {"petrol": "km/l", "diesel": "km/l", "el": "kWh/100km"}
+AMOUNT_UNITS = {"petrol": "l", "diesel": "l", "el": "kWh"}
 
 
 class CliError(Exception):
@@ -69,6 +72,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     per_month = subparsers.add_parser("km-per-month", help="show km driven per month")
     per_month.add_argument("name", help="name of the car")
+
+    fuel = subparsers.add_parser("add-fuel", help="add a fuel or charging entry")
+    fuel.add_argument("name", help="name of the car")
+    fuel.add_argument("--date", required=True, type=_iso_date, help="date of the entry (YYYY-MM-DD)")
+    fuel.add_argument(
+        "--amount", required=True, type=float, help="litres for petrol and diesel, kWh for el"
+    )
+    fuel.add_argument("--kr", required=True, type=float, help="what the entry cost in kroner")
+
+    consumption = subparsers.add_parser("consumption", help="show real consumption")
+    consumption.add_argument("name", help="name of the car")
 
     return parser
 
@@ -160,12 +174,52 @@ def _km_per_month(args: argparse.Namespace) -> None:
         print(f"{month}: {km} km")
 
 
+def _find_car(args: argparse.Namespace) -> Car:
+    for car in _load(args.file):
+        if car.name == args.name:
+            return car
+    raise CliError(f"No car named '{args.name}' found.")
+
+
+def _add_fuel(args: argparse.Namespace) -> None:
+    car = _find_car(args)
+    try:
+        add_fuel(args.file, args.name, args.date, args.amount, args.kr)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(
+            f"Could not open file '{args.file}': [Errno {exc.errno}] {exc.strerror}."
+        ) from exc
+    print(
+        f"Added fuel for {args.name}: {args.amount} {AMOUNT_UNITS[car.fuel_type]} "
+        f"for {args.kr} kr on {args.date.isoformat()}."
+    )
+
+
+def _consumption(args: argparse.Namespace) -> None:
+    car = _find_car(args)
+    try:
+        readings = load_readings(args.file)
+        entries = load_fuel(args.file)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    value = real_consumption(car, readings, entries)
+    if value is None:
+        print(f"Not enough data for {car.name}: need two readings and fuel bought between them.")
+        return
+    unit = UNITS[car.fuel_type]
+    print(f"Real consumption: {value} {unit} (expected {car.expected_consumption} {unit})")
+
+
 COMMANDS = {
     "add-car": _add_car,
     "list": _list,
     "show": _show,
     "add-reading": _add_reading,
     "km-per-month": _km_per_month,
+    "add-fuel": _add_fuel,
+    "consumption": _consumption,
 }
 
 
