@@ -19,6 +19,8 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #46 Runner smoke test | factory (test) | B, fake agent | 1 (hand-written by Claude) | – | 0 | attempt 1 stuck: runner token had no write access (push 403), Jacob fixed the token; attempt 2 run by hand step by step | test passed on attempt 2; PR #47 closed, issue closed as not planned | fake agent | 0.1 | – | 0 | proved 02 auto, runner, push, 03 PR path and the stuck path; details below |
 | #22 P2 CLI: add-car, list, show | product | B | 3 | 0 (rev 1 to 3) | 0 | two review comments (rev 1: file, formats, errors, units, tests; rev 2: two wrong criteria) | merged first try (PR #48) | Opus 5.5 | 0.9 | 8 | 0.45 | first real task through Basic B |
 | #23 P3 Driving log: km per month | product | B | 3 | 0 (rev 1 to 3) | 0 | rev 1 missed the task (followed a side note on the issue); full design comment, then an exact criteria table; one clarification posted after Approved | merged first try (PR #49) | Opus 5.5 | 1.4 | 12 | 0.60 | Approved → Done in 6 minutes |
+| #24 P4 Fuel and charging entries: real consumption | product | B | 2 | rev 1: 2 (both real: storage, missing data); rev 2: 0 | 0 | review comment on rev 1 with design + exact criteria table, clarification on rev 2 (requirements 1 to 4 were rev 1 leftovers); attempt 1 timed out **on purpose** (`AGENT_TIMEOUT_S=60`); Approved set again on a `Building` issue → attempt 3; merge conflict with #25 resolved by Claude (PR #55) | merged after conflict fix (PR #55) | Opus 5.5 | 1.0 + 3.0 + 0.4 | 9 + 13 + 8 | 0.42 + 0.63 + 0.32 = 1.37 | stuck path proven; attempt 2 did the work, attempt 3 found it committed; details below |
+| #25 P5 Fixed costs per month | product | B | 2 | 0 (rev 1 and 2) | 1 (billing period, a real gap) | review comment on rev 1 (design); answer to the agent's question (written by Claude) | merged first try (PR #52) | Opus 5.5 | 0.5 + 1.6 | 6 + 17 | 0.33 + 0.64 = 0.97 | question path proven; rev 2 was cut off mid-sentence twice; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -227,3 +229,35 @@ All examples in the specs were checked by computing them (906 / 594 and 120 / 28
 | an empty `memory/` folder appeared for the work clone | headless runs get Claude Code's per-project memory; nothing was written |
 
 Reading outside the work clone is the honest Basic B limitation already in PLAN.md: the agent runs as Jacob's macOS user, so the allowlist is policy, not isolation.
+
+## Basic B: the stuck and question paths (7 Dec)
+
+#24 and #25 were chosen to run the two failure paths on purpose (`only_issues=24,25` in 01 and 02). Agent minutes are the runner's `agent_duration_ms` where it has one (else the transcript); turns and cost come from the transcripts in `~/.claude/projects/-Users-jacobbisgaard-smedjen-work/` (turns = tool calls + 1, which matches the runner's `agent_turns` for the runs that have both).
+
+**Timeline (UTC):**
+
+| Issue | Attempt | Approved | Building (02) | Agent | Result (03) | Next |
+|-------|---------|----------|---------------|-------|-------------|------|
+| #24 | 1 | 14:42 | 14:48:07 | 14:48:08 → killed at 60 s | 14:49:33 stuck, "timeout", turns and cost unknown to the runner | Jacob sets `Approved` again |
+| #25 | 1 | 14:46:52 | 14:50:35 | 14:50:35 → 14:51:02 (27 s) | 14:51:11 question → `Waiting for you` | answer 14:52:36, 01 branch D → `Approved` 14:55:20 |
+| #25 | 2 | 14:55:20 | 14:58:46 | 14:58:46 → 15:00:16 (1.6 min by the runner) | 15:01:14 PR #52 → `Your QA` | merged 15:18:59, `Done` 15:19:29 |
+| #24 | 2 | 15:01:54 | 15:02:23 | 15:02:23 → 15:05:22 (3.0 min), commit `8b79f00` | none: 03 ran while the agent was still working | (result lost, see below) |
+| #24 | 3 | 15:22:34 | 15:22:53 | 15:22:53 → 15:23:16 (23 s), found the work committed | 15:43:20 PR #55 → `Your QA` | conflict fixed, merged 15:48:46, `Done` 15:49:27 |
+
+**Stuck path (#24, attempt 1).** With `AGENT_TIMEOUT_S=60` the runner killed the agent after 60 s and reported `stuck` with `stuck_reason: timeout`. 03 posted the stuck comment and set `Stuck`; nothing was pushed. Turns and cost were `null`, because a killed process never prints Claude's result line; the transcript shows 0.42 USD for 8 tool calls. A retry is just `Approved` again: 02 counted the start comments and sent `attempt=2`.
+
+**Question path (#25, attempt 1).** After 6 turns the agent stopped and asked how the bill's period should be handled (yearly, quarterly or monthly bills; options a, b, c). The gap was real: the review comment for rev 1 said "`kr` is the amount on the bill" and that the result is per month, but not what period the bill covers. Neither the model (0 questions in two revisions) nor the review saw it. The agent committed nothing. The answer (option c: a `per` field, default `year`, with the exact signature, CLI flag, output and two extra tests) was posted as a plain comment; 01's branch D moved the issue back to `Approved`, and 02 gave attempt 2 the issue text, all comments and the agent's own earlier question as `answers`. Attempt 2 implemented the answer exactly, including both extra tests.
+
+**What the two paths cost.** #25 needed 0.97 USD for two attempts and #24 1.37 USD for three (one deliberately killed, one unnecessary), against 0.45 and 0.60 for #22 and #23 in one attempt. The question cost 0.33 USD and 4 minutes of waiting; guessing the period wrong would have cost a rejected PR.
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| A later job overwrites an unacked result | The runner keeps one job per issue. 03 ran while #24 attempt 2 was still running, so its `done` was never acked; when attempt 3 was accepted, attempt 2's record (summary, turns, cost) was replaced. The commit survived on `issue-24`, so attempt 3 reported `done` in 23 s and 03 opened PR #55. | open: `POST /jobs` should answer 409 while a finished job is unacked (Advanced) |
+| `Approved` set on a `Building` issue starts a second attempt | Jacob set `Approved` on #24 while it was `Building` (after trying to drag the card on the new board). 02 has no check for that, because 00 only replaces the label. | mitigated: approving by dragging only works from `Ready for approval` or `Stuck` (PR #54) |
+| A branch based on an old `main` conflicts | #24 attempt 2 branched from `main` at 15:02; #25 was merged at 15:19. Both added imports, parsers, handlers and `COMMANDS` entries at the same places in `cli.py`, so PR #55 could not be merged and CI did not run. Claude merged `main` into `issue-24`, kept both sides (81 tests) and pushed; no force push. | open: the runner should merge `origin/main` into `issue-N` before each attempt, or 02 should wait while a PR is open (Advanced) |
+| A spec cut off mid-sentence | #25 rev 2 ends requirement 4 and AC5's "Then" right after "plus" and an opening backtick; the rest of both sentences is missing. The model output, the schema and the Render step were not checked; the cause is not known. The agent built the right thing because the review comment had the full design. | open: check the raw model output in 01's execution next time it happens |
+| The model still asks almost nothing | 2 questions in 4 revisions (both on #24 rev 1, both real). The build agent asked the one question that mattered on #25. | as in Basic A and B so far |
+
+**Project board (built the same day).** A GitHub project with one column per state (`Status` field) mirrors the labels through the Action `project-sync.yml` (PR #53), which reads the issue's current labels, so quick label changes cannot race. Closing #25 and #24 moved both cards to `Done` within seconds. 02 now also reads the board first (PR #54): a card dragged to `Approved` whose label is still `Ready for approval` or `Stuck` gets `Approved` through 00. Tested on the real board with no drags and on simulated data; a real drag is still to be tested.
