@@ -34,7 +34,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        304
+        256
       ]
     },
     {
@@ -74,7 +74,7 @@
             {
               "id": "00a6c91f-c115-42ee-87f3-d53115d9229c",
               "name": "only_issues",
-              "value": "24,25",
+              "value": "26,27",
               "type": "string"
             },
             {
@@ -99,7 +99,7 @@
       "typeVersion": 3.4,
       "position": [
         224,
-        304
+        256
       ]
     },
     {
@@ -153,7 +153,7 @@
       "typeVersion": 4.2,
       "position": [
         1792,
-        304
+        256
       ],
       "credentials": {
         "githubApi": {
@@ -173,7 +173,7 @@
       "typeVersion": 2,
       "position": [
         2016,
-        304
+        256
       ],
       "notes": "Why Code: the Building lock, author filter and only_issues in one pass; Filter + IF + Sort would need four nodes."
     },
@@ -211,8 +211,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2224,
-        304
+        2240,
+        256
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -232,8 +232,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2448,
-        304
+        2464,
+        256
       ],
       "notes": "Why Code: reads depends= from the newest spec marker per issue and checks each dependency; no native node parses markers."
     },
@@ -298,8 +298,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2672,
-        304
+        2688,
+        256
       ]
     },
     {
@@ -352,8 +352,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2896,
-        208
+        2912,
+        160
       ]
     },
     {
@@ -385,8 +385,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3104,
-        208
+        3136,
+        160
       ],
       "credentials": {
         "githubApi": {
@@ -405,8 +405,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2896,
-        448
+        2912,
+        352
       ],
       "notes": "Why Code: collects the spec, issue text and every human comment in order into the runner request, and counts attempts; no native node parses markers."
     },
@@ -426,8 +426,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3104,
-        448
+        3136,
+        352
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -445,8 +445,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3328,
-        560
+        3360,
+        448
       ]
     },
     {
@@ -499,8 +499,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3328,
-        400
+        3360,
+        256
       ]
     },
     {
@@ -532,8 +532,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3552,
-        400
+        3584,
+        256
       ],
       "credentials": {
         "githubApi": {
@@ -560,16 +560,16 @@
       "typeVersion": 4.2,
       "position": [
         448,
-        304
+        256
       ],
-      "onError": "continueRegularOutput",
-      "notes": "Why HTTP: GitHub Projects v2 only has a GraphQL API (no n8n node). Errors continue: the board is a convenience and must not block 02.",
       "credentials": {
         "httpHeaderAuth": {
           "id": "tHByXsdiIdWWKe0T",
           "name": "GitHub project board"
         }
-      }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Why HTTP: GitHub Projects v2 only has a GraphQL API (no n8n node). Errors continue: the board is a convenience and must not block 02."
     },
     {
       "parameters": {
@@ -581,10 +581,10 @@
       "typeVersion": 2,
       "position": [
         672,
-        304
+        256
       ],
-      "notes": "Why Code: Filter + Split Out considered: needs nested GraphQL paths, label/state cross-check and always one output item for the Switch.",
-      "notesInFlow": false
+      "notesInFlow": false,
+      "notes": "Why Code: Filter + Split Out considered: needs nested GraphQL paths, label/state cross-check and always one output item for the Switch."
     },
     {
       "parameters": {
@@ -648,7 +648,7 @@
       "typeVersion": 3.2,
       "position": [
         896,
-        304
+        256
       ]
     },
     {
@@ -662,7 +662,7 @@
       "typeVersion": 1.1,
       "position": [
         1120,
-        160
+        128
       ]
     },
     {
@@ -716,14 +716,12 @@
       "typeVersion": 1.2,
       "position": [
         1344,
-        160
+        128
       ]
     },
     {
       "parameters": {
-        "resume": "timeInterval",
-        "amount": 3,
-        "unit": "seconds"
+        "amount": 3
       },
       "id": "308d24be-d2cc-4a1c-a113-6331995d9b97",
       "name": "Let GitHub catch up",
@@ -731,7 +729,7 @@
       "typeVersion": 1.1,
       "position": [
         1568,
-        160
+        128
       ],
       "executeOnce": true,
       "webhookId": "0f35ecef-33d0-4d82-bd4f-976f1ff65436"
