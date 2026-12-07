@@ -1,15 +1,17 @@
 """Command-line entry point for carcost.
 
-Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month``. The
+Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month|set-cost|fixed-costs``. The
 data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
 import datetime
+import math
 import sys
 
 from carcost import __version__
 from carcost.driving import add_reading, km_per_month, load_readings
+from carcost.fixed_costs import KINDS, PERIODS, load_fixed_costs, monthly_fixed_costs, set_fixed_cost
 from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
 
 DEFAULT_FILE = "carcost.json"
@@ -28,6 +30,21 @@ def _iso_date(value: str) -> datetime.date:
     if date is None or date.isoformat() != value:
         raise argparse.ArgumentTypeError(f"invalid date '{value}', expected YYYY-MM-DD")
     return date
+
+
+def _amount(value: str) -> int | float:
+    """Parse a kroner amount: a whole number stays an int, otherwise a finite float."""
+    try:
+        return int(value)
+    except ValueError:
+        pass
+    try:
+        amount = float(value)
+    except ValueError:
+        amount = None
+    if amount is None or not math.isfinite(amount):
+        raise argparse.ArgumentTypeError(f"invalid amount '{value}'")
+    return amount
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -69,6 +86,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     per_month = subparsers.add_parser("km-per-month", help="show km driven per month")
     per_month.add_argument("name", help="name of the car")
+
+    set_cost = subparsers.add_parser("set-cost", help="set a fixed cost for a car")
+    set_cost.add_argument("name", help="name of the car")
+    set_cost.add_argument("--kind", required=True, choices=KINDS, help="kind of fixed cost")
+    set_cost.add_argument("--kr", required=True, type=_amount, help="amount on the bill in kroner")
+    set_cost.add_argument(
+        "--per", default="year", choices=PERIODS, help="period the bill covers (default: year)"
+    )
+
+    fixed = subparsers.add_parser("fixed-costs", help="show fixed costs per month")
+    fixed.add_argument("name", help="name of the car")
 
     return parser
 
@@ -160,12 +188,41 @@ def _km_per_month(args: argparse.Namespace) -> None:
         print(f"{month}: {km} km")
 
 
+def _set_cost(args: argparse.Namespace) -> None:
+    try:
+        set_fixed_cost(args.file, args.name, args.kind, args.kr, args.per)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(
+            f"Could not open file '{args.file}': [Errno {exc.errno}] {exc.strerror}."
+        ) from exc
+    print(f"Set {args.kind} for {args.name}: {args.kr} kr per {args.per}.")
+
+
+def _fixed_costs(args: argparse.Namespace) -> None:
+    cars = _load(args.file)
+    if not any(car.name == args.name for car in cars):
+        raise CliError(f"No car named '{args.name}' found.")
+    try:
+        costs = load_fixed_costs(args.file)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    monthly = monthly_fixed_costs(costs, args.name)
+    total = monthly.pop("total")
+    for kind, amount in monthly.items():
+        print(f"{kind}: {amount} kr/month")
+    print(f"Total: {total} kr/month")
+
+
 COMMANDS = {
     "add-car": _add_car,
     "list": _list,
     "show": _show,
     "add-reading": _add_reading,
     "km-per-month": _km_per_month,
+    "set-cost": _set_cost,
+    "fixed-costs": _fixed_costs,
 }
 
 
