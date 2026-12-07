@@ -4,7 +4,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 02 Start task (Approved -> Building)\nOne GET of all issues by `human_login`.\n- If any open issue is `Building`: stop (one task at a time).\n- Else the oldest `Approved` issue (within `only_issues`) whose spec marker `depends=` are all closed.\n- `mode=manual` (Basic A): **00 Set state** -> `Building`, then a `smedjen:status start mode=manual` comment with `./factory/scripts/manual_start.sh N`.\n- `mode=auto` (Basic B): POST runner `/jobs` with the spec, the issue text and ALL of Jacob's comments (plus the agent's earlier questions) as `answers`.\n  202 -> **00 Set state** -> `Building` -> `smedjen:status start mode=auto attempt=A` comment. 409 / runner offline -> nothing changes; the issue stays `Approved` and is tried again next run.\n  Workflow 03 collects the result.\n\nCredential **Smedjen runner** = header `X-Factory-Token`.",
+        "content": "## 02 Start task (Approved -> Building)\n**Board first:** GraphQL read of project `project_number`. A card dragged to `Approved` whose label is still `Ready for approval` or `Stuck` (open, by `human_login`) -> **00 Set state** -> `Approved`, wait 3 s, then the normal run below. Board errors are ignored (credential **GitHub project board**, header `Authorization: Bearer <PAT with project scope>`).\n\nOne GET of all issues by `human_login`.\n- If any open issue is `Building`: stop (one task at a time).\n- Else the oldest `Approved` issue (within `only_issues`) whose spec marker `depends=` are all closed.\n- `mode=manual` (Basic A): **00 Set state** -> `Building`, then a `smedjen:status start mode=manual` comment with `./factory/scripts/manual_start.sh N`.\n- `mode=auto` (Basic B): POST runner `/jobs` with the spec, the issue text and ALL of Jacob's comments (plus the agent's earlier questions) as `answers`.\n  202 -> **00 Set state** -> `Building` -> `smedjen:status start mode=auto attempt=A` comment. 409 / runner offline -> nothing changes; the issue stays `Approved` and is tried again next run.\n  Workflow 03 collects the result.\n\nCredential **Smedjen runner** = header `X-Factory-Token`.",
         "height": 420,
         "width": 1000
       },
@@ -82,6 +82,12 @@
               "name": "state_labels",
               "value": "[\"Ideas\",\"Refining\",\"Ready for approval\",\"Approved\",\"Building\",\"Waiting for you\",\"Your QA\",\"Stuck\",\"Done\"]",
               "type": "array"
+            },
+            {
+              "id": "1fafda57-e202-4aa8-9a11-eb6ef4362c22",
+              "name": "project_number",
+              "value": "1",
+              "type": "string"
             }
           ]
         },
@@ -98,7 +104,7 @@
     },
     {
       "parameters": {
-        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
         "sendQuery": true,
@@ -110,7 +116,7 @@
             },
             {
               "name": "creator",
-              "value": "={{ $('Config').item.json.human_login }}"
+              "value": "={{ $('Config').first().json.human_login }}"
             },
             {
               "name": "sort",
@@ -146,7 +152,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        448,
+        1792,
         304
       ],
       "credentials": {
@@ -166,14 +172,14 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        672,
+        2016,
         304
       ],
       "notes": "Why Code: the Building lock, author filter and only_issues in one pass; Filter + IF + Sort would need four nodes."
     },
     {
       "parameters": {
-        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $json.number }}/comments",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $json.number }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
         "sendQuery": true,
@@ -205,7 +211,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        2224,
         304
       ],
       "alwaysOutputData": true,
@@ -226,7 +232,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1104,
+        2448,
         304
       ],
       "notes": "Why Code: reads depends= from the newest spec marker per issue and checks each dependency; no native node parses markers."
@@ -292,7 +298,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1328,
+        2672,
         304
       ]
     },
@@ -346,14 +352,14 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1552,
+        2896,
         208
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('Choose issue').first().json.number }}/comments",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Choose issue').first().json.number }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
         "sendHeaders": true,
@@ -379,7 +385,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1760,
+        3104,
         208
       ],
       "credentials": {
@@ -399,7 +405,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1552,
+        2896,
         448
       ],
       "notes": "Why Code: collects the spec, issue text and every human comment in order into the runner request, and counts attempts; no native node parses markers."
@@ -420,7 +426,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1760,
+        3104,
         448
       ],
       "credentials": {
@@ -439,7 +445,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1984,
+        3328,
         560
       ]
     },
@@ -493,14 +499,14 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1984,
+        3328,
         400
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('Build job').first().json.number }}/comments",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Build job').first().json.number }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
         "sendHeaders": true,
@@ -526,7 +532,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2208,
+        3552,
         400
       ],
       "credentials": {
@@ -536,6 +542,199 @@
         }
       },
       "notes": "Why HTTP: same auth style as the other GitHub calls."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: \"query($owner: String!, $number: Int!) { user(login: $owner) { projectV2(number: $number) { items(first: 100) { nodes { status: fieldValueByName(name: \\\"Status\\\") { ... on ProjectV2ItemFieldSingleSelectValue { name } } content { ... on Issue { number state author { login } repository { nameWithOwner } labels(first: 20) { nodes { name } } } } } } } } }\", variables: { owner: $('Config').first().json.owner, number: Number($('Config').first().json.project_number) } }) }}",
+        "options": {}
+      },
+      "id": "c2552e48-0680-4ad1-96c2-fabba4060428",
+      "name": "Get board",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        304
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Why HTTP: GitHub Projects v2 only has a GraphQL API (no n8n node). Errors continue: the board is a convenience and must not block 02.",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tHByXsdiIdWWKe0T",
+          "name": "GitHub project board"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cards dragged to Approved on the project board whose label is still Ready for approval or Stuck.\nconst cfg = $('Config').first().json;\nconst resp = $input.first().json;\nconst FROM = ['Ready for approval', 'Stuck'];\nconst out = { drags: [], board_error: null };\nconst err = resp.error || resp.errors;\nif (err) {\n  out.board_error = (typeof err === 'string' ? err : JSON.stringify(err)).slice(0, 300);\n  return [{ json: out }];\n}\nconst nodes = resp.data?.user?.projectV2?.items?.nodes ?? [];\nfor (const it of nodes) {\n  const c = it.content;\n  if (!c || c.number == null || it.status?.name !== 'Approved') continue;\n  if (c.repository?.nameWithOwner !== `${cfg.owner}/${cfg.repo}`) continue;\n  if (c.state !== 'OPEN' || c.author?.login !== cfg.human_login) continue;\n  const states = (c.labels?.nodes ?? []).map(l => l.name).filter(n => cfg.state_labels.includes(n));\n  if (states.length === 1 && FROM.includes(states[0])) out.drags.push({ number: c.number, from: states[0] });\n}\nreturn [{ json: out }];\n"
+      },
+      "id": "d1377ba3-1c3f-4406-9991-9e0a67dcb7bc",
+      "name": "Board drags",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        304
+      ],
+      "notes": "Why Code: Filter + Split Out considered: needs nested GraphQL paths, label/state cross-check and always one output item for the Switch.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "61c8b28c-e9fd-4836-9387-4f64e50956e8",
+                    "leftValue": "={{ $json.drags.length }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "drags"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "400534ad-3a69-4296-819e-01433bebff16",
+                    "leftValue": "={{ $json.drags.length }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "none"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "36f8bf4f-beb5-4d73-b162-dca11cc1bf95",
+      "name": "Any drags?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "drags",
+        "options": {}
+      },
+      "id": "7c65fed0-e0ff-475d-bed3-33c594124aa6",
+      "name": "Split drags",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WcGWbQ4rOyMFPPo3",
+          "mode": "list",
+          "cachedResultName": "00 Set state"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_number": "={{ $json.number }}",
+            "state": "Approved"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_number",
+              "displayName": "issue_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5d7f67ea-81b9-4a57-ae8f-52ec45f10304",
+      "name": "Set state: Approved (board)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "seconds"
+      },
+      "id": "308d24be-d2cc-4a1c-a113-6331995d9b97",
+      "name": "Let GitHub catch up",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        160
+      ],
+      "executeOnce": true,
+      "webhookId": "0f35ecef-33d0-4d82-bd4f-976f1ff65436"
     }
   ],
   "connections": {
@@ -554,7 +753,7 @@
       "main": [
         [
           {
-            "node": "Get issues",
+            "node": "Get board",
             "type": "main",
             "index": 0
           }
@@ -668,6 +867,79 @@
         [
           {
             "node": "Post start comment (auto)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get board": {
+      "main": [
+        [
+          {
+            "node": "Board drags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board drags": {
+      "main": [
+        [
+          {
+            "node": "Any drags?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any drags?": {
+      "main": [
+        [
+          {
+            "node": "Split drags",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split drags": {
+      "main": [
+        [
+          {
+            "node": "Set state: Approved (board)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set state: Approved (board)": {
+      "main": [
+        [
+          {
+            "node": "Let GitHub catch up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Let GitHub catch up": {
+      "main": [
+        [
+          {
+            "node": "Get issues",
             "type": "main",
             "index": 0
           }

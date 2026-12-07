@@ -21,6 +21,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 
 - **GitHub smedjen** (type GitHub API), restricted to `api.github.com`. Every GitHub HTTP node uses Authentication → Predefined Credential Type → GitHub API → "GitHub smedjen".
 - **Smedjen runner** (type Header Auth): header `X-Factory-Token` = `RUNNER_TOKEN` from `factory/runner/.env`. Used by every runner call in 02 and 03 (Authentication → Generic Credential Type → Header Auth).
+- **GitHub project board** (type Header Auth), restricted to `api.github.com`: header `Authorization` = `Bearer <classic PAT with the project scope>`. Used by `Get board` in 02 (GraphQL, the project board).
 - Ollama needs no credential (`http://host.docker.internal:11434`).
 
 ## Config (01 Refine)
@@ -43,6 +44,9 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `mode` | `auto` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B): POST the job to the runner first; only on 202 set `Building` and post `<!-- smedjen:status start mode=auto attempt=A -->`. On 409 or no connection nothing changes, and the issue is tried again next run |
 | `runner_url` | `http://host.docker.internal:8787` | the runner on the Mac (`factory/scripts/start_runner.sh`) |
 | `only_issues` | `24,25` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
+| `project_number` | `1` | the [project board](https://github.com/users/KINGINTHECASTLE123/projects/1) read by `Get board` |
+
+**Drag to Approved.** 02 first reads the project board. A card that Jacob dragged to the `Approved` column, whose issue is open, opened by `human_login` and still labelled `Ready for approval` or `Stuck`, gets `Approved` through **00 Set state**; after a 3 s wait the normal run below sees it. Drags to other columns do nothing (the board is a view of the labels; `.github/workflows/project-sync.yml` puts the card back at the next label change). If the board cannot be read, `Board drags` records `board_error` and 02 carries on as before. `only_issues` does not limit this step, only which `Approved` issue may start.
 
 02 starts at most one task: nothing starts while any open issue is `Building`. It takes the oldest `Approved` issue whose newest spec marker has only closed issues in `depends=`; an issue without a spec, or with an unknown dependency number, is skipped.
 
