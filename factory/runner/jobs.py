@@ -1,7 +1,8 @@
 """Job store (state/jobs.json) and the single worker thread.
 
 One job runs at a time. With a GitOps (git_ops.py) the worker prepares the work
-clone on issue-N, runs the agent there and pushes the branch afterwards; without
+clone on issue-N, runs the agent there, verifies a "done" with new commits
+(verify.py: its own test run and flags) and pushes the branch afterwards; without
 one (tests) the agent runs in a temporary directory. A failed git command makes
 the job stuck with reason "git: <short message>" (token removed).
 """
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import agent
 import prompt
+import verify
 from git_ops import GitError, GitOps
 
 
@@ -100,6 +102,9 @@ class JobStore:
                 "question": None,
                 "stuck_reason": None,
                 "tests_passed": None,
+                "agent_tests_passed": None,
+                "test_summary": None,
+                "flags": None,
                 "agent_turns": None,
                 "agent_duration_ms": None,
                 "agent_cost_usd": None,
@@ -136,10 +141,18 @@ class Worker:
         agent_cmd: str | None = None,
         timeout_s: float = 1800,
         git: GitOps | None = None,
+        verify_cmd: str | None = None,
+        verify_timeout_s: float | None = None,
     ):
-        """agent_fn(workdir, request) -> fields; default: render the prompt and run agent.run."""
+        """agent_fn(workdir, request) -> fields; default: render the prompt and run agent.run.
+
+        verify_cmd / verify_timeout_s: the runner's own test run after "done" (verify.py);
+        None = VERIFY_CMD / VERIFY_TIMEOUT_S from the environment, or their defaults.
+        """
         self.store = store
         self.git = git
+        self.verify_cmd = verify_cmd or verify.verify_cmd_from_env()
+        self.verify_timeout_s = verify_timeout_s if verify_timeout_s is not None else verify.verify_timeout_from_env()
         self.agent_cmd = agent_cmd
         self.timeout_s = timeout_s
         self.agent_fn = agent_fn or self._run_agent
@@ -162,6 +175,8 @@ class Worker:
             workdir = self.git.prepare(issue)
             fields = self.agent_fn(workdir, request)
             try:
+                if fields.get("status") == "done" and self.git.new_commits() > 0:
+                    fields = {**fields, **verify.verify(workdir, self.git, fields, self.verify_cmd, self.verify_timeout_s)}
                 return self.git.finish(issue, fields)
             except GitError as exc:  # keep the agent's summary, turns and cost
                 return {**fields, "status": "stuck", "stuck_reason": f"git: {exc}"}

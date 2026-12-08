@@ -28,7 +28,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     store = JobStore(settings.state_dir)  # marks jobs left running as stuck
     git = GitOps(settings.work_dir, settings.repo_url, settings.git_token) if settings.work_dir else None
-    worker = Worker(store, agent_cmd=settings.agent_cmd, timeout_s=settings.agent_timeout_s, git=git)
+    worker = Worker(
+        store,
+        agent_cmd=settings.agent_cmd,
+        timeout_s=settings.agent_timeout_s,
+        git=git,
+        verify_cmd=settings.verify_cmd,
+        verify_timeout_s=settings.verify_timeout_s,
+    )
 
     def check_token(x_factory_token: str | None = Header(default=None)) -> None:
         if not settings.runner_token or not x_factory_token or not hmac.compare_digest(
