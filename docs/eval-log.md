@@ -21,6 +21,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #23 P3 Driving log: km per month | product | B | 3 | 0 (rev 1 to 3) | 0 | rev 1 missed the task (followed a side note on the issue); full design comment, then an exact criteria table; one clarification posted after Approved | merged first try (PR #49) | Opus 5.5 | 1.4 | 12 | 0.60 | Approved → Done in 6 minutes |
 | #24 P4 Fuel and charging entries: real consumption | product | B | 2 | rev 1: 2 (both real: storage, missing data); rev 2: 0 | 0 | review comment on rev 1 with design + exact criteria table, clarification on rev 2 (requirements 1 to 4 were rev 1 leftovers); attempt 1 timed out **on purpose** (`AGENT_TIMEOUT_S=60`); Approved set again on a `Building` issue → attempt 3; merge conflict with #25 resolved by Claude (PR #55) | merged after conflict fix (PR #55) | Opus 5.5 | 1.0 + 3.0 + 0.4 | 9 + 13 + 8 | 0.42 + 0.63 + 0.32 = 1.37 | stuck path proven; attempt 2 did the work, attempt 3 found it committed; details below |
 | #25 P5 Fixed costs per month | product | B | 2 | 0 (rev 1 and 2) | 1 (billing period, a real gap) | review comment on rev 1 (design); answer to the agent's question (written by Claude) | merged first try (PR #52) | Opus 5.5 | 0.5 + 1.6 | 6 + 17 | 0.33 + 0.64 = 0.97 | question path proven; rev 2 was cut off mid-sentence twice; details below |
+| #26 P6 Depreciation | product | B | 2 | rev 1: 2 (both real: where the rate lives, rates over 100 %); rev 2: 0 | 0 | review comment on rev 1 (design, formula, CLI, exact criteria table; one design choice by Jacob); approved by **dragging the card** on the board | merged first try (PR #58) | Opus 5.5 | 1.3 | 16 | 0.60 | first real drag to `Approved`; rev 2 thinner than the review, the agent built from the review; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -261,3 +262,38 @@ Reading outside the work clone is the honest Basic B limitation already in PLAN.
 | The model still asks almost nothing | 2 questions in 4 revisions (both on #24 rev 1, both real). The build agent asked the one question that mattered on #25. | as in Basic A and B so far |
 
 **Project board (built the same day).** A GitHub project with one column per state (`Status` field) mirrors the labels through the Action `project-sync.yml` (PR #53), which reads the issue's current labels, so quick label changes cannot race. Closing #25 and #24 moved both cards to `Done` within seconds. 02 now also reads the board first (PR #54): a card dragged to `Approved` whose label is still `Ready for approval` or `Stuck` gets `Approved` through 00. Tested on the real board with no drags and on simulated data; a real drag is still to be tested.
+
+## Basic B: first drag on the board, #26 (8 Dec)
+
+`only_issues=26,27` in 01 and 02 (PR #57). #26 is the first task approved by dragging its card on the project board instead of setting the label.
+
+**Timeline (UTC):**
+
+| Step | Time | By |
+|------|------|----|
+| rev 1 → `Ready for approval` | 7 Dec 16:16 | 01 |
+| review comment on rev 1 | 7 Dec 16:23 | Claude, design choices by Jacob |
+| → `Refining`, rev 2 → `Ready for approval` | 8 Dec 10:10 → 10:11 | 01 (branch C, then B) |
+| card dragged to `Approved` | before 10:14:35 | Jacob, on the board |
+| `Approved` label | 10:14:37 | 02 `Board drags` → 00 |
+| `Building` + start comment | 10:14:43 | 02, same run, after the 3 s wait |
+| agent | 10:14:43 → ≈ 10:16 (1.3 min, 16 turns, 0.60 USD) | Claude Code via the runner |
+| 03, first run | 10:15:02 | nothing finished yet, nothing changed |
+| 03, second run: PR #58 → `Your QA` | 10:16:02 → 10:16:04 | 03 → 00 |
+| merged, `Done` | 10:17:48, 10:19:47 | Jacob, 04 |
+
+Approved to `Done` took 5 minutes.
+
+**Drag to `Approved` works.** One run of 02 read the board, saw the card in `Approved` with the label still `Ready for approval`, set `Approved` through 00, waited 3 s and started the task in the same run. Afterwards the Action put the card in `Building`, `Your QA` and `Done` as the labels changed.
+
+**Running 03 early is harmless when nothing else starts.** The early run found no finished job and changed nothing; the next run picked up the result. On #24 the result was lost only because a new attempt replaced the unacked job (see the 7 Dec findings).
+
+**Spec rev 2 was thinner than the review, and that did not matter.** rev 2 kept the test file, the test names and the corrected 3,750 kr, but Context and Requirements were copied from rev 1 (no module, storage, formula or CLI), AC5 and AC6 kept one case each of four, and AC8 and AC11 lost detail. The agent got the review comment as part of `answers` (every comment by Jacob without a marker) and built everything in it: all four cases in AC5 and AC6, rates 0 and 100 allowed, other keys kept, file unchanged on errors. 96 tests, CI green, no change asked for in review.
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| The model shortens detailed criteria in a revision | AC rows with several cases keep only the first; Requirements are not rewritten from the review (also seen on #25 rev 2) | accepted: the review comment reaches the agent through `answers`, so it is the real spec; a rev 3 would likely shorten it again |
+| The PR description is one block of text | 03 puts the agent's `summary` into the PR body as is, and the agent wrote one long paragraph (#58). Jacob found it hard to see what was done. | fixed in the agent prompt: the summary is now short Markdown (one line, then bullets for changes and tests) |
+

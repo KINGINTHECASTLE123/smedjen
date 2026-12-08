@@ -32,5 +32,11 @@ issue on the branch issue-{{number}}, which is already checked out.
    {"status": "done" | "question" | "stuck", "summary": "...", "question": "..." | null, "tests_passed": true | false}
 
    - done: what changed, which files, how you tested.
+
+   "summary" becomes the pull request description, so write it as short Markdown (use
+   "\n" for line breaks in the JSON string): one sentence on what the task delivers,
+   then a "**Changes**" list with one bullet per file (`path`: what it adds), then a
+   "**Tests**" list (new test file, the command you ran, how many passed). No long
+   paragraphs.
    - question: one concrete question in "question"; what you did so far in "summary".
    - stuck: what you tried and why it failed.
