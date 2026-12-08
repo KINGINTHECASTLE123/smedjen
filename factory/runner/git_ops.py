@@ -106,21 +106,41 @@ class GitOps:
         self._git("remote", "add", "origin", self.repo_url)
 
     def prepare(self, issue: int) -> Path:
-        """Fetch origin, check out issue-N (from origin/issue-N or origin/main), empty .factory/."""
+        """Fetch origin, check out issue-N (from origin/issue-N or origin/main), empty .factory/.
+
+        An existing origin/issue-N gets origin/main merged in, so the agent starts from
+        fresh main. A conflict aborts the merge and raises GitError naming the files.
+        """
         self.ensure_clone()
         branch = branch_name(issue)
         self._git("fetch", "--prune", "--quiet", self._remote_url(), FETCH_REFSPEC)
-        base = f"origin/{branch}" if self._has_ref(f"refs/remotes/origin/{branch}") else "origin/main"
+        existing = self._has_ref(f"refs/remotes/origin/{branch}")
+        base = f"origin/{branch}" if existing else "origin/main"
         self._git("checkout", "--quiet", "--force", "-B", branch, base)
+        if existing:
+            self._merge_main()
         self._git("clean", "-fdx", "--quiet")  # leftovers from an earlier run
         factory = self.work_dir / ".factory"
         shutil.rmtree(factory, ignore_errors=True)
         factory.mkdir()
         return self.work_dir
 
+    def _merge_main(self) -> None:
+        """Merge origin/main into the checked-out branch; on conflict abort and raise GitError."""
+        try:
+            self._git("merge", "--quiet", "--no-edit", "origin/main")
+        except GitError as exc:
+            conflicted = self._git("diff", "--name-only", "--diff-filter=U").splitlines()
+            if self._has_ref("MERGE_HEAD"):
+                self._git("merge", "--abort")
+            if not conflicted:
+                raise
+            message = f"merge with origin/main has conflicts in {', '.join(conflicted)}"
+            raise GitError(redact(message, self.token)[:MAX_MESSAGE]) from exc
+
     def new_commits(self) -> int:
-        """Number of commits on HEAD that are not on origin/main."""
-        return int(self._git("rev-list", "--count", "origin/main..HEAD"))
+        """Number of non-merge commits on HEAD that are not on origin/main."""
+        return int(self._git("rev-list", "--count", "--no-merges", "origin/main..HEAD"))
 
     def push(self, issue: int) -> None:
         branch = branch_name(issue)
