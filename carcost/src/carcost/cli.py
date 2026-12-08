@@ -2,7 +2,7 @@
 
 Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month|set-cost|fixed-costs|
 add-fuel|consumption|
-set-depreciation|depreciation|total``. The data file defaults to ``carcost.json`` in the current directory.
+set-depreciation|depreciation|total|compare``. The data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
@@ -11,6 +11,7 @@ import math
 import sys
 
 from carcost import __version__
+from carcost.compare import break_even, cheaper
 from carcost.depreciation import load_depreciation, monthly_depreciation, set_depreciation, value_after
 from carcost.driving import add_reading, km_per_month, load_readings
 from carcost.fixed_costs import KINDS, PERIODS, load_fixed_costs, monthly_fixed_costs, set_fixed_cost
@@ -127,6 +128,11 @@ def build_parser() -> argparse.ArgumentParser:
     total = subparsers.add_parser("total", help="show total cost per month and per km")
     total.add_argument("name", help="name of the car")
     total.add_argument("--months", required=True, type=int, help="ownership period in whole months")
+
+    compare = subparsers.add_parser("compare", help="compare two cars and show the break-even")
+    compare.add_argument("name_a", metavar="NAME_A", help="name of the first car")
+    compare.add_argument("name_b", metavar="NAME_B", help="name of the second car")
+    compare.add_argument("--months", required=True, type=int, help="ownership period in whole months")
 
     return parser
 
@@ -331,6 +337,47 @@ def _total(args: argparse.Namespace) -> None:
     print(f"Per km: {result['per_km']:.2f} kr/km")
 
 
+def _compare(args: argparse.Namespace) -> None:
+    cars = {car.name: car for car in _load(args.file)}
+    for name in (args.name_a, args.name_b):
+        if name not in cars:
+            raise CliError(f"No car named '{name}' found.")
+    if args.name_a == args.name_b:
+        raise CliError("Pick two different cars.")
+    names = (args.name_a, args.name_b)
+    try:
+        rates = load_depreciation(args.file)
+        readings = load_readings(args.file)
+        entries = load_fuel(args.file)
+        costs = load_fixed_costs(args.file)
+        a, b = (
+            total_cost(cars[name], rates.get(name), args.months, readings, entries, costs)
+            for name in names
+        )
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    print(f"{'':<14}{args.name_a:>12}{args.name_b:>12}")
+    for label, key in (
+        ("Depreciation", "depreciation"),
+        ("Energy", "energy"),
+        ("Fixed costs", "fixed"),
+        ("Total", "total"),
+        ("Per km", "per_km"),
+    ):
+        print(f"{label:<14}{a[key]:>12.2f}{b[key]:>12.2f}")
+    km = break_even(a, b)
+    first = cheaper(a, b)
+    if km is not None:
+        print(
+            f"Break-even: {km} km/year. Below that {names[first]} is cheaper, "
+            f"above it {names[1 - first]}."
+        )
+    elif first == -1:
+        print("Break-even: none. The cars cost the same at any distance.")
+    else:
+        print(f"Break-even: none. {names[first]} is cheaper at any distance.")
+
+
 COMMANDS = {
     "add-car": _add_car,
     "list": _list,
@@ -344,6 +391,7 @@ COMMANDS = {
     "set-depreciation": _set_depreciation,
     "depreciation": _depreciation,
     "total": _total,
+    "compare": _compare,
 }
 
 
