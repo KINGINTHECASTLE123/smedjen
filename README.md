@@ -39,19 +39,18 @@ Every two minutes n8n reads all issues and:
 
 The prompt and schema live in `factory/prompts/` and are read from `main` at runtime, so changing the prompt is an ordinary PR. Guard rails are not left to the model: n8n decides whether a task is a product or factory task, inserts the standard constraints, numbers the acceptance criteria and adds the test command.
 
-## Status (6 December 2026)
+## Status (8 December 2026)
 
 | Part | Status |
 |------|--------|
-| Repo, labels, CI, issues F1 to F3 (#1 to #3) and P1 to P10 (#21 to #30) | done |
-| Workflow 00 Set state, 01 Refine | built, tested by hand; 01 not yet scheduled |
-| Prompt v1 → v2 + guard rails in n8n | done; results in [`docs/eval-log.md`](docs/eval-log.md) |
-| Workflow 02 Start task (manual mode), `manual_start.sh`, agent prompt | live; four tasks (#21, #1 to #3) through Basic A |
-| Workflow 04 Track PRs | live; moves tasks to Your QA and Done |
-| Runner (`factory/runner/`) | built by the factory itself (#1 to #3); live since 6 Dec (`factory/scripts/start_runner.sh`) |
-| Workflow 03 Collect results, 02 auto mode | live; #22 and #23 went through Basic B on 6 Dec |
+| Repo, labels, CI, project board | done |
+| Workflows 00 to 04 | built and used by hand (not scheduled) |
+| Runner (`factory/runner/`) | built by the factory itself (#1 to #3); live since 6 Dec |
+| Factory tasks F1 to F3 (#1 to #3) | merged, through Basic A |
+| Product tasks P1 to P10 (#21 to #30) | merged; P1 through Basic A, P2 to P10 through Basic B; 9 of 10 on the first build attempt |
+| Next | Advanced: runner robustness, runner verification + `Flagged`, metrics (9 to 13 Dec) |
 
-The full plan, design decisions and schedule are in [`PLAN.md`](PLAN.md).
+Measurements per task are in [`docs/eval-log.md`](docs/eval-log.md). The full plan, design decisions and schedule are in [`PLAN.md`](PLAN.md).
 
 ## Repository layout
 
@@ -60,7 +59,7 @@ carcost/              the product (stdlib only, tests with pytest)
 factory/
   n8n/                exported n8n workflows + import notes
   prompts/            prompts for the AI step and the coding agent
-  runner/             FastAPI runner that starts the coding agent (planned)
+  runner/             FastAPI runner that starts the coding agent
   scripts/            label setup, workflow export
 docs/
   eval-log.md         measurements and observations per task
@@ -76,7 +75,7 @@ Requirements: Docker (n8n), Ollama with `qwen3:14b`, the GitHub CLI.
 1. Create the labels: `factory/scripts/setup_labels.sh`.
 2. Start n8n in Docker. n8n reaches Ollama on the Mac at `http://host.docker.internal:11434`.
 3. In n8n, create a credential of type **GitHub API** named `GitHub smedjen` (a fine-grained token with Issues and Pull requests read/write, Contents and Metadata read), restricted to `api.github.com`.
-4. Import `factory/n8n/workflows/00-set-state.json`, then `01-refine.json` and `02-start-task.json` and `04-track-prs.json`. See [`factory/n8n/README.md`](factory/n8n/README.md) for the Config fields (for example `only_issues`).
+4. Import `factory/n8n/workflows/00-set-state.json`, then `01-refine.json`, `02-start-task.json`, `03-collect-results.json` and `04-track-prs.json`. See [`factory/n8n/README.md`](factory/n8n/README.md) for the Config fields (for example `only_issues`).
 5. Write an issue, give it the label `Ideas`, and run 01 Refine.
 
 After changing a workflow in n8n, export it with `factory/scripts/export_workflow.sh <workflow-id> <file>.json` so the repo matches what runs.

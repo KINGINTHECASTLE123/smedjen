@@ -25,6 +25,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #27 P7 Total cost per km and per month | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (design, missing-data rules, CLI, exact criteria; two design choices by Jacob); approved by dragging the card | merged first try (PR #60) | Opus 5.5 | 1.2 | 16 | 0.63 | first PR with the structured summary; details below |
 | #28 P8 Compare two cars and break-even | product | B | 3 | 0 (rev 1 to 3) | 0 | design review on rev 1 (model, formula, output, test data, 7 criteria); short correction on rev 2 with a copy-ready criteria table; runner restarted by hand after the Mac rebooted | merged first try (PR #62) | Opus 5.5 | 1.4 | 16 | 0.63 | rev 2 repeated one criterion five times; "runner offline" path seen for real; details below |
 | #29 P9 Year forecast | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 with a "Copy into the spec" section (requirements + criteria in the spec's format) and a "Details" section; two design choices by Jacob | merged first try (PR #64) | Opus 5.5 | 1.3 | 16 | 0.65 | rev 2 copied the review section word for word; details below |
+| #30 P10 Export report as Markdown | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (copy section + details with the exact Markdown); three small choices made by Claude without asking | merged first try (PR #66) | Opus 5.5 | 1.5 | 17 | 0.69 | both report files byte for byte equal to the review; P1 to P10 done; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -385,4 +386,37 @@ Approved to `Done` took 5 minutes.
 |---------|---------------|--------|
 | A copy-ready review section gives a correct revision in one round | #29 and #30 rev 2 copied requirements and criteria exactly; #26 to #28 needed the agent to rely on the review, and #28 needed a third revision | adopted: every review now has "Copy into the spec" and "Details (for the agent)" |
 | Four tasks in a row, first attempt, 16 turns each | #26 to #29 each took 1.2 to 1.4 min, 16 turns and 0.60 to 0.65 USD | the build step is stable when the spec is exact |
+
+## Basic B: #30 and P1 to P10 done (8 Dec)
+
+**#30 timeline (UTC):** review comment 16:31 → rev 2 19:36 (copied the review's copy section word for word) → card dragged, `Approved` 20:07:03 → `Building` 20:07:09 → agent 1.5 min, 17 turns, 0.69 USD → PR #66 20:12:50 → merged 20:17:33 → `Done` 20:17:53.
+
+**The build.** `report.py` with the two pure functions sharing one table helper; `break_even_line` moved into `compare.py` and used by both `compare` and the report, as the spec asked. Unasked but small: the agent also pulled the loading and `total_cost` calls of `compare` and `export` into one helper in `cli.py`. The existing `compare` tests passed unchanged (138 tests). Smoke test: both report files were byte for byte equal to the Markdown in the review (`cmp`); `compare` output unchanged; an old report overwritten; the five errors (data file as output, missing directory, same car twice, unknown car, `--months 0`) each gave exit 1 with no report written and the data file unchanged.
+
+### P1 to P10 in numbers
+
+All ten product tasks are merged. P1 went through Basic A, P2 to P10 through Basic B.
+
+| Issue | Spec revisions | Review rounds by Claude | Build attempts | Result | Agent minutes | Turns | Cost (USD) |
+|-------|----------------|-------------------------|----------------|--------|---------------|-------|------------|
+| #21 P1 | 2 | 1 | 1 | first try | 0.9 | 6 | 0.45 |
+| #22 P2 | 3 | 2 | 1 | first try | 0.9 | 8 | 0.45 |
+| #23 P3 | 3 | 2 (+1 clarification) | 1 | first try | 1.4 | 12 | 0.60 |
+| #24 P4 | 2 | 1 (+1 clarification) | 3 (1 stuck on purpose) | after conflict fix | 4.4 | 30 | 1.37 |
+| #25 P5 | 2 | 1 (+1 answer) | 2 (1 question) | first try | 2.1 | 23 | 0.97 |
+| #26 P6 | 2 | 1 | 1 | first try | 1.3 | 16 | 0.60 |
+| #27 P7 | 2 | 1 | 1 | first try | 1.2 | 16 | 0.63 |
+| #28 P8 | 3 | 2 | 1 | first try | 1.4 | 16 | 0.63 |
+| #29 P9 | 2 | 1 | 1 | first try | 1.3 | 16 | 0.65 |
+| #30 P10 | 2 | 1 | 1 | first try | 1.5 | 17 | 0.69 |
+| **Total** | **23** (2.3 per task) | **13** | **13** | 9 of 10 first try | **16.4** | **160** | **7.04** |
+
+With the factory tasks #1 to #3 (2.64 USD) the agent cost so far is 9.68 USD (API-equivalent; covered by the Pro subscription).
+
+**What the numbers say:**
+
+- **The AI step never wrote an approvable rev 1.** 10 of 10 product specs needed at least one review comment; 3 needed two. The usual faults in rev 1 were wrong or missing numbers, no module or CLI, and criteria that cannot be checked by a command. The model asked 2 questions in 23 revisions (both real, both on #24).
+- **The build step was reliable once the spec was exact.** 9 of 10 merged on the first attempt; the one exception (#24) was stuck on purpose and then hit a merge conflict caused by the factory, not the agent. No PR was sent back in review. Build questions: 1 (#25), and it was a real gap.
+- **The work moved from writing code to writing specs.** The human (with Claude as reviewer) spent the effort on the review comments; the agent spent 1 to 2 minutes per task.
+- **What made reviews work:** a "Copy into the spec" section in the spec's own format plus a "Details (for the agent)" section (#29, #30). Long prose reviews made qwen3:14b shorten (#26, #27) or repeat itself (#28).
 
