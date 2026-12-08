@@ -2,7 +2,7 @@
 
 Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month|set-cost|fixed-costs|
 add-fuel|consumption|
-set-depreciation|depreciation|total|compare``. The data file defaults to ``carcost.json`` in the current directory.
+set-depreciation|depreciation|total|compare|forecast``. The data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
@@ -14,6 +14,7 @@ from carcost import __version__
 from carcost.compare import break_even, cheaper
 from carcost.depreciation import load_depreciation, monthly_depreciation, set_depreciation, value_after
 from carcost.driving import add_reading, km_per_month, load_readings
+from carcost.forecast import forecast
 from carcost.fixed_costs import KINDS, PERIODS, load_fixed_costs, monthly_fixed_costs, set_fixed_cost
 from carcost.fuel import add_fuel, load_fuel, real_consumption
 from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
@@ -133,6 +134,11 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("name_a", metavar="NAME_A", help="name of the first car")
     compare.add_argument("name_b", metavar="NAME_B", help="name of the second car")
     compare.add_argument("--months", required=True, type=int, help="ownership period in whole months")
+
+    fcast = subparsers.add_parser("forecast", help="forecast the cost of a whole year")
+    fcast.add_argument("name", help="name of the car")
+    fcast.add_argument("--year", required=True, type=int, help="calendar year to forecast")
+    fcast.add_argument("--months", required=True, type=int, help="ownership period in whole months")
 
     return parser
 
@@ -378,6 +384,31 @@ def _compare(args: argparse.Namespace) -> None:
         print(f"Break-even: none. {names[first]} is cheaper at any distance.")
 
 
+def _forecast(args: argparse.Namespace) -> None:
+    car = _find_car(args)
+    try:
+        rates = load_depreciation(args.file)
+        readings = load_readings(args.file)
+        entries = load_fuel(args.file)
+        costs = load_fixed_costs(args.file)
+        result = forecast(
+            car, rates.get(car.name), args.months, args.year, readings, entries, costs
+        )
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    days_in_year = (datetime.date(args.year + 1, 1, 1) - datetime.date(args.year, 1, 1)).days
+    print(
+        f"Forecast for {args.year} ({result['days_so_far']} of {days_in_year} days "
+        "in the driving log)"
+    )
+    print(f"Driving: {result['km']:.0f} km ({result['km_so_far']:.0f} km so far)")
+    print(f"Depreciation: {result['depreciation']:.2f} kr")
+    print(f"Energy: {result['energy']:.2f} kr")
+    print(f"Fixed costs: {result['fixed']:.2f} kr")
+    print(f"Total: {result['total']:.2f} kr")
+    print(f"Per km: {result['per_km']:.2f} kr/km")
+
+
 COMMANDS = {
     "add-car": _add_car,
     "list": _list,
@@ -392,6 +423,7 @@ COMMANDS = {
     "depreciation": _depreciation,
     "total": _total,
     "compare": _compare,
+    "forecast": _forecast,
 }
 
 
