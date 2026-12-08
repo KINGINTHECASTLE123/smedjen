@@ -9,6 +9,10 @@ WORK_DIR      git work clone for the agent (default ~/smedjen-work); see git_ops
 REPO_URL      repository the work clone fetches from and pushes to
               (default https://github.com/KINGINTHECASTLE123/smedjen.git)
 RUNNER_GIT_TOKEN  GitHub token, used only in the URL of one fetch/push command
+VERIFY_CMD    the runner's own test command after the agent says "done", run in the work
+              clone without secret variables (default: "<python>" -m pytest carcost/tests
+              factory/runner/tests -q); see verify.py
+VERIFY_TIMEOUT_S  seconds before the verify command is killed (default 600)
 
 load_settings() also reads factory/runner/.env (KEY=VALUE lines); variables already
 set in the environment win. Settings(...) built directly (tests) has no work clone:
@@ -20,6 +24,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import verify
 
 RUNNER_DIR = Path(__file__).resolve().parent
 ENV_FILE = RUNNER_DIR / ".env"
@@ -36,6 +42,8 @@ class Settings:
     work_dir: Path | None = None
     repo_url: str = DEFAULT_REPO_URL
     git_token: str | None = field(default=None, repr=False)
+    verify_cmd: str = field(default_factory=verify.verify_cmd_from_env)
+    verify_timeout_s: float = field(default_factory=verify.verify_timeout_from_env)
 
 
 def load_env_file(path: Path = ENV_FILE) -> None:

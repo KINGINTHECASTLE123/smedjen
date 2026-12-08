@@ -142,6 +142,18 @@ class GitOps:
         """Number of non-merge commits on HEAD that are not on origin/main."""
         return int(self._git("rev-list", "--count", "--no-merges", "origin/main..HEAD"))
 
+    def changed_files(self, *paths: str, diff_filter: str | None = None) -> list[str]:
+        """Files under paths changed in origin/main...HEAD (since the merge base).
+
+        --no-renames: a renamed file shows as its deleted old path (which exists on
+        origin/main) plus its added new path, so diff_filter="MDR" catches the old one.
+        """
+        args = ["diff", "--name-only", "--no-renames"]
+        if diff_filter:
+            args.append(f"--diff-filter={diff_filter}")
+        out = self._git(*args, "origin/main...HEAD", "--", *paths)
+        return [line for line in out.splitlines() if line]
+
     def push(self, issue: int) -> None:
         branch = branch_name(issue)
         self._git("push", "--quiet", self._remote_url(), f"{branch}:refs/heads/{branch}")
