@@ -384,5 +384,5 @@ Approved to `Done` took 5 minutes.
 | Finding | What happened | Status |
 |---------|---------------|--------|
 | A copy-ready review section gives a correct revision in one round | #29 and #30 rev 2 copied requirements and criteria exactly; #26 to #28 needed the agent to rely on the review, and #28 needed a third revision | adopted: every review now has "Copy into the spec" and "Details (for the agent)" |
-| Five tasks in a row, first attempt, 16 turns each | #26 to #29 each took 1.2 to 1.4 min, 16 turns and 0.60 to 0.65 USD | the build step is stable when the spec is exact |
+| Four tasks in a row, first attempt, 16 turns each | #26 to #29 each took 1.2 to 1.4 min, 16 turns and 0.60 to 0.65 USD | the build step is stable when the spec is exact |
 
