@@ -2,22 +2,24 @@
 
 Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month|set-cost|fixed-costs|
 add-fuel|consumption|
-set-depreciation|depreciation|total|compare|forecast``. The data file defaults to ``carcost.json`` in the current directory.
+set-depreciation|depreciation|total|compare|forecast|export``. The data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
 import datetime
 import math
 import sys
+from pathlib import Path
 
 from carcost import __version__
-from carcost.compare import break_even, cheaper
+from carcost.compare import break_even_line
 from carcost.depreciation import load_depreciation, monthly_depreciation, set_depreciation, value_after
 from carcost.driving import add_reading, km_per_month, load_readings
 from carcost.forecast import forecast
 from carcost.fixed_costs import KINDS, PERIODS, load_fixed_costs, monthly_fixed_costs, set_fixed_cost
 from carcost.fuel import add_fuel, load_fuel, real_consumption
 from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
+from carcost.report import car_report, comparison_report
 from carcost.tco import total_cost
 
 DEFAULT_FILE = "carcost.json"
@@ -139,6 +141,14 @@ def build_parser() -> argparse.ArgumentParser:
     fcast.add_argument("name", help="name of the car")
     fcast.add_argument("--year", required=True, type=int, help="calendar year to forecast")
     fcast.add_argument("--months", required=True, type=int, help="ownership period in whole months")
+
+    export = subparsers.add_parser("export", help="export a cost report as Markdown")
+    export.add_argument("name", help="name of the car")
+    export.add_argument(
+        "name_b", nargs="?", metavar="NAME_B", help="name of a second car to compare with"
+    )
+    export.add_argument("--months", required=True, type=int, help="ownership period in whole months")
+    export.add_argument("--output", required=True, metavar="PATH", help="Markdown file to write")
 
     return parser
 
@@ -343,25 +353,29 @@ def _total(args: argparse.Namespace) -> None:
     print(f"Per km: {result['per_km']:.2f} kr/km")
 
 
-def _compare(args: argparse.Namespace) -> None:
-    cars = {car.name: car for car in _load(args.file)}
-    for name in (args.name_a, args.name_b):
+def _total_costs(path: str, names: list[str], months: int) -> list[dict[str, float]]:
+    """Return a ``total_cost`` result per named car; with two names they must differ."""
+    cars = {car.name: car for car in _load(path)}
+    for name in names:
         if name not in cars:
             raise CliError(f"No car named '{name}' found.")
-    if args.name_a == args.name_b:
+    if len(names) == 2 and names[0] == names[1]:
         raise CliError("Pick two different cars.")
-    names = (args.name_a, args.name_b)
     try:
-        rates = load_depreciation(args.file)
-        readings = load_readings(args.file)
-        entries = load_fuel(args.file)
-        costs = load_fixed_costs(args.file)
-        a, b = (
-            total_cost(cars[name], rates.get(name), args.months, readings, entries, costs)
+        rates = load_depreciation(path)
+        readings = load_readings(path)
+        entries = load_fuel(path)
+        costs = load_fixed_costs(path)
+        return [
+            total_cost(cars[name], rates.get(name), months, readings, entries, costs)
             for name in names
-        )
+        ]
     except ValueError as exc:
         raise CliError(str(exc)) from exc
+
+
+def _compare(args: argparse.Namespace) -> None:
+    a, b = _total_costs(args.file, [args.name_a, args.name_b], args.months)
     print(f"{'':<14}{args.name_a:>12}{args.name_b:>12}")
     for label, key in (
         ("Depreciation", "depreciation"),
@@ -371,17 +385,24 @@ def _compare(args: argparse.Namespace) -> None:
         ("Per km", "per_km"),
     ):
         print(f"{label:<14}{a[key]:>12.2f}{b[key]:>12.2f}")
-    km = break_even(a, b)
-    first = cheaper(a, b)
-    if km is not None:
-        print(
-            f"Break-even: {km} km/year. Below that {names[first]} is cheaper, "
-            f"above it {names[1 - first]}."
-        )
-    elif first == -1:
-        print("Break-even: none. The cars cost the same at any distance.")
+    print(break_even_line(args.name_a, args.name_b, a, b))
+
+
+def _export(args: argparse.Namespace) -> None:
+    if Path(args.output).resolve() == Path(args.file).resolve():
+        raise CliError(f"Refusing to overwrite the data file '{args.output}'.")
+    names = [args.name] if args.name_b is None else [args.name, args.name_b]
+    results = _total_costs(args.file, names, args.months)
+    if len(results) == 1:
+        text = car_report(args.name, args.months, results[0])
     else:
-        print(f"Break-even: none. {names[first]} is cheaper at any distance.")
+        text = comparison_report(args.name, args.name_b, args.months, *results)
+    try:
+        with open(args.output, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    except OSError as exc:
+        raise CliError(f"Could not write '{args.output}': {exc.strerror or exc}.") from exc
+    print(f"Wrote {args.output}.")
 
 
 def _forecast(args: argparse.Namespace) -> None:
@@ -424,6 +445,7 @@ COMMANDS = {
     "total": _total,
     "compare": _compare,
     "forecast": _forecast,
+    "export": _export,
 }
 
 

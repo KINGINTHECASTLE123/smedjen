@@ -57,3 +57,18 @@ def cheaper(a: dict[str, float], b: dict[str, float]) -> int:
     if not _same(energy_a, energy_b):
         return 0 if energy_a < energy_b else 1
     return -1
+
+
+def break_even_line(name_a: str, name_b: str, a: dict[str, float], b: dict[str, float]) -> str:
+    """Return the break-even line for two named ``total_cost`` results (no newline)."""
+    names = (name_a, name_b)
+    km = break_even(a, b)
+    first = cheaper(a, b)
+    if km is not None:
+        return (
+            f"Break-even: {km} km/year. Below that {names[first]} is cheaper, "
+            f"above it {names[1 - first]}."
+        )
+    if first == -1:
+        return "Break-even: none. The cars cost the same at any distance."
+    return f"Break-even: none. {names[first]} is cheaper at any distance."
