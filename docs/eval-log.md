@@ -26,6 +26,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #28 P8 Compare two cars and break-even | product | B | 3 | 0 (rev 1 to 3) | 0 | design review on rev 1 (model, formula, output, test data, 7 criteria); short correction on rev 2 with a copy-ready criteria table; runner restarted by hand after the Mac rebooted | merged first try (PR #62) | Opus 5.5 | 1.4 | 16 | 0.63 | rev 2 repeated one criterion five times; "runner offline" path seen for real; details below |
 | #29 P9 Year forecast | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 with a "Copy into the spec" section (requirements + criteria in the spec's format) and a "Details" section; two design choices by Jacob | merged first try (PR #64) | Opus 5.5 | 1.3 | 16 | 0.65 | rev 2 copied the review section word for word; details below |
 | #30 P10 Export report as Markdown | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (copy section + details with the exact Markdown); three small choices made by Claude without asking | merged first try (PR #66) | Opus 5.5 | 1.5 | 17 | 0.69 | both report files byte for byte equal to the review; P1 to P10 done; details below |
+| #68 F7 Runner: never lose a result, start from fresh main | factory | B | 2 | 0 (rev 1 and 2) | 1 (a real fault in the review's AC6) | review comment on rev 1 (copy section + details); answer to the agent's question (written by Claude); runner restarted by hand after merge | merged after a question (PR #74) | Opus 5.5 | 1.7 + 0.8 | 20 + 11 | 0.69 + 0.38 = 1.07 | first factory task in Basic B; the factory fixed two of its own eval findings; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -259,9 +260,9 @@ Reading outside the work clone is the honest Basic B limitation already in PLAN.
 
 | Finding | What happened | Status |
 |---------|---------------|--------|
-| A later job overwrites an unacked result | The runner keeps one job per issue. 03 ran while #24 attempt 2 was still running, so its `done` was never acked; when attempt 3 was accepted, attempt 2's record (summary, turns, cost) was replaced. The commit survived on `issue-24`, so attempt 3 reported `done` in 23 s and 03 opened PR #55. | open: `POST /jobs` should answer 409 while a finished job is unacked (Advanced) |
+| A later job overwrites an unacked result | The runner keeps one job per issue. 03 ran while #24 attempt 2 was still running, so its `done` was never acked; when attempt 3 was accepted, attempt 2's record (summary, turns, cost) was replaced. The commit survived on `issue-24`, so attempt 3 reported `done` in 23 s and 03 opened PR #55. | fixed by #68 (PR #74, 9 Dec): `POST /jobs` answers 409 while a finished job is unacked |
 | `Approved` set on a `Building` issue starts a second attempt | Jacob set `Approved` on #24 while it was `Building` (after trying to drag the card on the new board). 02 has no check for that, because 00 only replaces the label. | mitigated: approving by dragging only works from `Ready for approval` or `Stuck` (PR #54) |
-| A branch based on an old `main` conflicts | #24 attempt 2 branched from `main` at 15:02; #25 was merged at 15:19. Both added imports, parsers, handlers and `COMMANDS` entries at the same places in `cli.py`, so PR #55 could not be merged and CI did not run. Claude merged `main` into `issue-24`, kept both sides (81 tests) and pushed; no force push. | open: the runner should merge `origin/main` into `issue-N` before each attempt, or 02 should wait while a PR is open (Advanced) |
+| A branch based on an old `main` conflicts | #24 attempt 2 branched from `main` at 15:02; #25 was merged at 15:19. Both added imports, parsers, handlers and `COMMANDS` entries at the same places in `cli.py`, so PR #55 could not be merged and CI did not run. Claude merged `main` into `issue-24`, kept both sides (81 tests) and pushed; no force push. | fixed by #68 (PR #74, 9 Dec): the runner merges `origin/main` into `issue-N` before each attempt |
 | A spec cut off mid-sentence | #25 rev 2 ends requirement 4 and AC5's "Then" right after "plus" and an opening backtick; the rest of both sentences is missing. The model output, the schema and the Render step were not checked; the cause is not known. The agent built the right thing because the review comment had the full design. | open: check the raw model output in 01's execution next time it happens |
 | The model still asks almost nothing | 2 questions in 4 revisions (both on #24 rev 1, both real). The build agent asked the one question that mattered on #25. | as in Basic A and B so far |
 
@@ -419,4 +420,40 @@ With the factory tasks #1 to #3 (2.64 USD) the agent cost so far is 9.68 USD (AP
 - **The build step was reliable once the spec was exact.** 9 of 10 merged on the first attempt; the one exception (#24) was stuck on purpose and then hit a merge conflict caused by the factory, not the agent. No PR was sent back in review. Build questions: 1 (#25), and it was a real gap.
 - **The work moved from writing code to writing specs.** The human (with Claude as reviewer) spent the effort on the review comments; the agent spent 1 to 2 minutes per task.
 - **What made reviews work:** a "Copy into the spec" section in the spec's own format plus a "Details (for the agent)" section (#29, #30). Long prose reviews made qwen3:14b shorten (#26, #27) or repeat itself (#28).
+
+## Advanced: #68, the factory fixes its own findings (8 to 9 Dec)
+
+#68 (F7) turned two open findings from 7 Dec into a factory task: a later job overwrote an unacked result (#24), and a branch based on an old `main` conflicted (#24 and #25).
+
+**Timeline (UTC, 8 Dec):**
+
+| Step | Time | By |
+|------|------|----|
+| Idea → rev 1 | 22:54 → 22:55 | 01 |
+| review comment on rev 1 | 22:56 | Claude |
+| rev 2 → `Ready for approval` | 23:03 | 01 (copied the copy section) |
+| `Approved`, `Building`, attempt 1 | 23:04:31 → 23:04:37 | Jacob on the board, 02 |
+| agent attempt 1 (1.7 min, 20 turns, 0.69 USD) → question | 23:04:38 → 23:06:17, `Waiting for you` 23:06:31 | Claude Code, 03 |
+| answer | 23:07:22 | Claude |
+| `Approved`, `Building`, attempt 2 | 23:10:04 → 23:12:16 | 01 branch D, 02 |
+| agent attempt 2 (0.8 min, 11 turns, 0.38 USD) | 23:12:17 → 23:13:03 | Claude Code |
+| PR #74 → `Your QA` | 23:13:33 | 03 |
+| merged | 23:14:28 | Jacob; runner restarted by hand so the change is live |
+
+**The question caught a fault in the reviewed spec.** The review asked for `new_commits` to count with `--no-merges` (so a merge commit alone is not new work) and gave AC6: a branch with an earlier agent commit plus a merge with a newer `main`, agent says `done` without committing → `stuck`. Attempt 1 implemented everything else, ran the tests (55 passed, AC6 failed), and stopped with a question instead of bending the code: with `--no-merges origin/main..HEAD` the earlier agent commit still counts, so AC6 cannot pass; it offered two options. The answer took the second option and rewrote AC6. The reason is that a real (non-fast-forward) merge commit only exists when the branch already has agent commits, and those are real work. The first option (count only this attempt's commits) would have turned #24's third attempt, which correctly found the second attempt's commit and said `done`, into `stuck`. Neither the model (rev 1 and 2) nor the review saw the contradiction; the build agent did, because it ran the test.
+
+**Attempt 2** changed only the AC6 test and kept the code from attempt 1 (the branch carried it over, as designed). 56 runner tests, no existing test changed, CI green.
+
+**Now live (runner restarted 9 Dec):**
+- `POST /jobs` answers 409 `issue <N> has a finished job that is not acked yet` for the same issue; other issues are not blocked. 02 already treats 409 as "try again next run".
+- `prepare` merges `origin/main` into an existing `issue-N`; a conflict gives `stuck` with `git: merge with origin/main has conflicts in <files>` and the agent does not start.
+
+**Measurement note.** Attempt 1's job record was replaced by attempt 2, which is allowed because 03 had acked it. Its numbers come from the transcript: turns = unique `tool_use` ids + 1. Counting `tool_use` blocks without removing duplicates gives about twice as many, because a transcript stores some assistant messages more than once. The deduplicated count matches the runner's `agent_turns` for attempt 2 (11) and #30 (17).
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| The build agent found a contradiction in a reviewed spec | AC6 could not pass with the required implementation; the agent asked instead of guessing or changing the rule | the "ask instead of guessing" prompt rule works for factory tasks too; a reviewer error cost one question round (2.5 min) |
+| Two eval findings from 7 Dec closed by the factory itself | unacked overwrite (409) and stale branch base (merge `origin/main`) | done (PR #74) |
 
