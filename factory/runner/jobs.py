@@ -5,6 +5,9 @@ clone on issue-N, runs the agent there, verifies a "done" with new commits
 (verify.py: its own test run and flags) and pushes the branch afterwards; without
 one (tests) the agent runs in a temporary directory. A failed git command makes
 the job stuck with reason "git: <short message>" (token removed).
+
+Every finished job is also appended as one JSON line to state/runs.jsonl, the run
+log that keeps every attempt (jobs.json keeps only the last one per issue).
 """
 
 from __future__ import annotations
@@ -43,6 +46,7 @@ class JobStore:
 
     def __init__(self, state_dir: Path):
         self.path = Path(state_dir) / "jobs.json"
+        self.runs_path = Path(state_dir) / "runs.jsonl"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._jobs: dict[str, dict] = {}
@@ -121,6 +125,8 @@ class JobStore:
             job = self._jobs[str(issue)]
             job.update(fields, finished_at=_now())
             self._save()
+            with self.runs_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(job) + "\n")
             return dict(job)
 
     def ack(self, issue: int) -> dict:
