@@ -23,6 +23,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #25 P5 Fixed costs per month | product | B | 2 | 0 (rev 1 and 2) | 1 (billing period, a real gap) | review comment on rev 1 (design); answer to the agent's question (written by Claude) | merged first try (PR #52) | Opus 5.5 | 0.5 + 1.6 | 6 + 17 | 0.33 + 0.64 = 0.97 | question path proven; rev 2 was cut off mid-sentence twice; details below |
 | #26 P6 Depreciation | product | B | 2 | rev 1: 2 (both real: where the rate lives, rates over 100 %); rev 2: 0 | 0 | review comment on rev 1 (design, formula, CLI, exact criteria table; one design choice by Jacob); approved by **dragging the card** on the board | merged first try (PR #58) | Opus 5.5 | 1.3 | 16 | 0.60 | first real drag to `Approved`; rev 2 thinner than the review, the agent built from the review; details below |
 | #27 P7 Total cost per km and per month | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (design, missing-data rules, CLI, exact criteria; two design choices by Jacob); approved by dragging the card | merged first try (PR #60) | Opus 5.5 | 1.2 | 16 | 0.63 | first PR with the structured summary; details below |
+| #28 P8 Compare two cars and break-even | product | B | 3 | 0 (rev 1 to 3) | 0 | design review on rev 1 (model, formula, output, test data, 7 criteria); short correction on rev 2 with a copy-ready criteria table; runner restarted by hand after the Mac rebooted | merged first try (PR #62) | Opus 5.5 | 1.4 | 16 | 0.63 | rev 2 repeated one criterion five times; "runner offline" path seen for real; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -321,4 +322,38 @@ Approved to `Done` took 5 minutes.
 **Carcost core done.** #22 to #27 built the chain add-car → driving log → real consumption → fixed costs → depreciation → total cost. All six went through Basic B; five merged on the first attempt, and #24 was stuck on purpose. Total agent cost for the six: 0.45 + 0.60 + 1.37 + 0.97 + 0.60 + 0.63 = 4.62 USD.
 
 **Next:** `only_issues=28,29,30` in 01 and 02. All three depend only on #27.
+
+## Basic B: #28, a repeating spec and the runner offline (8 Dec)
+
+**Timeline (UTC):**
+
+| Step | Time | By |
+|------|------|----|
+| rev 1 → `Ready for approval` | 10:55 | 01 |
+| design review on rev 1 | 11:01 | Claude (three small choices made without asking Jacob) |
+| rev 2 → `Ready for approval` | 11:04 | 01 |
+| short correction on rev 2 | 11:05 | Claude |
+| rev 3 → `Ready for approval` | 11:16 | 01 (needed an extra run: the second click came while the first run was still going) |
+| card dragged, `Approved` | 16:09:14 | Jacob on the board, 02 → 00 |
+| `Post job` → `ECONNREFUSED`, nothing else changed | 16:09 | 02 (the Mac had rebooted for an OS update; the runner was not running) |
+| runner started by hand, `Building` + start comment | 16:11:51 | Jacob, 02 |
+| agent (1.4 min, 16 turns, 0.63 USD) | 16:11:52 → ≈ 16:13:15 | Claude Code via the runner |
+| PR #62 → `Your QA` | 16:13:18 | 03 |
+| merged, `Done` | 16:14:35 | Jacob, 04 |
+
+**rev 2 repeated itself.** After the longest review so far (a model, a formula, an output table, a test data table and 7 criteria), rev 2 kept AC1 and AC2 from rev 1 without numbers and gave AC3 to AC7 the same "identical TCOs at all km levels" text, each with a different test name from the review. Four of the five criteria contradicted their tests. Unlike #26 and #27, where rev 2 was only thinner than the review, this spec would have told the agent the opposite of the review.
+
+**A short copy-ready correction worked.** The second comment was only a criteria table in the spec's own format (Given, When, Then, Checked by), one line per criterion, and a five-bullet list for the requirements. rev 3 copied the table word for word and, for the first time, rewrote Requirements from the review (module, formula, CLI, the three break-even lines, the errors). Lesson for reviews: give qwen3:14b short input in the exact shape the spec should have; put the long design in a separate comment that the agent reads through `answers`.
+
+**Runner offline, seen for real.** The Mac rebooted for a macOS update, and the runner does not start by itself. 02 picked #28 and `Post job` failed with `connect ECONNREFUSED …:8787`; the "Runner offline or busy" branch changed nothing (no label, no comment, no job), so #28 stayed `Approved` and the next run of 02 started it once the runner was up. The failure was silent on GitHub, though: Jacob only saw that nothing happened.
+
+**The build.** The agent built what rev 3 and the two reviews asked for and added a small helper `cheaper(a, b)` for the break-even line. It compares floats with `math.isclose`, because 0.7 − 0.3 is not exactly 0.4. 117 tests passed. A CLI smoke test with the review's test data gave the exact table, 24000 km/year in both orders, 22875 for 24 months, and the two "none" lines; the data file was unchanged.
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| Long review → repeating revision | rev 2 copied one criterion five times | mitigated: short correction comments with a copy-ready table |
+| The runner does not survive a reboot | started by hand with `start_runner.sh` | open: a `launchd` agent could start it at login (optional) |
+| "Runner offline" is invisible on GitHub | the issue stayed `Approved` with no sign of why | open: optional status comment when the runner is unreachable for more than N runs |
 
