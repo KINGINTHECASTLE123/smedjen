@@ -24,6 +24,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #26 P6 Depreciation | product | B | 2 | rev 1: 2 (both real: where the rate lives, rates over 100 %); rev 2: 0 | 0 | review comment on rev 1 (design, formula, CLI, exact criteria table; one design choice by Jacob); approved by **dragging the card** on the board | merged first try (PR #58) | Opus 5.5 | 1.3 | 16 | 0.60 | first real drag to `Approved`; rev 2 thinner than the review, the agent built from the review; details below |
 | #27 P7 Total cost per km and per month | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (design, missing-data rules, CLI, exact criteria; two design choices by Jacob); approved by dragging the card | merged first try (PR #60) | Opus 5.5 | 1.2 | 16 | 0.63 | first PR with the structured summary; details below |
 | #28 P8 Compare two cars and break-even | product | B | 3 | 0 (rev 1 to 3) | 0 | design review on rev 1 (model, formula, output, test data, 7 criteria); short correction on rev 2 with a copy-ready criteria table; runner restarted by hand after the Mac rebooted | merged first try (PR #62) | Opus 5.5 | 1.4 | 16 | 0.63 | rev 2 repeated one criterion five times; "runner offline" path seen for real; details below |
+| #29 P9 Year forecast | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 with a "Copy into the spec" section (requirements + criteria in the spec's format) and a "Details" section; two design choices by Jacob | merged first try (PR #64) | Opus 5.5 | 1.3 | 16 | 0.65 | rev 2 copied the review section word for word; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -356,4 +357,32 @@ Approved to `Done` took 5 minutes.
 | Long review → repeating revision | rev 2 copied one criterion five times | mitigated: short correction comments with a copy-ready table |
 | The runner does not survive a reboot | started by hand with `start_runner.sh` | open: a `launchd` agent could start it at login (optional) |
 | "Runner offline" is invisible on GitHub | the issue stayed `Approved` with no sign of why | open: optional status comment when the runner is unreachable for more than N runs |
+
+## Basic B: #29, a review the model can copy (8 Dec)
+
+**Timeline (UTC):**
+
+| Step | Time | By |
+|------|------|----|
+| rev 1 → `Ready for approval` | 10:56 | 01 |
+| review comment on rev 1 | 16:19 | Claude, two design choices by Jacob |
+| → `Refining`, rev 2 → `Ready for approval` | 16:20 → 16:23 | 01 (branch C, then B) |
+| card dragged, `Approved` | 16:26:00 | Jacob on the board, 02 → 00 |
+| `Building` + start comment | 16:26:06 | 02, same run |
+| agent (1.3 min, 16 turns, 0.65 USD) | 16:26:08 → ≈ 16:27:30 | Claude Code via the runner |
+| PR #64 → `Your QA` | 16:28:59 | 03 |
+| merged, `Done` | 19:33:36, 19:33:52 | Jacob, 04 (the first "merged" had not gone through; caught because #29 was still open) |
+
+**A review in two parts.** After #28, the review was split into a short **Copy into the spec** section (five requirements and seven criteria in the spec's own Given / When / Then / Checked by format) and a **Details (for the agent)** section (definitions, rounding, the exact CLI output, two data sets). rev 2 copied the first section word for word, including all the numbers, and for the first time needed no further round. The details reached the agent through `answers`; the requirements and criteria point to them ("see Details").
+
+**The build.** The agent implemented the definitions one by one: a helper that counts a pair of readings' days inside the year, `total_cost` first so its errors pass through unchanged, and rounding only of the returned values. 126 tests passed. A CLI smoke test gave the review's numbers for both data sets: 182 of 365 days, 17525 km (8500 so far), 38667.26 kr and 2.21 kr/km for half a year; 183 of **366** days and 18525 km for the leap year 2024; 39000.00 kr and 2.17 kr/km for the full year; the "no driving log in 2026" error. The data file was unchanged.
+
+**The same pattern on #30.** The #30 review used the same two parts (exact Markdown for both reports in Details). rev 2 again copied the copy section word for word.
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| A copy-ready review section gives a correct revision in one round | #29 and #30 rev 2 copied requirements and criteria exactly; #26 to #28 needed the agent to rely on the review, and #28 needed a third revision | adopted: every review now has "Copy into the spec" and "Details (for the agent)" |
+| Five tasks in a row, first attempt, 16 turns each | #26 to #29 each took 1.2 to 1.4 min, 16 turns and 0.60 to 0.65 USD | the build step is stable when the spec is exact |
 
