@@ -108,16 +108,20 @@ def test_merge_conflict_is_stuck_and_agent_not_started(ops, origin, seed, tmp_pa
 
 
 def test_merge_commit_alone_is_not_new_work(ops, origin, seed, tmp_path):
-    issue_sha, _ = issue_branch_then_newer_main(seed)
+    """The earlier agent commit counts as work, the merge commit does not (AC6, as revised by Jacob)."""
+    issue_branch_then_newer_main(seed)
+
+    workdir = ops.prepare(ISSUE)
+    assert git(workdir, "rev-list", "--count", "--merges", "origin/main..HEAD") == "1"  # a real merge commit
+    assert ops.new_commits() == 1
 
     def idle_agent(workdir, request):
-        return {"status": "done", "summary": "nothing", "question": None, "tests_passed": True}
+        return {"status": "done", "summary": "earlier attempt did it", "question": None, "tests_passed": True}
 
     fields = Worker(JobStore(tmp_path / "state"), agent_fn=idle_agent, git=ops).run_job(ISSUE, {"issue": ISSUE})
 
-    assert fields["status"] == "stuck"
-    assert fields["stuck_reason"] == "done without changes"
-    assert git(origin, "rev-parse", BRANCH) == issue_sha  # nothing pushed
+    assert fields["status"] == "done"
+    assert is_ancestor(origin, "main", BRANCH)  # the merge was pushed to origin/issue-5
 
 
 def test_new_branch_has_no_merge_commit(ops, origin):
