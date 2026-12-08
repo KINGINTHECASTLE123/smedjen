@@ -2,7 +2,7 @@
 
 Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month|set-cost|fixed-costs|
 add-fuel|consumption|
-set-depreciation|depreciation``. The data file defaults to ``carcost.json`` in the current directory.
+set-depreciation|depreciation|total``. The data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
@@ -16,6 +16,7 @@ from carcost.driving import add_reading, km_per_month, load_readings
 from carcost.fixed_costs import KINDS, PERIODS, load_fixed_costs, monthly_fixed_costs, set_fixed_cost
 from carcost.fuel import add_fuel, load_fuel, real_consumption
 from carcost.model import FUEL_TYPES, Car, load_cars, save_cars
+from carcost.tco import total_cost
 
 DEFAULT_FILE = "carcost.json"
 UNITS = {"petrol": "km/l", "diesel": "km/l", "el": "kWh/100km"}
@@ -122,6 +123,10 @@ def build_parser() -> argparse.ArgumentParser:
     dep = subparsers.add_parser("depreciation", help="show value and depreciation per month")
     dep.add_argument("name", help="name of the car")
     dep.add_argument("--months", required=True, type=int, help="ownership period in whole months")
+
+    total = subparsers.add_parser("total", help="show total cost per month and per km")
+    total.add_argument("name", help="name of the car")
+    total.add_argument("--months", required=True, type=int, help="ownership period in whole months")
 
     return parser
 
@@ -308,6 +313,24 @@ def _depreciation(args: argparse.Namespace) -> None:
     print(f"Depreciation: {monthly:.2f} kr/month")
 
 
+def _total(args: argparse.Namespace) -> None:
+    car = _find_car(args)
+    try:
+        rates = load_depreciation(args.file)
+        readings = load_readings(args.file)
+        entries = load_fuel(args.file)
+        costs = load_fixed_costs(args.file)
+        result = total_cost(car, rates.get(car.name), args.months, readings, entries, costs)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    print(f"Depreciation: {result['depreciation']:.2f} kr/month")
+    print(f"Energy: {result['energy']:.2f} kr/month")
+    print(f"Fixed costs: {result['fixed']:.2f} kr/month")
+    print(f"Total: {result['total']:.2f} kr/month")
+    print(f"Driving: {result['km_per_month']:.0f} km/month")
+    print(f"Per km: {result['per_km']:.2f} kr/km")
+
+
 COMMANDS = {
     "add-car": _add_car,
     "list": _list,
@@ -320,6 +343,7 @@ COMMANDS = {
     "consumption": _consumption,
     "set-depreciation": _set_depreciation,
     "depreciation": _depreciation,
+    "total": _total,
 }
 
 
