@@ -22,6 +22,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #24 P4 Fuel and charging entries: real consumption | product | B | 2 | rev 1: 2 (both real: storage, missing data); rev 2: 0 | 0 | review comment on rev 1 with design + exact criteria table, clarification on rev 2 (requirements 1 to 4 were rev 1 leftovers); attempt 1 timed out **on purpose** (`AGENT_TIMEOUT_S=60`); Approved set again on a `Building` issue → attempt 3; merge conflict with #25 resolved by Claude (PR #55) | merged after conflict fix (PR #55) | Opus 5.5 | 1.0 + 3.0 + 0.4 | 9 + 13 + 8 | 0.42 + 0.63 + 0.32 = 1.37 | stuck path proven; attempt 2 did the work, attempt 3 found it committed; details below |
 | #25 P5 Fixed costs per month | product | B | 2 | 0 (rev 1 and 2) | 1 (billing period, a real gap) | review comment on rev 1 (design); answer to the agent's question (written by Claude) | merged first try (PR #52) | Opus 5.5 | 0.5 + 1.6 | 6 + 17 | 0.33 + 0.64 = 0.97 | question path proven; rev 2 was cut off mid-sentence twice; details below |
 | #26 P6 Depreciation | product | B | 2 | rev 1: 2 (both real: where the rate lives, rates over 100 %); rev 2: 0 | 0 | review comment on rev 1 (design, formula, CLI, exact criteria table; one design choice by Jacob); approved by **dragging the card** on the board | merged first try (PR #58) | Opus 5.5 | 1.3 | 16 | 0.60 | first real drag to `Approved`; rev 2 thinner than the review, the agent built from the review; details below |
+| #27 P7 Total cost per km and per month | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (design, missing-data rules, CLI, exact criteria; two design choices by Jacob); approved by dragging the card | merged first try (PR #60) | Opus 5.5 | 1.2 | 16 | 0.63 | first PR with the structured summary; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -296,4 +297,28 @@ Approved to `Done` took 5 minutes.
 |---------|---------------|--------|
 | The model shortens detailed criteria in a revision | AC rows with several cases keep only the first; Requirements are not rewritten from the review (also seen on #25 rev 2) | accepted: the review comment reaches the agent through `answers`, so it is the real spec; a rev 3 would likely shorten it again |
 | The PR description is one block of text | 03 puts the agent's `summary` into the PR body as is, and the agent wrote one long paragraph (#58). Jacob found it hard to see what was done. | fixed in the agent prompt: the summary is now short Markdown (one line, then bullets for changes and tests) |
+
+## Basic B: #27 and the structured PR description (8 Dec)
+
+**Timeline (UTC):**
+
+| Step | Time | By |
+|------|------|----|
+| review comment on rev 1 | 10:23 | Claude, two design choices by Jacob |
+| → `Refining`, rev 2 → `Ready for approval` | 10:30 → 10:34 | 01 (branch C, then B) |
+| card dragged, `Approved` | 10:46:01 | Jacob on the board, 02 → 00 |
+| `Building` + start comment | 10:46:07 | 02, same run |
+| agent | 10:46:07 → ≈ 10:47:20 (1.2 min, 16 turns, 0.63 USD) | Claude Code via the runner |
+| PR #60 → `Your QA` | 10:47:30 | 03 |
+| merged, `Done` | 10:48:57, 10:49:07 | Jacob, 04 |
+
+`Approved` to `Done`: 3 minutes. The second real drag on the board worked like the first.
+
+**The review was the spec again.** rev 2 kept all six criteria with the exact numbers, but four of them say "base data", "the six lines exactly as specified" or "the appropriate message", which only the review comment defines. Requirement 2 still said "energy costs (based on real consumption)", which is not the formula in the review, and the out-of-scope line "User interface for inputting data" could be read as "no CLI". The agent followed the review: the energy formula from fuel `kr`, the `total` command, the three error messages word for word, and reuse of `monthly_depreciation` and `monthly_fixed_costs`. 106 tests; a CLI smoke test with the review's base data gave 3,250.00 kr/month and 2.17 kr/km, and the data file was unchanged after `total`.
+
+**Structured PR description.** PR #60 was the first PR after the prompt change in PR #59: one sentence, a **Changes** list with one bullet per file and a **Tests** list. No change in turns or cost compared with #26 (16 turns each).
+
+**Carcost core done.** #22 to #27 built the chain add-car → driving log → real consumption → fixed costs → depreciation → total cost. All six went through Basic B; five merged on the first attempt, and #24 was stuck on purpose. Total agent cost for the six: 0.45 + 0.60 + 1.37 + 0.97 + 0.60 + 0.63 = 4.62 USD.
+
+**Next:** `only_issues=28,29,30` in 01 and 02. All three depend only on #27.
 
