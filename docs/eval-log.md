@@ -27,6 +27,8 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #29 P9 Year forecast | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 with a "Copy into the spec" section (requirements + criteria in the spec's format) and a "Details" section; two design choices by Jacob | merged first try (PR #64) | Opus 5.5 | 1.3 | 16 | 0.65 | rev 2 copied the review section word for word; details below |
 | #30 P10 Export report as Markdown | product | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (copy section + details with the exact Markdown); three small choices made by Claude without asking | merged first try (PR #66) | Opus 5.5 | 1.5 | 17 | 0.69 | both report files byte for byte equal to the review; P1 to P10 done; details below |
 | #68 F7 Runner: never lose a result, start from fresh main | factory | B | 2 | 0 (rev 1 and 2) | 1 (a real fault in the review's AC6) | review comment on rev 1 (copy section + details); answer to the agent's question (written by Claude); runner restarted by hand after merge | merged after a question (PR #74) | Opus 5.5 | 1.7 + 0.8 | 20 + 11 | 0.69 + 0.38 = 1.07 | first factory task in Basic B; the factory fixed two of its own eval findings; details below |
+| #69 F4 Runner verifies the agent's work (Flagged) | factory | B | 2 | rev 1: 2 (both real: branch name, test command); rev 2: 0 | 0 | review comment on rev 1 (copy section + details); Jacob split the task (workflow 03 became #72); 03 run by hand about 15 minutes after the agent finished | merged first try (PR #76) | Opus 5.5 | 2.4 | 29 | 0.88 | the runner now runs its own tests after a `done`; details below |
+| #70 F5 metrics.py: the evaluation table | factory | B | 2 | rev 1: 2 (both real: fixture folder, file formats); rev 2: 0 | 0 | review comment on rev 1 (copy section + details; a data gap and a path outside the constraint fixed); runner restarted before `main` was pulled, so #69's check did not run on this task | merged first try (PR #77) | Opus 5.5 | 1.8 | 20 | 0.66 | first table from real data; adds the run log `state/runs.jsonl`; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -457,3 +459,36 @@ With the factory tasks #1 to #3 (2.64 USD) the agent cost so far is 9.68 USD (AP
 | The build agent found a contradiction in a reviewed spec | AC6 could not pass with the required implementation; the agent asked instead of guessing or changing the rule | the "ask instead of guessing" prompt rule works for factory tasks too; a reviewer error cost one question round (2.5 min) |
 | Two eval findings from 7 Dec closed by the factory itself | unacked overwrite (409) and stale branch base (merge `origin/main`) | done (PR #74) |
 
+
+## Advanced: #69 and #70, the runner checks the agent and the factory measures itself (8 to 9 Dec)
+
+#69 (F4) makes the runner run the tests itself after a `done` and flag risky changes. #70 (F5) adds `metrics.py`, which builds this log's table from GitHub and the runner's state. Both were reviewed once and built on the first try. Each has `depends` on the task before it, so they ran in order.
+
+**Timeline (UTC, 8 Dec):**
+
+| Step | #69 | #70 |
+|------|-----|-----|
+| `Refining` → rev 1 | 22:54 → 22:57 | 22:57 → 23:15 |
+| review comment on rev 1 (Claude) | 23:00 | 23:19 |
+| rev 2 → `Ready for approval` | 23:10 | 23:39 |
+| `Approved` → `Building` | 23:20:01 → 23:20:07 | 23:44:41 → 23:44:47 |
+| agent | 23:20:06 → 23:22:37 (2.4 min, 29 turns, 0.88 USD) | 23:44:46 → 23:46:39 (1.8 min, 20 turns, 0.66 USD) |
+| PR → `Your QA` (03) | 23:37 (PR #76) | 23:47 (PR #77) |
+| merged → `Done` (04) | 23:43 | 23:53 |
+| `Approved` → `Done` | 23.5 min (15 of them waiting for 03) | 9 min |
+
+**#69, now live (runner restarted 9 Dec, 00:53 CET):**
+- After a `done` with new commits, `verify.py` runs `VERIFY_CMD`, by default `<python> -m pytest carcost/tests factory/runner/tests -q`, in the work clone. A real run takes about 19 s ('204 passed' at review).
+- The job gets `tests_passed` (the runner's result), `agent_tests_passed` (the agent's claim), `test_summary` and `flags`.
+- `flags` lists `tests failed in the runner`, `changed existing test: <path>` and `changed .github: <path>`. A flag does not block the task; the branch is pushed as before. Workflow 03 does not show the flags yet: that is #72.
+
+**#70 on real data:** `metrics.py` printed a row for each of the 23 issues with a spec, plus a Total row. Spec revisions, questions, attempts, stuck and result match this log. The runner columns are too low for older tasks, because `jobs.json` keeps only the last attempt per issue. #68 shows 0.8 min and 0.38 USD instead of 1.7 + 0.8 min and 1.07 USD. #1 to #3 and #21 (Basic A) have no runner data. For those tasks this log stays the source. From #70 on, `state/runs.jsonl` keeps every attempt.
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| The runner runs its code from Jacob's checkout | Jacob restarted the runner at 00:44:18 CET, 1 min after #76 was merged. This checkout pulled `main` at 00:50, so #70 was built without `verify.py` (`flags` and `test_summary` are `null`). Claude checked #70 by hand: tests and CI green, no existing test or `.github` changed. | rule: after a factory merge, first `git pull`, then restart the runner. Runner restarted 00:53 CET with #69 and #70 |
+| The factory constraint does not fit every factory task | the constraint "Only add or change files under factory/runner/" would have put #70's script in the wrong place (`factory/scripts/`) and made #72 (workflow 03) impossible | the reviews moved the script to `factory/runner/` and gave #72 an explicit exception; the prompt's constraint text is still open |
+| qwen3:14b shortens the copy section | #69 rev 2 folded the field table and the flag rules into one line each. #70 rev 2 dropped the requirement that names `metrics.py` and removed the backticks. In contrast, #29 copied it word for word. | no harm here: the agent gets the full review as `answers`, and both builds matched the review. Keep the details section complete |
+| Splitting runner and workflow work | #69 was split into #69 (runner) and #72 (workflow 03). The runner part was built in 2.4 min with no question | #72 rev 2 is ready for review |
