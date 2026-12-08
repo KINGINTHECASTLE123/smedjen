@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from config import Settings, load_settings
 from git_ops import GitOps
-from jobs import BusyError, JobStore, Worker
+from jobs import BusyError, JobStore, UnackedError, Worker
 
 
 class JobRequest(BaseModel):
@@ -50,6 +50,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             job = worker.submit(req.model_dump())
         except BusyError:
             raise HTTPException(status_code=409, detail="a job is already running")
+        except UnackedError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
         return {"issue": job["issue"], "status": job["status"]}
 
     @app.get("/jobs")

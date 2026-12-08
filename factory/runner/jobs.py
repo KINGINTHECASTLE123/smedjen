@@ -24,6 +24,14 @@ class BusyError(Exception):
     """A job is already running."""
 
 
+class UnackedError(Exception):
+    """The issue's last job is finished but not acked yet."""
+
+    def __init__(self, issue: int):
+        super().__init__(f"issue {issue} has a finished job that is not acked yet")
+        self.issue = issue
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -71,10 +79,17 @@ class JobStore:
             return any(j["status"] == "running" for j in self._jobs.values())
 
     def start(self, request: dict) -> dict:
-        """Store a new running job; raise BusyError if one is already running."""
+        """Store a new running job.
+
+        Raise BusyError if one is already running, and UnackedError if this issue's
+        stored job is finished but not acked (a new job would overwrite its result).
+        """
         with self._lock:
             if self.busy():
                 raise BusyError()
+            previous = self._jobs.get(str(request["issue"]))
+            if previous and previous.get("status") != "running" and not previous.get("acked"):
+                raise UnackedError(request["issue"])
             job = {
                 "issue": request["issue"],
                 "title": request.get("title", ""),
