@@ -1,7 +1,8 @@
 """Command-line entry point for carcost.
 
 Usage: ``carcost [--file PATH] add-car|list|show|add-reading|km-per-month|set-cost|fixed-costs|
-add-fuel|consumption``. The data file defaults to ``carcost.json`` in the current directory.
+add-fuel|consumption|
+set-depreciation|depreciation``. The data file defaults to ``carcost.json`` in the current directory.
 """
 
 import argparse
@@ -10,6 +11,7 @@ import math
 import sys
 
 from carcost import __version__
+from carcost.depreciation import load_depreciation, monthly_depreciation, set_depreciation, value_after
 from carcost.driving import add_reading, km_per_month, load_readings
 from carcost.fixed_costs import KINDS, PERIODS, load_fixed_costs, monthly_fixed_costs, set_fixed_cost
 from carcost.fuel import add_fuel, load_fuel, real_consumption
@@ -110,6 +112,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     consumption = subparsers.add_parser("consumption", help="show real consumption")
     consumption.add_argument("name", help="name of the car")
+
+    set_dep = subparsers.add_parser("set-depreciation", help="set the yearly depreciation rate")
+    set_dep.add_argument("name", help="name of the car")
+    set_dep.add_argument(
+        "--rate", required=True, type=_amount, help="percent of the remaining value lost per year"
+    )
+
+    dep = subparsers.add_parser("depreciation", help="show value and depreciation per month")
+    dep.add_argument("name", help="name of the car")
+    dep.add_argument("--months", required=True, type=int, help="ownership period in whole months")
 
     return parser
 
@@ -266,6 +278,36 @@ def _consumption(args: argparse.Namespace) -> None:
     print(f"Real consumption: {value} {unit} (expected {car.expected_consumption} {unit})")
 
 
+def _set_depreciation(args: argparse.Namespace) -> None:
+    try:
+        set_depreciation(args.file, args.name, args.rate)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(
+            f"Could not open file '{args.file}': [Errno {exc.errno}] {exc.strerror}."
+        ) from exc
+    print(f"Set depreciation for {args.name}: {args.rate:g} % per year.")
+
+
+def _depreciation(args: argparse.Namespace) -> None:
+    car = _find_car(args)
+    try:
+        rates = load_depreciation(args.file)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    if car.name not in rates:
+        raise CliError(f"No depreciation rate set for '{car.name}'.")
+    rate = rates[car.name]
+    try:
+        value = value_after(car.purchase_price, rate, args.months)
+        monthly = monthly_depreciation(car.purchase_price, rate, args.months)
+    except ValueError as exc:
+        raise CliError(str(exc)) from exc
+    print(f"Value after {args.months} months: {value:.2f} kr")
+    print(f"Depreciation: {monthly:.2f} kr/month")
+
+
 COMMANDS = {
     "add-car": _add_car,
     "list": _list,
@@ -276,6 +318,8 @@ COMMANDS = {
     "fixed-costs": _fixed_costs,
     "add-fuel": _add_fuel,
     "consumption": _consumption,
+    "set-depreciation": _set_depreciation,
+    "depreciation": _depreciation,
 }
 
 
