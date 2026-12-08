@@ -17,7 +17,7 @@ Decisions confirmed by Jacob (3 Dec):
 | Topic | Decision |
 |-------|----------|
 | Coding agent | **Claude Code with Opus 5.5**, both for building the factory interactively and as the agent the runner starts (`claude -p --model claude-opus-5-5`). |
-| Hand-in date | Not announced yet. **Plan for Wednesday 16 December 2026.** If the real date turns out later, the spare days go to report polish and more tasks, never to new features. |
+| Hand-in date | **Friday 18 December 2026** (Jacob, 6 Dec; the plan first assumed Wed 16 Dec). The two extra days go to supervisor feedback on the report and polish, never to new features after the freeze. |
 | Starting point | **Nothing is built.** The plan starts from an empty repo today. |
 | Claude Code version and plan | **2.1.318**, logged in with a Claude **Pro** account (not Max). Agent runs are covered by the subscription but count against Pro usage limits, which are the tightest. |
 | Day-1 checks (3 Dec) | **Done.** Headless `claude -p` works with `--output-format json`; all planned flags exist; n8n (Docker) reaches Ollama at `host.docker.internal:11434` and `qwen3:14b` is available. |
@@ -79,6 +79,8 @@ The dependency structure P1 → P3 → P4 → P7, P1 → P5/P6 → P7, then P7 �
 | F6 | Dependency gate in workflow 02: skip an Approved issue whose dependencies are not Done (agent edits workflow JSON, you import by hand) | Basic B | none |
 
 Target: F1 to F3 + P1 through Basic A, then P2 to P9 + F4 to F6 through Basic B. That is 15 tasks; the hard minimum is 5, a realistic outcome is 10 to 12. P10 is the spare for the live demo.
+
+**Status 8 Dec:** F1 to F3 and P1 to P10 are done (13 tasks; P10 was used, so a new spare Idea is needed for the demo). F6 (the dependency gate in 02) was built interactively on 6 Dec instead of through the factory. Left: F4, F5 and F7 (runner robustness, from the eval findings), see section 9.
 
 ---
 
@@ -635,7 +637,7 @@ Label colours (makes the board readable in screenshots): human states orange (`I
 
 ---
 
-## 9. Day-by-day plan (3 to 16 December)
+## 9. Day-by-day plan (3 to 18 December)
 
 Rule for the whole period: **after every task, fill one row in `docs/eval-log.md` before starting the next.** Columns: issue, type (factory/product), mode (A/B), spec revisions, questions at refinement, questions at build, interventions (what you did by hand and why), result (merged first try / merged after send-back / stuck / dropped), model (Opus 5.5 or Sonnet fallback), agent minutes, turns, cost, notes. Evaluation data collected live is the difference between a 1.5-page evaluation with numbers and one with impressions.
 
@@ -645,18 +647,20 @@ Rule for the whole period: **after every task, fill one row in `docs/eval-log.md
 | **Fri 4 Dec** | AI step | Workflows 00 and 01 built in the n8n UI (with Claude Code helping write Code-node JavaScript), exported to the repo. Prompt v1 run on F1, F2, F3, P1. Read every spec critically, adjust the prompt once (commit as prompt v2), note what changed and why (report material) |
 | **Sat 5 Dec** | Basic A loop | Workflows 02 (manual mode) and 04 done. `manual_start.sh` done. **F1 runs through the full loop**: Ideas → spec → you approve → Building → you run the agent → PR → Your QA → merge → Done |
 | **Sun 6 Dec** | Basic A proven | F2 and F3 through Basic A. Runner now exists (built by the factory). P1 through Basic A. Basic A complete with 4 tasks |
-| **Mon 7 Dec** | Runner wired up | Runner tests pass with `fake_agent.py` (done, question, stuck, timeout with `AGENT_TIMEOUT_S=5`). Workflow 03 built. 02 switched to `auto`. End-to-end with fake agent: issue goes Building → Your QA with a PR opened by n8n |
-| **Tue 8 Dec** | Basic B first real runs | P2 and P3 through Basic B with the real agent. Fix whatever breaks |
-| **Wed 9 Dec: supervision** | Show Basic A done, Basic B working. This is your main supervision | Bring: both diagrams, spec template, prompt v2 + one example, live demo of one issue through Basic B (or a recording of P2/P3 if live is risky), eval log with 6 rows. Ask: (1) when is the hand-in? (2) is partial Advanced (verification + metrics, no container) worth doing vs more tasks? (3) is the eval-log structure what they want in the evaluation? |
-| **Thu 10 Dec** | Question and stuck paths, volume | P4 through Basic B. Deliberately write one vague task to trigger a build-time question (e.g. P5 without saying how often each fixed cost is paid: yearly, quarterly or monthly) and answer it on the issue. Trigger Stuck once on purpose (temporarily set timeout to 2 min on a real task, then retry it normally). P5 and P6 if time |
-| **Fri 11 Dec: Advanced gate** | Decide, then run | Morning gate: go to Advanced only if Basic B ran ≥ 4 tasks without manual label fixing and question + stuck are both demonstrated. If yes: F4 (runner verification + `Flagged`) through the factory. If no: fix reliability. Either way: P6/P7 and F6 (agent edits workflow JSON, you import by hand). ≥ 10 tasks run by evening |
-| **Sat 12 Dec** | Last tasks, freeze | P8, P9 and F5 (metrics). **Feature freeze at 18:00.** After this, only bug fixes. No container spike: there is no time for it with a 16 Dec hand-in; it goes in "future work" |
-| **Sun 13 Dec** | Evaluation + report part 1 | Run `metrics.py`, produce the evaluation table. Write report sections: architecture & model choice (1 p), spec template & AI step (1 p), implementation (1 p) |
-| **Mon 14 Dec** | Report part 2 | Evaluation (1.5 p), safety & permissions, reflection & future work (0.5 p). Full draft ≤ 5 pages by evening. Email it to the supervisor if that is allowed, so the 16 Dec session can be used even on hand-in day |
-| **Tue 15 Dec** | Polish, hand-in ready | Final report PDF. README with screenshots of the board and a PR. Export every workflow again and check the JSON in the repo matches what runs in n8n. Record a 3-minute demo video (oral exam fallback). Check repo is public and has no secrets (`git log -p | grep -i token`). **Everything hand-in-ready by evening** |
-| **Wed 16 Dec: supervision + hand-in** | Hand in | Use the supervision for a last check of the report only if it is before the deadline; no new features. Submit report PDF + repo link on WISEflow, tag the repo `hand-in`. If the real deadline turns out to be later, use the extra days for supervisor feedback, one or two extra tasks, and report polish |
+| **Mon 7 Dec** (actual) | Stuck and question paths | Runner, workflow 03 and 02 auto mode were already live on 6 Dec (#22, #23 through Basic B). #24 stuck on purpose (timeout), #25 asked a real question; project board with label sync (PRs #53, #54) |
+| **Tue 8 Dec** (actual) | Volume | #26 to #30 through Basic B, all first try; approving by dragging the card works. **P1 to P10 done, 13 tasks in all.** Advanced gate met early: Basic B ran ≥ 4 tasks without manual label fixing, and question and stuck are both demonstrated |
+| **Wed 9 Dec: supervision** | Status + questions | Bring: both diagrams, spec template, one review comment with its "Copy into the spec" section, live demo of one issue (or a recording), the eval log with the P1 to P10 table. Ask: (1) is Advanced (runner verification + `Flagged`) worth more than more product tasks? (2) is the eval-log structure what they want? (3) may a report draft be sent for feedback on 16 Dec? Then write issues F4, F5, F7 as `Ideas` |
+| **Thu 10 Dec** | F7: runner robustness | One factory task from the eval findings: `POST /jobs` answers 409 while a finished job is unacked, and the runner merges `origin/main` into `issue-N` before each attempt. Optional: start the runner at login (`launchd`) |
+| **Fri 11 Dec** | F4: Advanced | Runner verification: a real diff is present, the runner runs pytest itself, changes in existing tests or `.github/` get `Flagged` |
+| **Sat 12 Dec** | F5: metrics | `metrics.py` builds the evaluation table from the issues and the runner's job log. Buffer for anything that broke. A new spare Idea (P11) for the live demo, refined but not built |
+| **Sun 13 Dec** | Freeze | **Feature freeze at 18:00.** After this, only bug fixes. Export every workflow again and check the repo matches n8n |
+| **Mon 14 Dec** | Report part 1 | Run `metrics.py`, produce the evaluation table. Architecture & model choice (1 p), spec template & AI step (1 p), implementation (1 p) |
+| **Tue 15 Dec** | Report part 2 | Evaluation (1.5 p), safety & permissions, reflection & future work (0.5 p). Full draft ≤ 5 pages by evening |
+| **Wed 16 Dec: supervision** | Feedback | Show or send the draft to the supervisor; collect feedback |
+| **Thu 17 Dec** | Polish | Apply the feedback. Final PDF, README with screenshots of the board and a PR, a 3-minute demo video (oral exam fallback). Check the repo is public and has no secrets (`git log -p \| grep -i token`). **Hand-in-ready by evening** |
+| **Fri 18 Dec: hand-in** | Hand in | Submit report PDF + repo link on WISEflow, tag the repo `hand-in`. No changes to the factory |
 
-Oral exam prep (January, before 11 to 14 Jan): a 10-minute script. 2 min architecture diagram, 2 min spec template + prompt, 4 min live: write an Idea, show the spec, approve, watch it build, open the PR, merge; 2 min evaluation numbers and safety. Keep one small spare Idea (P10, Markdown export) ready for the live demo, and a backup recording. Demo data: Jacob's own Toyota Aygo (2015, petrol) and Tesla Model Y (2025, el), so every number on screen is one he can explain.
+Oral exam prep (January, before 11 to 14 Jan): a 10-minute script. 2 min architecture diagram, 2 min spec template + prompt, 4 min live: write an Idea, show the spec, approve, watch it build, open the PR, merge; 2 min evaluation numbers and safety. Keep one small spare Idea (P11, written on 12 Dec; P10 was built on 8 Dec) ready for the live demo, and a backup recording. Demo data: Jacob's own Toyota Aygo (2015, petrol) and Tesla Model Y (2025, el), so every number on screen is one he can explain.
 
 ---
 
@@ -669,7 +673,7 @@ Oral exam prep (January, before 11 to 14 Jan): a 10-minute script. 2 min archite
 | 3 | Subscription usage limit hit in the middle of the task runs (Opus uses it fastest, and you also build with Opus interactively) | High: the Pro plan has the tightest usage limits | Check the Usage tab (`/status` in claude) before starting factory runs; near the limit, use `--model sonnet` as fallback and log it. S/M tasks only; runner tests use the fake agent; don't run tasks back-to-back on 8 to 12 Dec in one usage window; do interactive building and factory runs at different times of day | Switch the runner to `--model sonnet` for the rest of that window and log it; the stuck path handles a rate-limited run (good evaluation data) |
 | 4 | Local AI step is slow or returns broken JSON | Medium | `format` schema, `think:false`, temperature 0.2, validate + one retry | `qwen2.5:7b`; if quality is the problem rather than format, accept that you fix specs more often and report it |
 | 5 | Networking and tokens: n8n can't reach the runner/Ollama, push rejected, token scopes wrong | Medium on day 1, low after | Test both URLs from inside n8n on day 1; fine-grained tokens scoped to the one repo with the exact permissions in section 6 | Bind services to `0.0.0.0` (keep the runner token check); run the push by hand once to see the real error |
-| (6) | The report gets squeezed | High: only 3 days for it with a 16 Dec hand-in | Eval log filled after every task; report written 13 to 14 Dec; feature freeze 12 Dec 18:00 | Cut Advanced and extra tasks, never cut evaluation |
+| (6) | The report gets squeezed | Medium: 4 days plus supervisor feedback with an 18 Dec hand-in | Eval log filled after every task; report written 14 to 15 Dec; feature freeze 13 Dec 18:00 | Cut Advanced and extra tasks, never cut evaluation |
 
 ---
 
