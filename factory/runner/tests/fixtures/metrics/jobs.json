@@ -1,0 +1,5 @@
+{
+  "22": {"issue": 22, "attempt": 1, "status": "done", "agent_duration_ms": 54000, "agent_turns": 8, "agent_cost_usd": 0.45, "started_at": "2026-12-04T10:00:00+00:00", "finished_at": "2026-12-04T10:01:00+00:00", "acked": true},
+  "24": {"issue": 24, "attempt": 3, "status": "done", "agent_duration_ms": 24000, "agent_turns": 8, "agent_cost_usd": 0.32, "started_at": "2026-12-05T12:00:00+00:00", "finished_at": "2026-12-05T12:00:30+00:00", "acked": true},
+  "25": {"issue": 25, "attempt": 1, "status": "question", "agent_duration_ms": 30000, "agent_turns": 6, "agent_cost_usd": 0.33, "started_at": "2026-12-06T09:00:00+00:00", "finished_at": "2026-12-06T09:00:40+00:00", "acked": true}
+}
