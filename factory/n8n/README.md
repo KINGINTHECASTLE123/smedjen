@@ -34,7 +34,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `prompt_ref` | `main` | branch/tag the prompt and schema are read from (`factory/prompts/refine-*.{md,json}`) |
 | `only_issues` | `68,69,70,72` | limits which issues are worked on; empty = all |
 | `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
-| `test_cmd_product`, `test_cmd_factory` | `python -m pytest carcost/tests -q`, `... factory/runner/tests -q` | appended to the test plan if missing |
+| `test_cmd_product`, `test_cmd_factory` | `node --test 'mybudget/tests/**/*.test.js'`, `python -m pytest factory/runner/tests -q` | appended to the test plan if missing; the first path ending in `/tests` is the test folder |
 
 ## Config (02 Start task)
 
@@ -91,4 +91,4 @@ One GET of all issues and one of all PRs. Only PRs by `human_login` from a branc
 
 Run from the repo root after 02 has moved the issue to `Building`. It checks the issue (opened by `human_login`, open, `Building`), renders `.factory/prompt.md` from `factory/prompts/agent-task.md` with the newest spec and **all** of Jacob's comments without a marker, switches to `issue-N` (from `origin/main`, or the existing branch), and starts an interactive `claude --model claude-opus-5-5 --strict-mcp-config` session. Afterwards it shows `.factory/result.json` and the new commits and asks before it pushes `issue-N` and opens the PR (`#N: <title>`, `Closes #N`). `--dry-run` only renders the prompt.
 
-Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `carcost/` → product; the test folders come from `test_cmd_product` / `test_cmd_factory`). A bare test file (`test_x.py::t` or `tests/test_x.py::t`) gets the folder the other checks use, otherwise the product folder, and the footer says "test paths completed by n8n". Mixed locations or a check that is not a test → product rules plus a question. The kind is written into the spec marker (`kind=`).
+Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `mybudget/` → product; the test folders come from `test_cmd_product` / `test_cmd_factory`). A check `manual: ...` (a browser check for Jacob) counts as product and is shown without backticks. A bare test file (`test_x.py::t`, `x.test.js::name`, optionally with `tests/`) gets the folder the other checks use, otherwise the product folder, and the footer says "test paths completed by n8n". Mixed locations or a check that is not a test → product rules plus a question. The kind is written into the spec marker (`kind=`).
