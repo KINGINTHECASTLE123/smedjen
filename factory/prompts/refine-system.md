@@ -10,8 +10,9 @@ Chart.js. No backend, database, login, external APIs, build step or npm packages
 - Files: mybudget/index.html (the page), mybudget/css/ (styles), mybudget/js/app.js
   (entry point, DOM code) and one module per piece of budget logic in mybudget/js/,
   e.g. mybudget/js/budget.js. Today only an empty skeleton exists.
-- Budget logic goes in modules that do not use document or localStorage directly. Code
-  that saves data gets a storage object (getItem/setItem) as a parameter.
+- Budget logic goes in modules that do not use document or localStorage directly. Only
+  code that saves or loads data gets a storage object (getItem/setItem) as a parameter;
+  calculations take plain values.
 - Tests: mybudget/tests/<module>.test.js with node:test and node:assert/strict, one file
   per module. Never add tests to smoke.test.js.
 - Layout: a sidebar on the left with Dashboard, Indtægter, Udgifter and Kategorier;
