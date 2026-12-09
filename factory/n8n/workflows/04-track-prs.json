@@ -8,13 +8,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -220
+        32,
+        -48
       ],
       "parameters": {
-        "width": 1000,
-        "height": 380,
-        "content": "## 04 Track PRs (Building / Your QA -> Done)\nOne GET of all issues and one GET of all PRs. Only PRs by `human_login` from branch `issue-N` in this repo count (never forks).\n- `Building` + open PR -> `Your QA` (Basic A: the PR was opened by manual_start.sh)\n- `Building` / `Your QA` + merged PR -> `Done`\n- `Your QA` + PR closed without merge -> comment + `Stuck` (Jacob sets `Approved` to retry, or closes the issue)\n- issue closed as completed without `Done` -> `Done` (closed as not planned: left alone)\n\nAll label changes go through **00 Set state**. Changes are idempotent, so every run handles all issues.\nInactive: run by hand with Execute workflow until Basic A is proven."
+        "width": 856,
+        "height": 220,
+        "content": "## 04 Track PRs (Building / Your QA -> Done)\nOne GET of all issues and one GET of all PRs. Only PRs by `human_login` from branch `issue-N` in this repo count (never forks).\n- `Building` + open manual PR (`mode=manual`, opened by manual_start.sh) -> `Your QA`. Auto PRs: 03 sets `Your QA`, so a PR still open from an earlier attempt does not end a rebuild\n- `Building` / `Your QA` + merged PR -> `Done`\n- `Your QA` + PR closed without merge -> comment + `Stuck` (Jacob sets `Approved` to retry, or closes the issue)\n- issue closed as completed without `Done` -> `Done` (closed as not planned: left alone)\n\nAll label changes go through **00 Set state**. Changes are idempotent, so every run handles all issues."
       }
     },
     {
@@ -24,7 +24,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        300
+        304
       ],
       "parameters": {
         "rule": {
@@ -43,12 +43,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        300
+        224,
+        304
       ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": false,
         "options": {},
         "assignments": {
           "assignments": [
@@ -86,8 +84,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
-        300
+        448,
+        304
       ],
       "credentials": {
         "githubApi": {
@@ -97,7 +95,6 @@
       },
       "notes": "Why HTTP: one call for all issues (open and closed, filtered by creator). The GitHub node cannot filter by creator.",
       "parameters": {
-        "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
@@ -148,8 +145,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
-        300
+        672,
+        304
       ],
       "credentials": {
         "githubApi": {
@@ -159,7 +156,6 @@
       },
       "notes": "Why HTTP: one call for all PRs (newest first); matched to issues by branch issue-N in Decide. Runs once, not per issue.",
       "parameters": {
-        "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/pulls",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
@@ -207,12 +203,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        300
+        896,
+        304
       ],
       "notes": "Why Code: matches every issue to the newest PR from its issue-N branch and applies the transition table; a Merge + Switch chain would need 5+ nodes.",
       "parameters": {
-        "jsCode": "// Label changes from PRs on branch issue-N (only PRs by human_login from this repo, never forks):\n//   Building + open PR                  -> Your QA\n//   Building/Your QA + merged PR        -> Done\n//   Your QA + PR closed without merge   -> Stuck + one comment (the label change keeps it to one)\n//   issue closed as completed, not Done -> Done   (closed as not planned: left alone)\nconst cfg = $('Config').first().json;\nconst STATES = cfg.state_labels;\nconst full = `${cfg.owner}/${cfg.repo}`;\nconst prs = $input.all().map(i => i.json).filter(p => p && p.number && p.head && p.head.repo\n  && p.head.repo.full_name === full && p.user && p.user.login === cfg.human_login && /^issue-\\d+$/.test(p.head.ref));\nconst newest = {};\nfor (const p of prs) {\n  const n = Number(p.head.ref.slice(6));\n  if (!newest[n] || p.number > newest[n].number) newest[n] = p;\n}\nconst issues = $('Get issues').all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request && i.user && i.user.login === cfg.human_login);\nconst out = [];\nfor (const i of issues) {\n  const state = (i.labels || []).map(l => l.name).find(n => STATES.includes(n)) || null;\n  if (i.state === 'closed') {\n    if (i.state_reason === 'completed' && state !== 'Done') out.push({ number: i.number, state: 'Done', why: 'issue closed' });\n    continue;\n  }\n  const pr = newest[i.number];\n  if (!pr) continue;\n  if (pr.merged_at && (state === 'Building' || state === 'Your QA')) {\n    out.push({ number: i.number, state: 'Done', why: `PR #${pr.number} merged` });\n  } else if (pr.state === 'open' && state === 'Building') {\n    out.push({ number: i.number, state: 'Your QA', why: `PR #${pr.number} open` });\n  } else if (pr.state === 'closed' && !pr.merged_at && state === 'Your QA') {\n    out.push({ number: i.number, state: 'Stuck', why: `PR #${pr.number} closed without merge`, comment: [\n      `<!-- smedjen:status pr-closed pr=${pr.number} -->`,\n      `**Stuck.** PR #${pr.number} was closed without merge.`,\n      '',\n      `Set \\`Approved\\` to try again (the agent continues on \\`issue-${i.number}\\`), or close the issue.`\n    ].join('\\n') });\n  }\n}\nreturn out.map(json => ({ json, pairedItem: { item: 0 } }));"
+        "jsCode": "// Label changes from PRs on branch issue-N (only PRs by human_login from this repo, never forks):\n//   Building + open manual PR           -> Your QA   (auto PRs, marker mode=auto: 03 sets Your QA itself;\n//                                       a PR still open from an earlier attempt must not end a rebuild)\n//   Building/Your QA + merged PR        -> Done\n//   Your QA + PR closed without merge   -> Stuck + one comment (the label change keeps it to one)\n//   issue closed as completed, not Done -> Done   (closed as not planned: left alone)\nconst cfg = $('Config').first().json;\nconst STATES = cfg.state_labels;\nconst full = `${cfg.owner}/${cfg.repo}`;\nconst prs = $input.all().map(i => i.json).filter(p => p && p.number && p.head && p.head.repo\n  && p.head.repo.full_name === full && p.user && p.user.login === cfg.human_login && /^issue-\\d+$/.test(p.head.ref));\nconst newest = {};\nfor (const p of prs) {\n  const n = Number(p.head.ref.slice(6));\n  if (!newest[n] || p.number > newest[n].number) newest[n] = p;\n}\nconst issues = $('Get issues').all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request && i.user && i.user.login === cfg.human_login);\nconst out = [];\nfor (const i of issues) {\n  const state = (i.labels || []).map(l => l.name).find(n => STATES.includes(n)) || null;\n  if (i.state === 'closed') {\n    if (i.state_reason === 'completed' && state !== 'Done') out.push({ number: i.number, state: 'Done', why: 'issue closed' });\n    continue;\n  }\n  const pr = newest[i.number];\n  if (!pr) continue;\n  if (pr.merged_at && (state === 'Building' || state === 'Your QA')) {\n    out.push({ number: i.number, state: 'Done', why: `PR #${pr.number} merged` });\n  } else if (pr.state === 'open' && state === 'Building' && !/<!-- smedjen:pr [^>]*mode=auto/.test(pr.body || '')) {\n    out.push({ number: i.number, state: 'Your QA', why: `PR #${pr.number} open` });\n  } else if (pr.state === 'closed' && !pr.merged_at && state === 'Your QA') {\n    out.push({ number: i.number, state: 'Stuck', why: `PR #${pr.number} closed without merge`, comment: [\n      `<!-- smedjen:status pr-closed pr=${pr.number} -->`,\n      `**Stuck.** PR #${pr.number} was closed without merge.`,\n      '',\n      `Set \\`Approved\\` to try again (the agent continues on \\`issue-${i.number}\\`), or close the issue.`\n    ].join('\\n') });\n  }\n}\nreturn out.map(json => ({ json, pairedItem: { item: 0 } }));"
       }
     },
     {
@@ -221,8 +217,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        300
+        1120,
+        304
       ],
       "parameters": {
         "options": {},
@@ -255,8 +251,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1320,
-        200
+        1344,
+        208
       ],
       "credentials": {
         "githubApi": {
@@ -295,8 +291,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        200
+        1568,
+        208
       ],
       "parameters": {
         "workflowId": {
@@ -349,8 +345,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
-        420
+        1344,
+        400
       ],
       "parameters": {
         "workflowId": {
@@ -485,7 +481,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
   "pinData": {}
 }

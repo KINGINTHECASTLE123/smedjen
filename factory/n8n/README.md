@@ -46,7 +46,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `only_issues` | empty | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 | `project_number` | `1` | the [project board](https://github.com/users/KINGINTHECASTLE123/projects/1) read by `Get board` |
 
-**Drag to Approved.** 02 first reads the project board. A card that Jacob dragged to the `Approved` column, whose issue is open, opened by `human_login` and still labelled `Ready for approval` or `Stuck`, gets `Approved` through **00 Set state**; after a 3 s wait the normal run below sees it. Drags to other columns do nothing (the board is a view of the labels; `.github/workflows/project-sync.yml` puts the card back at the next label change). If the board cannot be read, `Board drags` records `board_error` and 02 carries on as before. `only_issues` does not limit this step, only which `Approved` issue may start.
+**Drag to Approved.** 02 first reads the project board. A card that Jacob dragged to the `Approved` column, whose issue is open, opened by `human_login` and still labelled `Ready for approval`, `Stuck` or `Your QA` (send back: comment on the issue first, then drag), gets `Approved` through **00 Set state**; after a 3 s wait the normal run below sees it. Drags to other columns do nothing (the board is a view of the labels; `.github/workflows/project-sync.yml` puts the card back at the next label change). If the board cannot be read, `Board drags` records `board_error` and 02 carries on as before. `only_issues` does not limit this step, only which `Approved` issue may start.
 
 02 starts at most one task: nothing starts while any open issue is `Building`. It takes the oldest `Approved` issue whose newest spec marker has only closed issues in `depends=`; an issue without a spec, or with an unknown dependency number, is skipped.
 
@@ -81,7 +81,7 @@ One GET of all issues and one of all PRs. Only PRs by `human_login` from a branc
 
 | Issue | Newest PR from `issue-N` | New state |
 |-------|--------------------------|-----------|
-| open, `Building` | open | `Your QA` |
+| open, `Building` | open, manual (`mode=manual`) | `Your QA`. Auto PRs (`mode=auto`) are moved by 03, so a PR still open from an earlier attempt does not end a rebuild after a send-back |
 | open, `Building` or `Your QA` | merged | `Done` |
 | open, `Your QA` | closed without merge | `Stuck` + one comment (decided 6 Dec instead of "comment, keep label": the label change keeps it to one comment) |
 | closed as completed, not `Done` | – | `Done` |
