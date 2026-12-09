@@ -77,7 +77,7 @@
             {
               "id": "70bcd7e0-7ddb-4deb-bbb4-7ff3df4926aa",
               "name": "constraints_product",
-              "value": "[\"Plain HTML, CSS and JavaScript only: no npm packages, build step or CDN.\", \"Do not modify anything under factory/, .github/ or carcost/.\", \"Do not change existing tests; add new ones.\"]",
+              "value": "[\"Plain HTML, CSS and JavaScript only: no npm packages, build step or CDN.\", \"Do not modify anything under factory/ or .github/.\", \"Do not change existing tests; add new ones.\"]",
               "type": "array"
             },
             {
