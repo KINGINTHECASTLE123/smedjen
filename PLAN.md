@@ -7,6 +7,9 @@ Target: Basic A + Basic B, solid and demo-able. Advanced only after the gate on 
 
 > **Smedjen** ("the forge") is the factory. **Carcost** is what it builds: a CLI that calculates
 > what a car really costs, per km and per month. Everything lives in one public repo, `smedjen`.
+>
+> **Update 9 Dec:** the product changes from Carcost to **MyBudget** (JavaScript). The factory stays.
+> Sections 0 to 12 are the original plan and are kept as written; see section 13.
 
 ---
 
@@ -714,3 +717,46 @@ Limits to state openly in the report:
 3. Implementation (1 p): workflows table, runner flow, comment markers, labels-as-lock, dependency gate.
 4. Evaluation (1.5 p): table from `metrics.py` + eval log (tasks, first-try merges, spec revisions, questions, stuck, minutes, cost); 2 to 3 concrete stories (one question, one stuck, one send-back); where you stepped in and why.
 5. Safety, reflection and future work (0.5 p): permissions table condensed, Basic B isolation limit, what you'd do next (container, Neo4j memory of rejected specs, AI review by qwen3).
+
+---
+
+## 13. Product change: Carcost → MyBudget (9 Dec)
+
+**Decision (Jacob, 9 Dec).** The factory keeps everything it has: issues, labels, board, workflows 00 to 04, the Ollama refine step, the runner, Claude Code, the PR flow and human approval. Only the product changes. Carcost (Python CLI) is replaced by **MyBudget**, a small personal budget tool in JavaScript, the language Jacob wants to work in and learn. A backup of the repo was taken before the change; Carcost also stays in the git history.
+
+### MyBudget
+
+| Topic | Decision |
+|-------|----------|
+| Stack | HTML, CSS, vanilla JavaScript, LocalStorage, Chart.js. No backend, database, login or external APIs |
+| Layout | Classic web app with a sidebar on the left: Dashboard, Indtægter, Udgifter, Kategorier. The dashboard shows the selected month |
+| Folder | `mybudget/` in the repo root (`index.html`, `css/`, `js/`, `tests/`, `vendor/`) |
+| Tests | Node's built-in runner: `node --test 'mybudget/tests/**/*.test.js'`. No Vitest, Jest or other test dependencies; no npm dependencies at all |
+| Testable logic | Budget logic in ES modules that do not touch `document` or `localStorage` directly (storage passed in). Acceptance criteria are a `node:test` test, or a manual browser check where a test cannot reach (layout, chart) |
+| Chart.js | Local copy in `mybudget/vendor/`, added by Jacob when the chart feature is built. The agent has no network access |
+
+MVP, built one small issue at a time: (1) create and manage a monthly budget, (2) register income, (3) register expenses, (4) organise expenses in categories, (5) show the month's total income and expenses, (6) calculate the remaining budget, (7) chart of expenses per category with Chart.js, (8) save data locally with LocalStorage.
+
+### Where the factory assumed Carcost
+
+| Place | Assumption | Change |
+|-------|------------|--------|
+| `factory/runner/verify.py` | verify command ran pytest on `carcost/tests` | runs `node --test` on MyBudget, then the runner's pytest suite (PR 1) |
+| `factory/runner/agent.py` | the agent may only run pytest | also `node --test` (PR 1) |
+| `.github/workflows/ci.yml` | one product job for carcost | `mybudget` job with Node 24; carcost job until removal (PR 1) |
+| `factory/prompts/refine-system.md` | PRODUCT TASK = carcost, every AC a pytest test | MyBudget section, AC = `node:test` test or manual browser check (PR 2) |
+| Workflow 01 `Config` and `Render spec` | product constraints and test command for Python; test folder found from the word `pytest`, bare test files `test_*.py` | JS constraints and `node --test`; folder from the command's path; `*.test.js`; manual checks (PR 2, n8n diff reviewed by Jacob first) |
+| `CLAUDE.md`, `README.md` | product = carcost | MyBudget (PR 1) |
+
+The refine prompt is read from `main` at runtime while Config and Render spec live in n8n, so the two change together in PR 2. The factory side (runner, its pytest tests, scripts) stays Python.
+
+### Order
+
+1. **PR 1, factory adapted:** runner verify + allowed tools, CI job, `mybudget/` skeleton (no features), docs. `carcost/` stays.
+2. **PR 2, refine step:** `refine-system.md`, `agent-task.md` (manual checks), workflow 01 Config + Render spec. Jacob reviews the n8n diff before it is applied in n8n; then exported to the repo.
+3. **PR 3, remove Carcost:** delete `carcost/`, the carcost CI job and `carcost/tests` in `TEST_DIRS`.
+4. **Check:** runner tests and CI green; `start_runner.sh --fake` end to end; one small issue through 01 (spec `kind=product`, node test command, no "mixed locations" question); then the first real MyBudget issue from `Ideas` to `Done`. Set `only_issues` in 01 and 02 to the MyBudget issues.
+
+### Evaluation
+
+The eval log keeps every Carcost and factory entry as it is. MyBudget gets its own section and its own table, so the numbers are not mixed. `factory/runner/state/` (`jobs.json`, `runs.jsonl`) and `.factory/` are kept unchanged; MyBudget issues get new numbers, and the MyBudget table is built with `metrics.py --only <MyBudget issue numbers>`, so old Carcost runs are not counted.

@@ -4,7 +4,9 @@ A small software factory, built as an individual exam project in *AI-agenter og 
 
 GitHub issues are tasks, labels are states, n8n orchestrates, a local model writes the specification, and a coding agent (Claude Code) implements it on its own branch. Every change reaches `main` only through a pull request that a human reviews and merges.
 
-The product the factory builds is **carcost** (`carcost/`): a Python 3.12 command-line tool that calculates what a car really costs, per km and per month. All prices and data are entered by the user; there is no network access.
+The product the factory builds is **MyBudget** (`mybudget/`): a simple personal budget web app in HTML, CSS and vanilla JavaScript, with data in the browser's LocalStorage and charts from a local copy of Chart.js. No backend, login or external APIs. The factory itself (runner, scripts) is Python.
+
+Until 9 December the product was **carcost** (`carcost/`), a Python command-line tool that calculates what a car really costs; P1 to P10 below and most of the eval log are about it. Why and how the product changed: [`PLAN.md` section 13](PLAN.md).
 
 ## How it works
 
@@ -39,7 +41,7 @@ Every two minutes n8n reads all issues and:
 
 The prompt and schema live in `factory/prompts/` and are read from `main` at runtime, so changing the prompt is an ordinary PR. Guard rails are not left to the model: n8n decides whether a task is a product or factory task, inserts the standard constraints, numbers the acceptance criteria and adds the test command.
 
-## Status (8 December 2026)
+## Status (9 December 2026)
 
 | Part | Status |
 |------|--------|
@@ -49,13 +51,15 @@ The prompt and schema live in `factory/prompts/` and are read from `main` at run
 | Factory tasks F1 to F3 (#1 to #3) | merged, through Basic A |
 | Product tasks P1 to P10 (#21 to #30) | merged; P1 through Basic A, P2 to P10 through Basic B; 9 of 10 on the first build attempt |
 | Next | Advanced: runner robustness, runner verification + `Flagged`, metrics (9 to 13 Dec) |
+| Product switch Carcost → MyBudget | in progress: factory adapted and skeleton in `mybudget/`; refine prompt + workflow 01 and removing `carcost/` follow |
 
 Measurements per task are in [`docs/eval-log.md`](docs/eval-log.md). The full plan, design decisions and schedule are in [`PLAN.md`](PLAN.md).
 
 ## Repository layout
 
 ```
-carcost/              the product (stdlib only, tests with pytest)
+mybudget/             the product (HTML, CSS, vanilla JS; tests with node --test)
+carcost/              the previous product (Python CLI), to be removed
 factory/
   n8n/                exported n8n workflows + import notes
   prompts/            prompts for the AI step and the coding agent
@@ -80,7 +84,7 @@ Requirements: Docker (n8n), Ollama with `qwen3:14b`, the GitHub CLI.
 
 After changing a workflow in n8n, export it with `factory/scripts/export_workflow.sh <workflow-id> <file>.json` so the repo matches what runs.
 
-Product tests: `python -m pytest carcost/tests -q`.
+Product tests: `node --test 'mybudget/tests/**/*.test.js'` (Node 22 or newer). Runner tests: `python -m pytest factory/runner/tests -q`.
 
 ## Safety
 
