@@ -23,6 +23,8 @@ PYTEST_CMD = "python -m pytest factory/runner/tests -q"
 CHANGED_CONFIG = {"constraints_product", "constraints_factory", "test_cmd_product"}
 # Operational: set to the issues being worked on, so it changes with every new task.
 OPERATIONAL_CONFIG = {"only_issues"}
+# Nodes changed for the small context and rule checks (test_workflow_01_context.py)
+CONTEXT_CHANGE = ("Classify issues", "Build request", "Parse spec", "Build retry", "Post failure notice", "Overview")
 
 HARNESS = """
 const data = JSON.parse(process.argv[2]);
@@ -165,16 +167,20 @@ def test_models_own_standard_rules_are_dropped_but_task_rules_kept(tmp_path):
 def test_only_config_values_and_render_spec_changed():
     before, after = load(BEFORE), load(WORKFLOW)
     b_nodes, a_nodes = nodes_by_name(before), nodes_by_name(after)
-    assert set(a_nodes) == set(b_nodes)
+    # Later changes, tested elsewhere: pagination (test_workflow_pagination.py) and the small
+    # context, token budget and rule checks (test_workflow_01_context.py).
+    assert set(a_nodes) - set(b_nodes) == {"Prompt fits?"}
+    assert set(b_nodes) <= set(a_nodes)
     for name in b_nodes:
-        if name not in ("Config", "Render spec", "Get issues"):
+        if name not in ("Config", "Render spec", "Get issues") + CONTEXT_CHANGE:
             assert a_nodes[name] == b_nodes[name], name
     # Get issues later gained pagination (test_workflow_pagination.py); nothing else changed.
     b_get, a_get = copy.deepcopy(b_nodes["Get issues"]), copy.deepcopy(a_nodes["Get issues"])
     assert b_get["parameters"].pop("options") == {}
     a_get["parameters"].pop("options")
     assert a_get == b_get
-    assert after["connections"] == before["connections"]
+    a_conn = {k: v for k, v in after["connections"].items() if k not in ("Spec already posted?", "Prompt fits?")}
+    assert a_conn == {k: v for k, v in before["connections"].items() if k != "Spec already posted?"}
     for key in set(before) | set(after):
         if key not in ("nodes", "connections"):
             assert after.get(key) == before.get(key), key
