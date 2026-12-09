@@ -104,7 +104,8 @@ def test_runner_test_result_replaces_agent_claim(ops, origin, tmp_path):
 
     fields = worker.run_job(ISSUE, {"issue": ISSUE})
 
-    assert fields["status"] == "done"
+    assert fields["status"] == "stuck"
+    assert fields["stuck_reason"] == "tests failed in the runner: 1 failed, 2 passed"
     assert fields["tests_passed"] is False
     assert fields["agent_tests_passed"] is True
     assert fields["test_summary"] == "1 failed, 2 passed"
@@ -189,7 +190,7 @@ def test_verify_timeout(ops, tmp_path, monkeypatch):
     fields = worker.run_job(ISSUE, {"issue": ISSUE})
 
     assert time.monotonic() - started < 20
-    assert fields["status"] == "done"
+    assert fields["status"] == "stuck"
     assert fields["tests_passed"] is False
     assert fields["test_summary"] == "tests timed out after 1 s"
     assert fields["flags"] == ["tests failed in the runner"]
@@ -318,3 +319,24 @@ def test_node_failure_through_the_worker_keeps_flag_and_exit_code(ops, tmp_path)
     assert fields["agent_tests_passed"] is True
     assert fields["test_summary"] == "node: 1 passed, 1 failed"
     assert fields["flags"] == ["tests failed in the runner"]
+
+
+def test_failing_runner_tests_make_the_job_stuck_even_when_the_agent_says_they_passed(ops, origin, tmp_path):
+    """Advanced: tests that fail in the runner send the task to Stuck, not to Your QA."""
+    worker = make_worker(tmp_path, ops, committing_agent(tests_passed=True), verify_cmd=print_cmd("1 failed", 1))
+
+    fields = worker.run_job(ISSUE, {"issue": ISSUE})
+
+    assert fields["status"] == "stuck"
+    assert fields["stuck_reason"].startswith("tests failed in the runner")
+    assert remote_sha(origin, BRANCH) == git(ops.work_dir, "rev-parse", "HEAD")  # work is kept
+
+
+def test_passing_runner_tests_with_a_review_flag_stay_done(ops, tmp_path):
+    """Other flags only ask for review: the job stays done and goes to Your QA with Flagged."""
+    worker = make_worker(tmp_path, ops, committing_agent(files={"mybudget/tests/a.test.js": "// changed\n"}))
+
+    fields = worker.run_job(ISSUE, {"issue": ISSUE})
+
+    assert fields["status"] == "done"
+    assert fields["flags"] == ["changed existing test: mybudget/tests/a.test.js"]

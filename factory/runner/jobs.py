@@ -181,9 +181,12 @@ class Worker:
             workdir = self.git.prepare(issue)
             fields = self.agent_fn(workdir, request)
             try:
-                if fields.get("status") == "done" and self.git.new_commits() > 0:
+                # Push first (done without commits becomes stuck here), then the runner's own
+                # check: failing tests turn the job stuck, but the pushed work is kept.
+                fields = self.git.finish(issue, fields)
+                if fields.get("status") == "done":
                     fields = {**fields, **verify.verify(workdir, self.git, fields, self.verify_cmd, self.verify_timeout_s)}
-                return self.git.finish(issue, fields)
+                return fields
             except GitError as exc:  # keep the agent's summary, turns and cost
                 return {**fields, "status": "stuck", "stuck_reason": f"git: {exc}"}
         except GitError as exc:

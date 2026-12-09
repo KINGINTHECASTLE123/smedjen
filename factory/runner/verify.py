@@ -3,7 +3,9 @@
 It runs the verify command in the work clone (without the secret variables) and
 uses its exit code instead of the agent's tests_passed. It also lists changes Jacob
 should look at: existing test files that were modified, deleted or renamed, and
-anything under .github/. Flags are for review only; they never block the push.
+anything under .github/. If the runner's tests fail, the job becomes "stuck" (no PR;
+Jacob sets Approved to retry). The branch is still pushed so the work is kept. Other
+flags are for review only: the job stays "done" and gets the Flagged label.
 """
 
 from __future__ import annotations
@@ -116,13 +118,19 @@ def change_flags(git: GitOps) -> list[str]:
 
 
 def verify(workdir: Path, git: GitOps, fields: dict, cmd: str, timeout_s: float) -> dict:
-    """Job fields from the runner's own check: tests_passed, agent_tests_passed, test_summary, flags."""
+    """Job fields from the runner's own check: tests_passed, agent_tests_passed, test_summary, flags.
+
+    Failing tests also set status "stuck" with the reason, so 03 does not open a PR.
+    """
     passed, summary = run_tests(workdir, cmd, timeout_s)
     flags = [] if passed else [FLAG_TESTS_FAILED]
     flags += change_flags(git)
-    return {
+    result = {
         "tests_passed": passed,
         "agent_tests_passed": fields.get("tests_passed"),
         "test_summary": summary,
         "flags": flags,
     }
+    if not passed:
+        result.update(status="stuck", stuck_reason=f"{FLAG_TESTS_FAILED}: {summary}")
+    return result
