@@ -52,6 +52,8 @@ S
 - tests failed in the runner
 - changed existing test: carcost/tests/test_a.py
 
+⚠️ **Warning:** the agent changed existing tests or `.github/`. It may have made the tests pass by changing the tests. Check these files before you merge.
+
 Agent status: done · tests (runner): failed (1 failed, 2 passed) · tests (agent): passed · 1.5 min · 17 turns · 0.69 USD · Basic B (runner, attempt 1)
 
 Closes #70"""
@@ -85,6 +87,8 @@ def test_prepare_flagged_job(tmp_path):
     assert out["pr_comment"].endswith(
         "S\n\n**Flagged for review**\n- tests failed in the runner\n"
         "- changed existing test: carcost/tests/test_a.py\n\n"
+        "⚠️ **Warning:** the agent changed existing tests or `.github/`. It may have made the tests pass "
+        "by changing the tests. Check these files before you merge.\n\n"
         "tests (runner): failed (1 failed, 2 passed) · tests (agent): passed · 1.5 min · "
         "17 turns · 0.69 USD · Basic B (runner, attempt 1)")
 
@@ -179,3 +183,14 @@ def test_other_nodes_unchanged():
     for key in set(before) | set(after):
         if key not in ("nodes", "connections"):
             assert after.get(key) == before.get(key), key
+
+
+def test_prepare_warning_only_when_tests_or_github_changed(tmp_path):
+    """The assignment's warning: shown for a changed test or .github/, not for other flags."""
+    warning = "It may have made the tests pass by changing the tests."
+    github = dict(FLAGGED_JOB, tests_passed=True, flags=["changed .github: .github/workflows/ci.yml"])
+    only_failed = dict(FLAGGED_JOB, flags=["tests failed in the runner"])
+    [out_github, out_failed] = run_prepare(tmp_path, github, only_failed)
+    assert warning in out_github["pr_body"] and warning in out_github["pr_comment"]
+    assert warning not in out_failed["pr_body"]
+    assert out_failed["flagged"] is True
