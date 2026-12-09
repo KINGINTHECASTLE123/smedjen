@@ -5,6 +5,7 @@ import { loadCategories, addCategory } from './categories.js';
 import {
   loadIncomes, addIncome, monthTotal, formatAmount, formatDate, toISODate,
 } from './income.js';
+import { loadExpenses, addExpense, monthTotal as expenseMonthTotal } from './expenses.js';
 
 function showSection(id) {
   for (const section of document.querySelectorAll('main > section')) {
@@ -29,6 +30,23 @@ function renderCategories(categories) {
     item.textContent = name;
     return item;
   }));
+  renderCategoryOptions(categories);
+}
+
+// The category dropdown on Udgifter: an empty choice first, so a category must be picked.
+function renderCategoryOptions(categories) {
+  const select = document.getElementById('expense-category');
+  const selected = select.value;
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Vælg kategori';
+  select.replaceChildren(placeholder, ...categories.map((name) => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    return option;
+  }));
+  select.value = categories.includes(selected) ? selected : '';
 }
 
 document.getElementById('category-form').addEventListener('submit', (event) => {
@@ -86,8 +104,53 @@ document.getElementById('income-form').addEventListener('submit', (event) => {
   }
 });
 
+function renderExpenses(expenses) {
+  const list = document.getElementById('expense-list');
+  list.replaceChildren(...expenses.map((expense) => {
+    const row = document.createElement('tr');
+    const cells = [formatDate(expense.date), expense.category, expense.description]
+      .map((text) => {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        return cell;
+      });
+    const amountCell = document.createElement('td');
+    amountCell.className = 'amount';
+    amountCell.textContent = formatAmount(expense.amount);
+    row.append(...cells, amountCell);
+    return row;
+  }));
+  document.getElementById('expense-total').textContent = formatAmount(expenseMonthTotal(expenses, new Date()));
+}
+
+document.getElementById('expense-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const amount = document.getElementById('expense-amount');
+  const description = document.getElementById('expense-description');
+  const date = document.getElementById('expense-date');
+  const category = document.getElementById('expense-category');
+  const error = document.getElementById('expense-error');
+  const result = addExpense(localStorage, {
+    amount: amount.value, description: description.value, date: date.value, category: category.value,
+  }, loadCategories(localStorage));
+  if (result.ok) {
+    renderExpenses(result.expenses);
+    amount.value = '';
+    description.value = '';
+    date.value = toISODate(new Date());
+    category.value = '';
+    error.hidden = true;
+    amount.focus();
+  } else {
+    error.textContent = result.error;
+    error.hidden = false;
+  }
+});
+
 document.getElementById('current-month').textContent = formatMonth(new Date());
 document.getElementById('income-date').value = toISODate(new Date());
 renderCategories(loadCategories(localStorage));
 renderIncomes(loadIncomes(localStorage));
+document.getElementById('expense-date').value = toISODate(new Date());
+renderExpenses(loadExpenses(localStorage));
 showSection('dashboard');

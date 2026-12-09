@@ -52,19 +52,23 @@ main {
   align-items: center;
 }
 
-#income-table {
+#income-table,
+#expense-table {
   margin-top: 1rem;
   border-collapse: collapse;
 }
 
 #income-table th,
-#income-table td {
+#income-table td,
+#expense-table th,
+#expense-table td {
   padding: 0.25rem 0.75rem;
   text-align: left;
   border-bottom: 1px solid #ddd;
 }
 
-#income-table .amount {
+#income-table .amount,
+#expense-table .amount {
   text-align: right;
 }
 
