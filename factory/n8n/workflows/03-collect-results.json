@@ -130,7 +130,7 @@
         96
       ],
       "parameters": {
-        "jsCode": "// One item per finished job: the texts for GitHub and the state to set afterwards.\nconst cfg = $('Config').first().json;\nconst fmt = (v, unit) => (v === null || v === undefined) ? null : `${v} ${unit}`;\nreturn $input.all().map((item, i) => {\n  const j = item.json;\n  const n = j.issue, a = j.attempt || 1, branch = `issue-${n}`;\n  const mins = (j.started_at && j.finished_at) ? ((Date.parse(j.finished_at) - Date.parse(j.started_at)) / 60000).toFixed(1) : null;\n  const tests = { true: 'passed', false: 'failed' }[String(j.tests_passed)] || 'unknown';\n  const cost = (typeof j.agent_cost_usd === 'number') ? j.agent_cost_usd.toFixed(2) : null;\n  const facts = [`tests (agent): ${tests}`, fmt(mins, 'min'), fmt(j.agent_turns, 'turns'), fmt(cost, 'USD'), `Basic B (runner, attempt ${a})`].filter(Boolean).join(' · ');\n  const summary = (j.summary || '').trim() || '_No summary from the agent._';\n  const retry = `Set \\`Approved\\` to try again (the agent continues on \\`${branch}\\`), or close the issue.`;\n  const out = { issue: n, attempt: a, status: j.status, branch, head: `${cfg.owner}:${branch}` };\n  if (j.status === 'done') {\n    out.target_state = 'Your QA';\n    out.pr_title = `#${n}: ${j.title || ''}`.trim();\n    out.pr_body = [`<!-- smedjen:pr issue=${n} mode=auto attempt=${a} -->`, summary, '', `Agent status: done · ${facts}`, '', `Closes #${n}`].join('\\n');\n    out.pr_comment = [`<!-- smedjen:status pr-update attempt=${a} -->`, `**New run pushed to \\`${branch}\\`** (attempt ${a}).`, '', summary, '', facts].join('\\n');\n  } else if (j.status === 'question') {\n    out.target_state = 'Waiting for you';\n    out.comment = [`<!-- smedjen:question attempt=${a} -->`, `**Question from the agent** (attempt ${a})`, '', (j.question || '').trim() || '_The agent gave no question text._', '',\n      `What it did so far: ${summary}`, '', `Answer in a comment on this issue. 01 then moves it to \\`Approved\\`, and the agent continues on \\`${branch}\\` with your answer.`].join('\\n');\n  } else {\n    out.target_state = 'Stuck';\n    const reason = (j.stuck_reason || '').trim() || 'no reason given';\n    const extra = (j.summary && j.summary.trim() !== reason) ? ['', j.summary.trim()] : [];\n    out.comment = [`<!-- smedjen:status stuck attempt=${a} -->`, `**Stuck** (attempt ${a}): ${reason}`, ...extra, '', facts, '', retry].join('\\n');\n  }\n  return { json: out, pairedItem: { item: i } };\n});"
+        "jsCode": "// One item per finished job: the texts for GitHub and the state to set afterwards.\nconst cfg = $('Config').first().json;\nconst fmt = (v, unit) => (v === null || v === undefined) ? null : `${v} ${unit}`;\nconst word = (v) => ({ true: 'passed', false: 'failed' }[String(v)] || 'unknown');\nreturn $input.all().map((item, i) => {\n  const j = item.json;\n  const n = j.issue, a = j.attempt || 1, branch = `issue-${n}`;\n  const mins = (j.started_at && j.finished_at) ? ((Date.parse(j.finished_at) - Date.parse(j.started_at)) / 60000).toFixed(1) : null;\n  // A job with a flags array was verified by the runner (#69): tests_passed is then the runner's own test run.\n  const verified = Array.isArray(j.flags);\n  const flags = verified ? j.flags.map(f => String(f)) : [];\n  const runnerSummary = String(j.test_summary || '').trim();\n  const testFacts = verified\n    ? [`tests (runner): ${word(j.tests_passed)}${runnerSummary ? ` (${runnerSummary})` : ''}`, `tests (agent): ${word(j.agent_tests_passed)}`]\n    : [`tests (agent): ${word(j.tests_passed)}`];\n  const cost = (typeof j.agent_cost_usd === 'number') ? j.agent_cost_usd.toFixed(2) : null;\n  const facts = [...testFacts, fmt(mins, 'min'), fmt(j.agent_turns, 'turns'), fmt(cost, 'USD'), `Basic B (runner, attempt ${a})`].filter(Boolean).join(' · ');\n  const flagBlock = flags.length ? ['**Flagged for review**', ...flags.map(f => `- ${f}`), ''] : [];\n  const summary = (j.summary || '').trim() || '_No summary from the agent._';\n  const retry = `Set \\`Approved\\` to try again (the agent continues on \\`${branch}\\`), or close the issue.`;\n  const out = { issue: n, attempt: a, status: j.status, branch, head: `${cfg.owner}:${branch}`, flagged: flags.length > 0 };\n  if (j.status === 'done') {\n    out.target_state = 'Your QA';\n    out.pr_title = `#${n}: ${j.title || ''}`.trim();\n    out.pr_body = [`<!-- smedjen:pr issue=${n} mode=auto attempt=${a} -->`, summary, '', ...flagBlock, `Agent status: done · ${facts}`, '', `Closes #${n}`].join('\\n');\n    out.pr_comment = [`<!-- smedjen:status pr-update attempt=${a} -->`, `**New run pushed to \\`${branch}\\`** (attempt ${a}).`, '', summary, '', ...flagBlock, facts].join('\\n');\n  } else if (j.status === 'question') {\n    out.target_state = 'Waiting for you';\n    out.comment = [`<!-- smedjen:question attempt=${a} -->`, `**Question from the agent** (attempt ${a})`, '', (j.question || '').trim() || '_The agent gave no question text._', '',\n      `What it did so far: ${summary}`, '', `Answer in a comment on this issue. 01 then moves it to \\`Approved\\`, and the agent continues on \\`${branch}\\` with your answer.`].join('\\n');\n  } else {\n    out.target_state = 'Stuck';\n    const reason = (j.stuck_reason || '').trim() || 'no reason given';\n    const extra = (j.summary && j.summary.trim() !== reason) ? ['', j.summary.trim()] : [];\n    out.comment = [`<!-- smedjen:status stuck attempt=${a} -->`, `**Stuck** (attempt ${a}): ${reason}`, ...extra, '', facts, '', retry].join('\\n');\n  }\n  return { json: out, pairedItem: { item: i } };\n});"
       }
     },
     {
@@ -501,6 +501,80 @@
         "mode": "each",
         "options": {
           "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "3e9b7c52-81d4-4f6a-9c2e-5ab0d7f41e86",
+      "name": "Flagged?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        144
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c7a41f08-2d6e-4b93-8e15-f30b9a6c2d74",
+              "leftValue": "={{ $('Prepare').item.json.flagged }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9d26e4b1-7f3a-4c85-b0d9-1e64a82f5c37",
+      "name": "Add Flagged label",
+      "notes": "Why HTTP: same auth style as the other GitHub calls. After Set state, because 00 replaces only the state labels and keeps Flagged. If this fails, the PR text still lists the flags.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.owner }}/{{ $('Config').first().json.repo }}/issues/{{ $('Prepare').item.json.issue }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['Flagged'] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
         }
       }
     },
@@ -959,6 +1033,29 @@
             "index": 0
           }
         ]
+      ]
+    },
+    "Set state": {
+      "main": [
+        [
+          {
+            "node": "Flagged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flagged?": {
+      "main": [
+        [
+          {
+            "node": "Add Flagged label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     },
     "Get Building issues": {
