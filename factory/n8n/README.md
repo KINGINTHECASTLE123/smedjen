@@ -62,6 +62,8 @@ In `auto` mode the job's `spec_markdown` is the newest spec without its marker l
 | `question` | `<!-- smedjen:question attempt=A -->` comment with the question; 01 moves the issue to `Approved` when Jacob answers | `Waiting for you` |
 | `stuck` | `<!-- smedjen:status stuck attempt=A -->` comment with the reason | `Stuck` |
 
+The runner checks every `done` itself (`verify.py`). If its own test run fails, it reports the job as `stuck` with the reason `tests failed in the runner: <summary>`, so no PR is opened; the branch is still pushed and `Approved` retries on it. Other flags (changed existing test, `.github/`) keep `done` and add the `Flagged` label.
+
 Order: GitHub write → POST `/jobs/N/ack` → 00 Set state. A failed GitHub write is retried next minute, because the job is still unacked.
 
 **Watchdog**: open `Building` issues whose newest start comment has `mode=auto` (Basic A issues are skipped) → GET `/jobs/N`:
