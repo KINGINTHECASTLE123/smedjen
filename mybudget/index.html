@@ -28,6 +28,13 @@
       </section>
       <section id="kategorier" hidden>
         <h1>Kategorier</h1>
+        <ul id="category-list"></ul>
+        <form id="category-form" novalidate>
+          <label for="category-name">Ny kategori</label>
+          <input id="category-name" type="text" autocomplete="off">
+          <button type="submit">Tilføj</button>
+        </form>
+        <p id="category-error" class="error" role="alert" hidden></p>
       </section>
     </main>
   </div>
