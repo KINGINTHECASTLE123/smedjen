@@ -1,0 +1,2893 @@
+[
+ {
+  "id": "85-r1",
+  "issue": 85,
+  "comments": 0,
+  "issue_acs": 3,
+  "issues": [
+   {
+    "number": 72,
+    "title": "03 shows the runner's check and sets Flagged",
+    "body": "**What do you want? (rough is fine)**\n\nWorkflow 03 uses the new job fields from #69: the PR text shows the runner's own test result next to the agent's, and when the job has flags, 03 adds the Flagged label to the issue and lists the flags in the PR. The agent changes only factory/n8n/workflows/03-collect-results.json; Jacob imports it by hand. Depends on #69.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 70,
+    "title": "metrics.py: the evaluation table",
+    "body": "**What do you want? (rough is fine)**\n\nA script factory/scripts/metrics.py that builds the eval table per issue (spec revisions, questions, build attempts, result, minutes, turns, cost) from the issues and comments (fetched with gh, saved as JSON) and the runner's state/jobs.json, and prints it as Markdown. Tests use small fixture files, no network.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 69,
+    "title": "Runner verifies the agent's work (Flagged)",
+    "body": "**What do you want? (rough is fine)**\n\nWhen the agent says done, the runner checks for itself: there are new commits on issue-N, and it runs the test command and uses that result instead of the agent's tests_passed. If the agent changed existing tests or anything under .github/, the job says so, and 03 adds the Flagged label and mentions it in the PR. Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 68,
+    "title": "Runner: never lose a result, start from fresh main",
+    "body": "**What do you want? (rough is fine)**\n\nTwo fixes from the eval log (7 Dec). POST /jobs should answer 409 while the issue's last job is finished but not acked yet, so a new attempt can't overwrite a result 03 hasn't collected. And before the agent starts, the runner should merge origin/main into issue-N (a conflict means stuck, not a broken branch). Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 46,
+    "title": "Runner smoke test (Basic B, fake agent)",
+    "body": "Throwaway issue to test workflows 02 (auto) and 03 end to end with `start_runner.sh --fake`. The fake agent commits `smoke/fake-agent.txt`. Close the PR without merging and delete the branch afterwards.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Your QA"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 30,
+    "title": "Export report as Markdown",
+    "body": "Export a car's cost report (or a comparison) as a Markdown file. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 29,
+    "title": "Year forecast",
+    "body": "Forecast the cost for the whole year from the driving and costs so far. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 28,
+    "title": "Compare two cars and break-even",
+    "body": "`carcost compare` shows the total cost of two cars side by side and the km per year where they cost the same. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 27,
+    "title": "Total cost per km and per month",
+    "body": "Total cost of ownership = depreciation + energy + fixed costs, per month and per km. Depends on #23, #24, #25, #26.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 26,
+    "title": "Depreciation",
+    "body": "Calculate the car's depreciation per month with declining balance: it loses X % of its remaining value every year. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 25,
+    "title": "Fixed costs per month",
+    "body": "Record fixed costs for a car: insurance, green owner tax (grøn ejerafgift), service and parking. Show them as a monthly amount. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 24,
+    "title": "Fuel and charging entries: real consumption",
+    "body": "Record fuel or charging entries (date, amount, kr). Calculate real consumption: km/l for petrol and diesel, kWh/100km for el, using the driving log. Depends on #23.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 23,
+    "title": "Driving log: km per month",
+    "body": "Record odometer readings by date for a car and calculate km driven per month. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 22,
+    "title": "CLI: add-car, list, show",
+    "body": "Commands `carcost add-car`, `carcost list` and `carcost show <name>` on top of the car data file. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 21,
+    "title": "Car data model saved as JSON",
+    "body": "A car has a name, purchase price (kr), fuel type (petrol, diesel or el) and expected consumption. Save and load all cars in one JSON file whose path the user gives.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 11,
+    "title": "Doubles Elo rating",
+    "body": "**What do you want? (rough is fine)**\n\nElo rating across tournaments, team rating = average of the two players. Needs #10.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 10,
+    "title": "Player stats across tournaments",
+    "body": "**What do you want? (rough is fine)**\n\nWin rate, average points and best partner across saved tournaments. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 9,
+    "title": "Mexicano mode",
+    "body": "**What do you want? (rough is fine)**\n\nNext round is paired from the standings (1+4 vs 2+3 on each court). Needs #8.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 8,
+    "title": "Standings",
+    "body": "**What do you want? (rough is fine)**\n\namericano standings: rank by points, tiebreak on wins then point difference. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 7,
+    "title": "Score entry",
+    "body": "**What do you want? (rough is fine)**\n\namericano score R2 C1 15-9. Scores must add up to the points per match. Should be possible to edit a score. Needs #5 and #6.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 6,
+    "title": "Americano scheduler",
+    "body": "**What do you want? (rough is fine)**\n\nFixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players. Same seed gives the same schedule. Needs #4.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 5,
+    "title": "CLI: new, add-player, show",
+    "body": "**What do you want? (rough is fine)**\n\nCommands americano new, americano add-player and americano show on top of the data model (#4).",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 4,
+    "title": "Tournament data model",
+    "body": "**What do you want? (rough is fine)**\n\nPlayers, rounds, matches for an Americano tournament, with save/load to a JSON file.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 3,
+    "title": "Runner: git work clone and push",
+    "body": "**What do you want? (rough is fine)**\n\nRunner prepares a work clone on branch issue-N before the agent runs and pushes the branch afterwards with the token from .env. Builds on #2.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 2,
+    "title": "Runner: start Claude Code headless",
+    "body": "**What do you want? (rough is fine)**\n\nRunner starts Claude Code headless for a job, kills it after 30 minutes, and reads .factory/result.json to report done/question/stuck. Builds on #1.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 1,
+    "title": "Runner job API with a fake agent",
+    "body": "**What do you want? (rough is fine)**\n\nA small FastAPI runner in factory/runner/: POST /jobs starts one job (409 if busy), GET /jobs lists them, job state kept in one JSON file. Use a fake agent script for now so it can be tested without Claude.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 85,
+    "title": "Sidebar-navigation og tomt dashboard med aktuel måned",
+    "body": "**Formål:** Få en simpel side med navigation og et tomt dashboard.\n\n**Opgaver:**\n- Lav en sidebar til venstre med Dashboard, Indtægter, Udgifter og Kategorier.\n- Én side: et klik i sidebaren viser den valgte sektion og skjuler de andre.\n- Dashboardet viser overskriften MyBudget og den aktuelle måned, fx \"december 2026\".\n- Indtægter, Udgifter og Kategorier har kun en overskrift.\n\n**Acceptkriterier:**\n- Et klik i sidebaren viser den rigtige sektion.\n- Dashboardet viser MyBudget og den aktuelle måned.\n- Ingen fejl i browserens console.\n",
+    "state": "open",
+    "state_reason": null,
+    "labels": [
+     {
+      "name": "Refining"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   }
+  ],
+  "thread": []
+ },
+ {
+  "id": "91-r1",
+  "issue": 91,
+  "comments": 0,
+  "issue_acs": 4,
+  "issues": [
+   {
+    "number": 85,
+    "title": "Sidebar-navigation og tomt dashboard med aktuel måned",
+    "body": "**Formål:** Få en simpel side med navigation og et tomt dashboard.\n\n**Opgaver:**\n- Lav en sidebar til venstre med Dashboard, Indtægter, Udgifter og Kategorier.\n- Én side: et klik i sidebaren viser den valgte sektion og skjuler de andre.\n- Dashboardet viser overskriften MyBudget og den aktuelle måned, fx \"december 2026\".\n- Indtægter, Udgifter og Kategorier har kun en overskrift.\n\n**Acceptkriterier:**\n- Et klik i sidebaren viser den rigtige sektion.\n- Dashboardet viser MyBudget og den aktuelle måned.\n- Ingen fejl i browserens console.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 72,
+    "title": "03 shows the runner's check and sets Flagged",
+    "body": "**What do you want? (rough is fine)**\n\nWorkflow 03 uses the new job fields from #69: the PR text shows the runner's own test result next to the agent's, and when the job has flags, 03 adds the Flagged label to the issue and lists the flags in the PR. The agent changes only factory/n8n/workflows/03-collect-results.json; Jacob imports it by hand. Depends on #69.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 70,
+    "title": "metrics.py: the evaluation table",
+    "body": "**What do you want? (rough is fine)**\n\nA script factory/scripts/metrics.py that builds the eval table per issue (spec revisions, questions, build attempts, result, minutes, turns, cost) from the issues and comments (fetched with gh, saved as JSON) and the runner's state/jobs.json, and prints it as Markdown. Tests use small fixture files, no network.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 69,
+    "title": "Runner verifies the agent's work (Flagged)",
+    "body": "**What do you want? (rough is fine)**\n\nWhen the agent says done, the runner checks for itself: there are new commits on issue-N, and it runs the test command and uses that result instead of the agent's tests_passed. If the agent changed existing tests or anything under .github/, the job says so, and 03 adds the Flagged label and mentions it in the PR. Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 68,
+    "title": "Runner: never lose a result, start from fresh main",
+    "body": "**What do you want? (rough is fine)**\n\nTwo fixes from the eval log (7 Dec). POST /jobs should answer 409 while the issue's last job is finished but not acked yet, so a new attempt can't overwrite a result 03 hasn't collected. And before the agent starts, the runner should merge origin/main into issue-N (a conflict means stuck, not a broken branch). Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 46,
+    "title": "Runner smoke test (Basic B, fake agent)",
+    "body": "Throwaway issue to test workflows 02 (auto) and 03 end to end with `start_runner.sh --fake`. The fake agent commits `smoke/fake-agent.txt`. Close the PR without merging and delete the branch afterwards.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Your QA"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 30,
+    "title": "Export report as Markdown",
+    "body": "Export a car's cost report (or a comparison) as a Markdown file. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 29,
+    "title": "Year forecast",
+    "body": "Forecast the cost for the whole year from the driving and costs so far. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 28,
+    "title": "Compare two cars and break-even",
+    "body": "`carcost compare` shows the total cost of two cars side by side and the km per year where they cost the same. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 27,
+    "title": "Total cost per km and per month",
+    "body": "Total cost of ownership = depreciation + energy + fixed costs, per month and per km. Depends on #23, #24, #25, #26.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 26,
+    "title": "Depreciation",
+    "body": "Calculate the car's depreciation per month with declining balance: it loses X % of its remaining value every year. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 25,
+    "title": "Fixed costs per month",
+    "body": "Record fixed costs for a car: insurance, green owner tax (grøn ejerafgift), service and parking. Show them as a monthly amount. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 24,
+    "title": "Fuel and charging entries: real consumption",
+    "body": "Record fuel or charging entries (date, amount, kr). Calculate real consumption: km/l for petrol and diesel, kWh/100km for el, using the driving log. Depends on #23.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 23,
+    "title": "Driving log: km per month",
+    "body": "Record odometer readings by date for a car and calculate km driven per month. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 22,
+    "title": "CLI: add-car, list, show",
+    "body": "Commands `carcost add-car`, `carcost list` and `carcost show <name>` on top of the car data file. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 21,
+    "title": "Car data model saved as JSON",
+    "body": "A car has a name, purchase price (kr), fuel type (petrol, diesel or el) and expected consumption. Save and load all cars in one JSON file whose path the user gives.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 11,
+    "title": "Doubles Elo rating",
+    "body": "**What do you want? (rough is fine)**\n\nElo rating across tournaments, team rating = average of the two players. Needs #10.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 10,
+    "title": "Player stats across tournaments",
+    "body": "**What do you want? (rough is fine)**\n\nWin rate, average points and best partner across saved tournaments. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 9,
+    "title": "Mexicano mode",
+    "body": "**What do you want? (rough is fine)**\n\nNext round is paired from the standings (1+4 vs 2+3 on each court). Needs #8.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 8,
+    "title": "Standings",
+    "body": "**What do you want? (rough is fine)**\n\namericano standings: rank by points, tiebreak on wins then point difference. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 7,
+    "title": "Score entry",
+    "body": "**What do you want? (rough is fine)**\n\namericano score R2 C1 15-9. Scores must add up to the points per match. Should be possible to edit a score. Needs #5 and #6.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 6,
+    "title": "Americano scheduler",
+    "body": "**What do you want? (rough is fine)**\n\nFixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players. Same seed gives the same schedule. Needs #4.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 5,
+    "title": "CLI: new, add-player, show",
+    "body": "**What do you want? (rough is fine)**\n\nCommands americano new, americano add-player and americano show on top of the data model (#4).",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 4,
+    "title": "Tournament data model",
+    "body": "**What do you want? (rough is fine)**\n\nPlayers, rounds, matches for an Americano tournament, with save/load to a JSON file.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 3,
+    "title": "Runner: git work clone and push",
+    "body": "**What do you want? (rough is fine)**\n\nRunner prepares a work clone on branch issue-N before the agent runs and pushes the branch afterwards with the token from .env. Builds on #2.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 2,
+    "title": "Runner: start Claude Code headless",
+    "body": "**What do you want? (rough is fine)**\n\nRunner starts Claude Code headless for a job, kills it after 30 minutes, and reads .factory/result.json to report done/question/stuck. Builds on #1.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 1,
+    "title": "Runner job API with a fake agent",
+    "body": "**What do you want? (rough is fine)**\n\nA small FastAPI runner in factory/runner/: POST /jobs starts one job (409 if busy), GET /jobs lists them, job state kept in one JSON file. Use a fake agent script for now so it can be tested without Claude.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 91,
+    "title": "Create categories",
+    "body": "**Goal:** The user can organise their expenses into categories.\n\n**Tasks:**\n- Default categories: Bolig, Mad, Transport and Streaming.\n- The user can add their own categories.\n- Show the categories on the Kategorier page.\n- Save added categories in LocalStorage so they survive a page reload.\n\n**Acceptance criteria:**\n- The default categories are shown.\n- The user can add a category, and it is still there after a reload.\n- Empty category names are rejected.\n- A name that already exists is rejected, ignoring upper/lower case (\"mad\" when \"Mad\" exists).\n\n**Out of scope:** deleting or renaming categories (later idea, once expenses exist).\n",
+    "state": "open",
+    "state_reason": null,
+    "labels": [
+     {
+      "name": "Refining"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   }
+  ],
+  "thread": []
+ },
+ {
+  "id": "96-r1",
+  "issue": 96,
+  "comments": 0,
+  "issue_acs": 5,
+  "issues": [
+   {
+    "number": 91,
+    "title": "Create categories",
+    "body": "**Goal:** The user can organise their expenses into categories.\n\n**Tasks:**\n- Default categories: Bolig, Mad, Transport and Streaming.\n- The user can add their own categories.\n- Show the categories on the Kategorier page.\n- Save added categories in LocalStorage so they survive a page reload.\n\n**Acceptance criteria:**\n- The default categories are shown.\n- The user can add a category, and it is still there after a reload.\n- Empty category names are rejected.\n- A name that already exists is rejected, ignoring upper/lower case (\"mad\" when \"Mad\" exists).\n\n**Out of scope:** deleting or renaming categories (later idea, once expenses exist).\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 85,
+    "title": "Sidebar-navigation og tomt dashboard med aktuel måned",
+    "body": "**Formål:** Få en simpel side med navigation og et tomt dashboard.\n\n**Opgaver:**\n- Lav en sidebar til venstre med Dashboard, Indtægter, Udgifter og Kategorier.\n- Én side: et klik i sidebaren viser den valgte sektion og skjuler de andre.\n- Dashboardet viser overskriften MyBudget og den aktuelle måned, fx \"december 2026\".\n- Indtægter, Udgifter og Kategorier har kun en overskrift.\n\n**Acceptkriterier:**\n- Et klik i sidebaren viser den rigtige sektion.\n- Dashboardet viser MyBudget og den aktuelle måned.\n- Ingen fejl i browserens console.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 72,
+    "title": "03 shows the runner's check and sets Flagged",
+    "body": "**What do you want? (rough is fine)**\n\nWorkflow 03 uses the new job fields from #69: the PR text shows the runner's own test result next to the agent's, and when the job has flags, 03 adds the Flagged label to the issue and lists the flags in the PR. The agent changes only factory/n8n/workflows/03-collect-results.json; Jacob imports it by hand. Depends on #69.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 70,
+    "title": "metrics.py: the evaluation table",
+    "body": "**What do you want? (rough is fine)**\n\nA script factory/scripts/metrics.py that builds the eval table per issue (spec revisions, questions, build attempts, result, minutes, turns, cost) from the issues and comments (fetched with gh, saved as JSON) and the runner's state/jobs.json, and prints it as Markdown. Tests use small fixture files, no network.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 69,
+    "title": "Runner verifies the agent's work (Flagged)",
+    "body": "**What do you want? (rough is fine)**\n\nWhen the agent says done, the runner checks for itself: there are new commits on issue-N, and it runs the test command and uses that result instead of the agent's tests_passed. If the agent changed existing tests or anything under .github/, the job says so, and 03 adds the Flagged label and mentions it in the PR. Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 68,
+    "title": "Runner: never lose a result, start from fresh main",
+    "body": "**What do you want? (rough is fine)**\n\nTwo fixes from the eval log (7 Dec). POST /jobs should answer 409 while the issue's last job is finished but not acked yet, so a new attempt can't overwrite a result 03 hasn't collected. And before the agent starts, the runner should merge origin/main into issue-N (a conflict means stuck, not a broken branch). Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 46,
+    "title": "Runner smoke test (Basic B, fake agent)",
+    "body": "Throwaway issue to test workflows 02 (auto) and 03 end to end with `start_runner.sh --fake`. The fake agent commits `smoke/fake-agent.txt`. Close the PR without merging and delete the branch afterwards.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Your QA"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 30,
+    "title": "Export report as Markdown",
+    "body": "Export a car's cost report (or a comparison) as a Markdown file. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 29,
+    "title": "Year forecast",
+    "body": "Forecast the cost for the whole year from the driving and costs so far. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 28,
+    "title": "Compare two cars and break-even",
+    "body": "`carcost compare` shows the total cost of two cars side by side and the km per year where they cost the same. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 27,
+    "title": "Total cost per km and per month",
+    "body": "Total cost of ownership = depreciation + energy + fixed costs, per month and per km. Depends on #23, #24, #25, #26.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 26,
+    "title": "Depreciation",
+    "body": "Calculate the car's depreciation per month with declining balance: it loses X % of its remaining value every year. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 25,
+    "title": "Fixed costs per month",
+    "body": "Record fixed costs for a car: insurance, green owner tax (grøn ejerafgift), service and parking. Show them as a monthly amount. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 24,
+    "title": "Fuel and charging entries: real consumption",
+    "body": "Record fuel or charging entries (date, amount, kr). Calculate real consumption: km/l for petrol and diesel, kWh/100km for el, using the driving log. Depends on #23.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 23,
+    "title": "Driving log: km per month",
+    "body": "Record odometer readings by date for a car and calculate km driven per month. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 22,
+    "title": "CLI: add-car, list, show",
+    "body": "Commands `carcost add-car`, `carcost list` and `carcost show <name>` on top of the car data file. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 21,
+    "title": "Car data model saved as JSON",
+    "body": "A car has a name, purchase price (kr), fuel type (petrol, diesel or el) and expected consumption. Save and load all cars in one JSON file whose path the user gives.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 11,
+    "title": "Doubles Elo rating",
+    "body": "**What do you want? (rough is fine)**\n\nElo rating across tournaments, team rating = average of the two players. Needs #10.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 10,
+    "title": "Player stats across tournaments",
+    "body": "**What do you want? (rough is fine)**\n\nWin rate, average points and best partner across saved tournaments. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 9,
+    "title": "Mexicano mode",
+    "body": "**What do you want? (rough is fine)**\n\nNext round is paired from the standings (1+4 vs 2+3 on each court). Needs #8.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 8,
+    "title": "Standings",
+    "body": "**What do you want? (rough is fine)**\n\namericano standings: rank by points, tiebreak on wins then point difference. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 7,
+    "title": "Score entry",
+    "body": "**What do you want? (rough is fine)**\n\namericano score R2 C1 15-9. Scores must add up to the points per match. Should be possible to edit a score. Needs #5 and #6.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 6,
+    "title": "Americano scheduler",
+    "body": "**What do you want? (rough is fine)**\n\nFixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players. Same seed gives the same schedule. Needs #4.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 5,
+    "title": "CLI: new, add-player, show",
+    "body": "**What do you want? (rough is fine)**\n\nCommands americano new, americano add-player and americano show on top of the data model (#4).",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 4,
+    "title": "Tournament data model",
+    "body": "**What do you want? (rough is fine)**\n\nPlayers, rounds, matches for an Americano tournament, with save/load to a JSON file.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 3,
+    "title": "Runner: git work clone and push",
+    "body": "**What do you want? (rough is fine)**\n\nRunner prepares a work clone on branch issue-N before the agent runs and pushes the branch afterwards with the token from .env. Builds on #2.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 2,
+    "title": "Runner: start Claude Code headless",
+    "body": "**What do you want? (rough is fine)**\n\nRunner starts Claude Code headless for a job, kills it after 30 minutes, and reads .factory/result.json to report done/question/stuck. Builds on #1.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 1,
+    "title": "Runner job API with a fake agent",
+    "body": "**What do you want? (rough is fine)**\n\nA small FastAPI runner in factory/runner/: POST /jobs starts one job (409 if busy), GET /jobs lists them, job state kept in one JSON file. Use a fake agent script for now so it can be tested without Claude.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 96,
+    "title": "Register income",
+    "body": "**Goal:** The user can register this month's income.\n\n**Why:** The user needs to know how much money comes in each month before they can compare it with expenses.\n\n**Tasks:**\n- A form on the Indtægter page with amount, description and date.\n- The date starts as today's date.\n- Save income in LocalStorage so it survives a page reload.\n- Show the registered income in a list.\n- Show the total income for the current month. Income dated in another month is listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"25.000,00 kr.\".\n\n**Acceptance criteria:**\n- The user can add an income, and it is still there after a reload.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an income is added.\n- Amounts are shown in Danish format with two decimals.\n\n**Out of scope:** deleting or editing income; other months than the current one.\n",
+    "state": "open",
+    "state_reason": null,
+    "labels": [
+     {
+      "name": "Refining"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   }
+  ],
+  "thread": []
+ },
+ {
+  "id": "102-r1",
+  "issue": 102,
+  "comments": 0,
+  "issue_acs": 5,
+  "issues": [
+   {
+    "number": 96,
+    "title": "Register income",
+    "body": "**Goal:** The user can register this month's income.\n\n**Why:** The user needs to know how much money comes in each month before they can compare it with expenses.\n\n**Tasks:**\n- A form on the Indtægter page with amount, description and date.\n- The date starts as today's date.\n- Save income in LocalStorage so it survives a page reload.\n- Show the registered income in a list.\n- Show the total income for the current month. Income dated in another month is listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"25.000,00 kr.\".\n\n**Acceptance criteria:**\n- The user can add an income, and it is still there after a reload.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an income is added.\n- Amounts are shown in Danish format with two decimals.\n\n**Out of scope:** deleting or editing income; other months than the current one.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 91,
+    "title": "Create categories",
+    "body": "**Goal:** The user can organise their expenses into categories.\n\n**Tasks:**\n- Default categories: Bolig, Mad, Transport and Streaming.\n- The user can add their own categories.\n- Show the categories on the Kategorier page.\n- Save added categories in LocalStorage so they survive a page reload.\n\n**Acceptance criteria:**\n- The default categories are shown.\n- The user can add a category, and it is still there after a reload.\n- Empty category names are rejected.\n- A name that already exists is rejected, ignoring upper/lower case (\"mad\" when \"Mad\" exists).\n\n**Out of scope:** deleting or renaming categories (later idea, once expenses exist).\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 85,
+    "title": "Sidebar-navigation og tomt dashboard med aktuel måned",
+    "body": "**Formål:** Få en simpel side med navigation og et tomt dashboard.\n\n**Opgaver:**\n- Lav en sidebar til venstre med Dashboard, Indtægter, Udgifter og Kategorier.\n- Én side: et klik i sidebaren viser den valgte sektion og skjuler de andre.\n- Dashboardet viser overskriften MyBudget og den aktuelle måned, fx \"december 2026\".\n- Indtægter, Udgifter og Kategorier har kun en overskrift.\n\n**Acceptkriterier:**\n- Et klik i sidebaren viser den rigtige sektion.\n- Dashboardet viser MyBudget og den aktuelle måned.\n- Ingen fejl i browserens console.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 72,
+    "title": "03 shows the runner's check and sets Flagged",
+    "body": "**What do you want? (rough is fine)**\n\nWorkflow 03 uses the new job fields from #69: the PR text shows the runner's own test result next to the agent's, and when the job has flags, 03 adds the Flagged label to the issue and lists the flags in the PR. The agent changes only factory/n8n/workflows/03-collect-results.json; Jacob imports it by hand. Depends on #69.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 70,
+    "title": "metrics.py: the evaluation table",
+    "body": "**What do you want? (rough is fine)**\n\nA script factory/scripts/metrics.py that builds the eval table per issue (spec revisions, questions, build attempts, result, minutes, turns, cost) from the issues and comments (fetched with gh, saved as JSON) and the runner's state/jobs.json, and prints it as Markdown. Tests use small fixture files, no network.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 69,
+    "title": "Runner verifies the agent's work (Flagged)",
+    "body": "**What do you want? (rough is fine)**\n\nWhen the agent says done, the runner checks for itself: there are new commits on issue-N, and it runs the test command and uses that result instead of the agent's tests_passed. If the agent changed existing tests or anything under .github/, the job says so, and 03 adds the Flagged label and mentions it in the PR. Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 68,
+    "title": "Runner: never lose a result, start from fresh main",
+    "body": "**What do you want? (rough is fine)**\n\nTwo fixes from the eval log (7 Dec). POST /jobs should answer 409 while the issue's last job is finished but not acked yet, so a new attempt can't overwrite a result 03 hasn't collected. And before the agent starts, the runner should merge origin/main into issue-N (a conflict means stuck, not a broken branch). Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 46,
+    "title": "Runner smoke test (Basic B, fake agent)",
+    "body": "Throwaway issue to test workflows 02 (auto) and 03 end to end with `start_runner.sh --fake`. The fake agent commits `smoke/fake-agent.txt`. Close the PR without merging and delete the branch afterwards.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Your QA"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 30,
+    "title": "Export report as Markdown",
+    "body": "Export a car's cost report (or a comparison) as a Markdown file. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 29,
+    "title": "Year forecast",
+    "body": "Forecast the cost for the whole year from the driving and costs so far. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 28,
+    "title": "Compare two cars and break-even",
+    "body": "`carcost compare` shows the total cost of two cars side by side and the km per year where they cost the same. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 27,
+    "title": "Total cost per km and per month",
+    "body": "Total cost of ownership = depreciation + energy + fixed costs, per month and per km. Depends on #23, #24, #25, #26.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 26,
+    "title": "Depreciation",
+    "body": "Calculate the car's depreciation per month with declining balance: it loses X % of its remaining value every year. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 25,
+    "title": "Fixed costs per month",
+    "body": "Record fixed costs for a car: insurance, green owner tax (grøn ejerafgift), service and parking. Show them as a monthly amount. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 24,
+    "title": "Fuel and charging entries: real consumption",
+    "body": "Record fuel or charging entries (date, amount, kr). Calculate real consumption: km/l for petrol and diesel, kWh/100km for el, using the driving log. Depends on #23.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 23,
+    "title": "Driving log: km per month",
+    "body": "Record odometer readings by date for a car and calculate km driven per month. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 22,
+    "title": "CLI: add-car, list, show",
+    "body": "Commands `carcost add-car`, `carcost list` and `carcost show <name>` on top of the car data file. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 21,
+    "title": "Car data model saved as JSON",
+    "body": "A car has a name, purchase price (kr), fuel type (petrol, diesel or el) and expected consumption. Save and load all cars in one JSON file whose path the user gives.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 11,
+    "title": "Doubles Elo rating",
+    "body": "**What do you want? (rough is fine)**\n\nElo rating across tournaments, team rating = average of the two players. Needs #10.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 10,
+    "title": "Player stats across tournaments",
+    "body": "**What do you want? (rough is fine)**\n\nWin rate, average points and best partner across saved tournaments. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 9,
+    "title": "Mexicano mode",
+    "body": "**What do you want? (rough is fine)**\n\nNext round is paired from the standings (1+4 vs 2+3 on each court). Needs #8.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 8,
+    "title": "Standings",
+    "body": "**What do you want? (rough is fine)**\n\namericano standings: rank by points, tiebreak on wins then point difference. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 7,
+    "title": "Score entry",
+    "body": "**What do you want? (rough is fine)**\n\namericano score R2 C1 15-9. Scores must add up to the points per match. Should be possible to edit a score. Needs #5 and #6.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 6,
+    "title": "Americano scheduler",
+    "body": "**What do you want? (rough is fine)**\n\nFixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players. Same seed gives the same schedule. Needs #4.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 5,
+    "title": "CLI: new, add-player, show",
+    "body": "**What do you want? (rough is fine)**\n\nCommands americano new, americano add-player and americano show on top of the data model (#4).",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 4,
+    "title": "Tournament data model",
+    "body": "**What do you want? (rough is fine)**\n\nPlayers, rounds, matches for an Americano tournament, with save/load to a JSON file.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 3,
+    "title": "Runner: git work clone and push",
+    "body": "**What do you want? (rough is fine)**\n\nRunner prepares a work clone on branch issue-N before the agent runs and pushes the branch afterwards with the token from .env. Builds on #2.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 2,
+    "title": "Runner: start Claude Code headless",
+    "body": "**What do you want? (rough is fine)**\n\nRunner starts Claude Code headless for a job, kills it after 30 minutes, and reads .factory/result.json to report done/question/stuck. Builds on #1.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 1,
+    "title": "Runner job API with a fake agent",
+    "body": "**What do you want? (rough is fine)**\n\nA small FastAPI runner in factory/runner/: POST /jobs starts one job (409 if busy), GET /jobs lists them, job state kept in one JSON file. Use a fake agent script for now so it can be tested without Claude.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 102,
+    "title": "Register expenses",
+    "body": "**Goal:** The user can register their spending.\n\n**Why:** Together with income, the user can see what they spend each month and where the money goes.\n\n**Tasks:**\n- A form on the Udgifter page with amount, description, date and category.\n- The category is chosen from a dropdown with the existing categories (the defaults and the user's own, see #91).\n- The date starts as today's date.\n- Save expenses in LocalStorage so they survive a page reload.\n- Show the registered expenses in a list, including the category.\n- Show the total spending for the current month. Expenses dated in another month are listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"1.234,50 kr.\". Reuse the formatting from income (#96) instead of writing it again.\n\n**Acceptance criteria:**\n- The user can add an expense, and it is still there after a reload.\n- An expense must have a category.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an expense is added.\n\n**Out of scope:** deleting or editing expenses; totals per category; other months than the current one.\n",
+    "state": "open",
+    "state_reason": null,
+    "labels": [
+     {
+      "name": "Refining"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   }
+  ],
+  "thread": []
+ },
+ {
+  "id": "107-r1",
+  "issue": 107,
+  "comments": 0,
+  "issue_acs": 5,
+  "issues": [
+   {
+    "number": 102,
+    "title": "Register expenses",
+    "body": "**Goal:** The user can register their spending.\n\n**Why:** Together with income, the user can see what they spend each month and where the money goes.\n\n**Tasks:**\n- A form on the Udgifter page with amount, description, date and category.\n- The category is chosen from a dropdown with the existing categories (the defaults and the user's own, see #91).\n- The date starts as today's date.\n- Save expenses in LocalStorage so they survive a page reload.\n- Show the registered expenses in a list, including the category.\n- Show the total spending for the current month. Expenses dated in another month are listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"1.234,50 kr.\". Reuse the formatting from income (#96) instead of writing it again.\n\n**Acceptance criteria:**\n- The user can add an expense, and it is still there after a reload.\n- An expense must have a category.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an expense is added.\n\n**Out of scope:** deleting or editing expenses; totals per category; other months than the current one.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 96,
+    "title": "Register income",
+    "body": "**Goal:** The user can register this month's income.\n\n**Why:** The user needs to know how much money comes in each month before they can compare it with expenses.\n\n**Tasks:**\n- A form on the Indtægter page with amount, description and date.\n- The date starts as today's date.\n- Save income in LocalStorage so it survives a page reload.\n- Show the registered income in a list.\n- Show the total income for the current month. Income dated in another month is listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"25.000,00 kr.\".\n\n**Acceptance criteria:**\n- The user can add an income, and it is still there after a reload.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an income is added.\n- Amounts are shown in Danish format with two decimals.\n\n**Out of scope:** deleting or editing income; other months than the current one.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 91,
+    "title": "Create categories",
+    "body": "**Goal:** The user can organise their expenses into categories.\n\n**Tasks:**\n- Default categories: Bolig, Mad, Transport and Streaming.\n- The user can add their own categories.\n- Show the categories on the Kategorier page.\n- Save added categories in LocalStorage so they survive a page reload.\n\n**Acceptance criteria:**\n- The default categories are shown.\n- The user can add a category, and it is still there after a reload.\n- Empty category names are rejected.\n- A name that already exists is rejected, ignoring upper/lower case (\"mad\" when \"Mad\" exists).\n\n**Out of scope:** deleting or renaming categories (later idea, once expenses exist).\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 85,
+    "title": "Sidebar-navigation og tomt dashboard med aktuel måned",
+    "body": "**Formål:** Få en simpel side med navigation og et tomt dashboard.\n\n**Opgaver:**\n- Lav en sidebar til venstre med Dashboard, Indtægter, Udgifter og Kategorier.\n- Én side: et klik i sidebaren viser den valgte sektion og skjuler de andre.\n- Dashboardet viser overskriften MyBudget og den aktuelle måned, fx \"december 2026\".\n- Indtægter, Udgifter og Kategorier har kun en overskrift.\n\n**Acceptkriterier:**\n- Et klik i sidebaren viser den rigtige sektion.\n- Dashboardet viser MyBudget og den aktuelle måned.\n- Ingen fejl i browserens console.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 72,
+    "title": "03 shows the runner's check and sets Flagged",
+    "body": "**What do you want? (rough is fine)**\n\nWorkflow 03 uses the new job fields from #69: the PR text shows the runner's own test result next to the agent's, and when the job has flags, 03 adds the Flagged label to the issue and lists the flags in the PR. The agent changes only factory/n8n/workflows/03-collect-results.json; Jacob imports it by hand. Depends on #69.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 70,
+    "title": "metrics.py: the evaluation table",
+    "body": "**What do you want? (rough is fine)**\n\nA script factory/scripts/metrics.py that builds the eval table per issue (spec revisions, questions, build attempts, result, minutes, turns, cost) from the issues and comments (fetched with gh, saved as JSON) and the runner's state/jobs.json, and prints it as Markdown. Tests use small fixture files, no network.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 69,
+    "title": "Runner verifies the agent's work (Flagged)",
+    "body": "**What do you want? (rough is fine)**\n\nWhen the agent says done, the runner checks for itself: there are new commits on issue-N, and it runs the test command and uses that result instead of the agent's tests_passed. If the agent changed existing tests or anything under .github/, the job says so, and 03 adds the Flagged label and mentions it in the PR. Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 68,
+    "title": "Runner: never lose a result, start from fresh main",
+    "body": "**What do you want? (rough is fine)**\n\nTwo fixes from the eval log (7 Dec). POST /jobs should answer 409 while the issue's last job is finished but not acked yet, so a new attempt can't overwrite a result 03 hasn't collected. And before the agent starts, the runner should merge origin/main into issue-N (a conflict means stuck, not a broken branch). Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 46,
+    "title": "Runner smoke test (Basic B, fake agent)",
+    "body": "Throwaway issue to test workflows 02 (auto) and 03 end to end with `start_runner.sh --fake`. The fake agent commits `smoke/fake-agent.txt`. Close the PR without merging and delete the branch afterwards.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Your QA"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 30,
+    "title": "Export report as Markdown",
+    "body": "Export a car's cost report (or a comparison) as a Markdown file. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 29,
+    "title": "Year forecast",
+    "body": "Forecast the cost for the whole year from the driving and costs so far. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 28,
+    "title": "Compare two cars and break-even",
+    "body": "`carcost compare` shows the total cost of two cars side by side and the km per year where they cost the same. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 27,
+    "title": "Total cost per km and per month",
+    "body": "Total cost of ownership = depreciation + energy + fixed costs, per month and per km. Depends on #23, #24, #25, #26.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 26,
+    "title": "Depreciation",
+    "body": "Calculate the car's depreciation per month with declining balance: it loses X % of its remaining value every year. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 25,
+    "title": "Fixed costs per month",
+    "body": "Record fixed costs for a car: insurance, green owner tax (grøn ejerafgift), service and parking. Show them as a monthly amount. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 24,
+    "title": "Fuel and charging entries: real consumption",
+    "body": "Record fuel or charging entries (date, amount, kr). Calculate real consumption: km/l for petrol and diesel, kWh/100km for el, using the driving log. Depends on #23.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 23,
+    "title": "Driving log: km per month",
+    "body": "Record odometer readings by date for a car and calculate km driven per month. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 22,
+    "title": "CLI: add-car, list, show",
+    "body": "Commands `carcost add-car`, `carcost list` and `carcost show <name>` on top of the car data file. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 21,
+    "title": "Car data model saved as JSON",
+    "body": "A car has a name, purchase price (kr), fuel type (petrol, diesel or el) and expected consumption. Save and load all cars in one JSON file whose path the user gives.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 11,
+    "title": "Doubles Elo rating",
+    "body": "**What do you want? (rough is fine)**\n\nElo rating across tournaments, team rating = average of the two players. Needs #10.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 10,
+    "title": "Player stats across tournaments",
+    "body": "**What do you want? (rough is fine)**\n\nWin rate, average points and best partner across saved tournaments. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 9,
+    "title": "Mexicano mode",
+    "body": "**What do you want? (rough is fine)**\n\nNext round is paired from the standings (1+4 vs 2+3 on each court). Needs #8.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 8,
+    "title": "Standings",
+    "body": "**What do you want? (rough is fine)**\n\namericano standings: rank by points, tiebreak on wins then point difference. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 7,
+    "title": "Score entry",
+    "body": "**What do you want? (rough is fine)**\n\namericano score R2 C1 15-9. Scores must add up to the points per match. Should be possible to edit a score. Needs #5 and #6.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 6,
+    "title": "Americano scheduler",
+    "body": "**What do you want? (rough is fine)**\n\nFixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players. Same seed gives the same schedule. Needs #4.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 5,
+    "title": "CLI: new, add-player, show",
+    "body": "**What do you want? (rough is fine)**\n\nCommands americano new, americano add-player and americano show on top of the data model (#4).",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 4,
+    "title": "Tournament data model",
+    "body": "**What do you want? (rough is fine)**\n\nPlayers, rounds, matches for an Americano tournament, with save/load to a JSON file.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 3,
+    "title": "Runner: git work clone and push",
+    "body": "**What do you want? (rough is fine)**\n\nRunner prepares a work clone on branch issue-N before the agent runs and pushes the branch afterwards with the token from .env. Builds on #2.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 2,
+    "title": "Runner: start Claude Code headless",
+    "body": "**What do you want? (rough is fine)**\n\nRunner starts Claude Code headless for a job, kills it after 30 minutes, and reads .factory/result.json to report done/question/stuck. Builds on #1.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 1,
+    "title": "Runner job API with a fake agent",
+    "body": "**What do you want? (rough is fine)**\n\nA small FastAPI runner in factory/runner/: POST /jobs starts one job (409 if busy), GET /jobs lists them, job state kept in one JSON file. Use a fake agent script for now so it can be tested without Claude.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 107,
+    "title": "Monthly budget and dashboard",
+    "body": "**Goal:** Bring income, expenses and the budget together in one overview.\n\n**Why:** The user can see at a glance whether the month is within budget.\n\n**Tasks:**\n- On the Dashboard page, choose a month. It starts at the current month.\n- Enter one total budget for the chosen month. Each month has its own budget, saved in LocalStorage. Entering a new budget for a month replaces the old one.\n- Show four numbers for the chosen month: income, spending, budget and remaining budget (budget minus spending).\n- Show the status: \"Inden for budget\" in green, or \"Over budget\" in red when spending is greater than the budget. If the month has no budget, show \"Intet budget sat\".\n- Amounts follow the same rules as income: greater than zero, kroner with two decimals, Danish format (reuse the existing code).\n\n**Acceptance criteria:**\n- The user can choose a month.\n- The dashboard shows only data for the chosen month.\n- The remaining budget is calculated correctly.\n- The status is green within budget, red over budget, and \"Intet budget sat\" without a budget.\n- The dashboard updates when an income or expense is added.\n\n**Out of scope:** budget per category; choosing the month on the Indtægter and Udgifter pages; charts (next issue).\n",
+    "state": "open",
+    "state_reason": null,
+    "labels": [
+     {
+      "name": "Refining"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   }
+  ],
+  "thread": []
+ },
+ {
+  "id": "107-r2",
+  "issue": 107,
+  "comments": 2,
+  "issue_acs": 5,
+  "issues": [
+   {
+    "number": 102,
+    "title": "Register expenses",
+    "body": "**Goal:** The user can register their spending.\n\n**Why:** Together with income, the user can see what they spend each month and where the money goes.\n\n**Tasks:**\n- A form on the Udgifter page with amount, description, date and category.\n- The category is chosen from a dropdown with the existing categories (the defaults and the user's own, see #91).\n- The date starts as today's date.\n- Save expenses in LocalStorage so they survive a page reload.\n- Show the registered expenses in a list, including the category.\n- Show the total spending for the current month. Expenses dated in another month are listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"1.234,50 kr.\". Reuse the formatting from income (#96) instead of writing it again.\n\n**Acceptance criteria:**\n- The user can add an expense, and it is still there after a reload.\n- An expense must have a category.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an expense is added.\n\n**Out of scope:** deleting or editing expenses; totals per category; other months than the current one.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 96,
+    "title": "Register income",
+    "body": "**Goal:** The user can register this month's income.\n\n**Why:** The user needs to know how much money comes in each month before they can compare it with expenses.\n\n**Tasks:**\n- A form on the Indtægter page with amount, description and date.\n- The date starts as today's date.\n- Save income in LocalStorage so it survives a page reload.\n- Show the registered income in a list.\n- Show the total income for the current month. Income dated in another month is listed but not counted.\n- Amounts are kroner with two decimals, shown in Danish format, e.g. \"25.000,00 kr.\".\n\n**Acceptance criteria:**\n- The user can add an income, and it is still there after a reload.\n- The amount must be greater than zero.\n- The description must not be empty.\n- The total for the current month updates automatically when an income is added.\n- Amounts are shown in Danish format with two decimals.\n\n**Out of scope:** deleting or editing income; other months than the current one.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 91,
+    "title": "Create categories",
+    "body": "**Goal:** The user can organise their expenses into categories.\n\n**Tasks:**\n- Default categories: Bolig, Mad, Transport and Streaming.\n- The user can add their own categories.\n- Show the categories on the Kategorier page.\n- Save added categories in LocalStorage so they survive a page reload.\n\n**Acceptance criteria:**\n- The default categories are shown.\n- The user can add a category, and it is still there after a reload.\n- Empty category names are rejected.\n- A name that already exists is rejected, ignoring upper/lower case (\"mad\" when \"Mad\" exists).\n\n**Out of scope:** deleting or renaming categories (later idea, once expenses exist).\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 85,
+    "title": "Sidebar-navigation og tomt dashboard med aktuel måned",
+    "body": "**Formål:** Få en simpel side med navigation og et tomt dashboard.\n\n**Opgaver:**\n- Lav en sidebar til venstre med Dashboard, Indtægter, Udgifter og Kategorier.\n- Én side: et klik i sidebaren viser den valgte sektion og skjuler de andre.\n- Dashboardet viser overskriften MyBudget og den aktuelle måned, fx \"december 2026\".\n- Indtægter, Udgifter og Kategorier har kun en overskrift.\n\n**Acceptkriterier:**\n- Et klik i sidebaren viser den rigtige sektion.\n- Dashboardet viser MyBudget og den aktuelle måned.\n- Ingen fejl i browserens console.\n",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 72,
+    "title": "03 shows the runner's check and sets Flagged",
+    "body": "**What do you want? (rough is fine)**\n\nWorkflow 03 uses the new job fields from #69: the PR text shows the runner's own test result next to the agent's, and when the job has flags, 03 adds the Flagged label to the issue and lists the flags in the PR. The agent changes only factory/n8n/workflows/03-collect-results.json; Jacob imports it by hand. Depends on #69.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 70,
+    "title": "metrics.py: the evaluation table",
+    "body": "**What do you want? (rough is fine)**\n\nA script factory/scripts/metrics.py that builds the eval table per issue (spec revisions, questions, build attempts, result, minutes, turns, cost) from the issues and comments (fetched with gh, saved as JSON) and the runner's state/jobs.json, and prints it as Markdown. Tests use small fixture files, no network.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 69,
+    "title": "Runner verifies the agent's work (Flagged)",
+    "body": "**What do you want? (rough is fine)**\n\nWhen the agent says done, the runner checks for itself: there are new commits on issue-N, and it runs the test command and uses that result instead of the agent's tests_passed. If the agent changed existing tests or anything under .github/, the job says so, and 03 adds the Flagged label and mentions it in the PR. Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 68,
+    "title": "Runner: never lose a result, start from fresh main",
+    "body": "**What do you want? (rough is fine)**\n\nTwo fixes from the eval log (7 Dec). POST /jobs should answer 409 while the issue's last job is finished but not acked yet, so a new attempt can't overwrite a result 03 hasn't collected. And before the agent starts, the runner should merge origin/main into issue-N (a conflict means stuck, not a broken branch). Builds on #3.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 46,
+    "title": "Runner smoke test (Basic B, fake agent)",
+    "body": "Throwaway issue to test workflows 02 (auto) and 03 end to end with `start_runner.sh --fake`. The fake agent commits `smoke/fake-agent.txt`. Close the PR without merging and delete the branch afterwards.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Your QA"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 30,
+    "title": "Export report as Markdown",
+    "body": "Export a car's cost report (or a comparison) as a Markdown file. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 29,
+    "title": "Year forecast",
+    "body": "Forecast the cost for the whole year from the driving and costs so far. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 28,
+    "title": "Compare two cars and break-even",
+    "body": "`carcost compare` shows the total cost of two cars side by side and the km per year where they cost the same. Depends on #27.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 27,
+    "title": "Total cost per km and per month",
+    "body": "Total cost of ownership = depreciation + energy + fixed costs, per month and per km. Depends on #23, #24, #25, #26.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 26,
+    "title": "Depreciation",
+    "body": "Calculate the car's depreciation per month with declining balance: it loses X % of its remaining value every year. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 25,
+    "title": "Fixed costs per month",
+    "body": "Record fixed costs for a car: insurance, green owner tax (grøn ejerafgift), service and parking. Show them as a monthly amount. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 24,
+    "title": "Fuel and charging entries: real consumption",
+    "body": "Record fuel or charging entries (date, amount, kr). Calculate real consumption: km/l for petrol and diesel, kWh/100km for el, using the driving log. Depends on #23.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 23,
+    "title": "Driving log: km per month",
+    "body": "Record odometer readings by date for a car and calculate km driven per month. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 22,
+    "title": "CLI: add-car, list, show",
+    "body": "Commands `carcost add-car`, `carcost list` and `carcost show <name>` on top of the car data file. Depends on #21.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 21,
+    "title": "Car data model saved as JSON",
+    "body": "A car has a name, purchase price (kr), fuel type (petrol, diesel or el) and expected consumption. Save and load all cars in one JSON file whose path the user gives.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     },
+     {
+      "name": "carcost"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 11,
+    "title": "Doubles Elo rating",
+    "body": "**What do you want? (rough is fine)**\n\nElo rating across tournaments, team rating = average of the two players. Needs #10.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 10,
+    "title": "Player stats across tournaments",
+    "body": "**What do you want? (rough is fine)**\n\nWin rate, average points and best partner across saved tournaments. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 9,
+    "title": "Mexicano mode",
+    "body": "**What do you want? (rough is fine)**\n\nNext round is paired from the standings (1+4 vs 2+3 on each court). Needs #8.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ideas"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 8,
+    "title": "Standings",
+    "body": "**What do you want? (rough is fine)**\n\namericano standings: rank by points, tiebreak on wins then point difference. Needs #7.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 7,
+    "title": "Score entry",
+    "body": "**What do you want? (rough is fine)**\n\namericano score R2 C1 15-9. Scores must add up to the points per match. Should be possible to edit a score. Needs #5 and #6.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 6,
+    "title": "Americano scheduler",
+    "body": "**What do you want? (rough is fine)**\n\nFixed schedule for 4/8/12/16 players, new partner every round, byes for 5 to 7 players. Same seed gives the same schedule. Needs #4.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 5,
+    "title": "CLI: new, add-player, show",
+    "body": "**What do you want? (rough is fine)**\n\nCommands americano new, americano add-player and americano show on top of the data model (#4).",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 4,
+    "title": "Tournament data model",
+    "body": "**What do you want? (rough is fine)**\n\nPlayers, rounds, matches for an Americano tournament, with save/load to a JSON file.",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "labels": [
+     {
+      "name": "Ready for approval"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 3,
+    "title": "Runner: git work clone and push",
+    "body": "**What do you want? (rough is fine)**\n\nRunner prepares a work clone on branch issue-N before the agent runs and pushes the branch afterwards with the token from .env. Builds on #2.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 2,
+    "title": "Runner: start Claude Code headless",
+    "body": "**What do you want? (rough is fine)**\n\nRunner starts Claude Code headless for a job, kills it after 30 minutes, and reads .factory/result.json to report done/question/stuck. Builds on #1.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 1,
+    "title": "Runner job API with a fake agent",
+    "body": "**What do you want? (rough is fine)**\n\nA small FastAPI runner in factory/runner/: POST /jobs starts one job (409 if busy), GET /jobs lists them, job state kept in one JSON file. Use a fake agent script for now so it can be tested without Claude.",
+    "state": "closed",
+    "state_reason": "completed",
+    "labels": [
+     {
+      "name": "Done"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   },
+   {
+    "number": 107,
+    "title": "Monthly budget and dashboard",
+    "body": "**Goal:** Bring income, expenses and the budget together in one overview.\n\n**Why:** The user can see at a glance whether the month is within budget.\n\n**Tasks:**\n- On the Dashboard page, choose a month. It starts at the current month.\n- Enter one total budget for the chosen month. Each month has its own budget, saved in LocalStorage. Entering a new budget for a month replaces the old one.\n- Show four numbers for the chosen month: income, spending, budget and remaining budget (budget minus spending).\n- Show the status: \"Inden for budget\" in green, or \"Over budget\" in red when spending is greater than the budget. If the month has no budget, show \"Intet budget sat\".\n- Amounts follow the same rules as income: greater than zero, kroner with two decimals, Danish format (reuse the existing code).\n\n**Acceptance criteria:**\n- The user can choose a month.\n- The dashboard shows only data for the chosen month.\n- The remaining budget is calculated correctly.\n- The status is green within budget, red over budget, and \"Intet budget sat\" without a budget.\n- The dashboard updates when an income or expense is added.\n\n**Out of scope:** budget per category; choosing the month on the Indtægter and Udgifter pages; charts (next issue).\n",
+    "state": "open",
+    "state_reason": null,
+    "labels": [
+     {
+      "name": "Refining"
+     }
+    ],
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    }
+   }
+  ],
+  "thread": [
+   {
+    "id": 7563095657,
+    "created_at": "2026-12-09T19:25:13Z",
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    },
+    "body": "<!-- smedjen:spec rev=1 depends=85,96,102 size=M kind=product -->\n## Spec for #107: Monthly budget and dashboard\n\n**Goal.** Bring income, expenses and the budget together in one overview\n**Why.** The user can see at a glance whether the month is within budget\n\n### Context\nThe task is a product task related to the mybudget app\n\n### Requirements\n1. Add a budget input field to the Dashboard page for entering a monthly budget\n2. Implement a function to save the monthly budget in localStorage, with the month as the key\n3. Implement a function to load the monthly budget from localStorage, using the selected month as the key\n4. Display four numbers on the Dashboard: income, spending, budget, and remaining budget (budget minus spending)\n5. Display the status as 'Inden for budget' in green, 'Over budget' in red, or 'Intet budget sat' if no budget is set for the month\n6. Ensure that the dashboard updates automatically when an income or expense is added\n7. Validate that the budget is greater than zero, in kroner with two decimals, and in Danish format (reuse existing validation code)\n\n### Constraints\n- Plain HTML, CSS and JavaScript only: no npm packages, build step or CDN.\n- Do not modify anything under factory/ or .github/.\n- Do not change existing tests; add new ones.\n\n### Acceptance criteria\n| ID | Given | When | Then | Checked by |\n|----|-------|------|------|-----------|\n| AC1 | The user selects a month on the Dashboard page | The user enters a budget for that month | The budget is saved in localStorage with the month as the key and replaces any existing budget for that month | `mybudget/tests/budget.test.js::budget is saved with the correct month as the key` |\n| AC2 | The Dashboard page is displayed for a selected month | The user has entered income and expenses for that month | The Dashboard shows the income, spending, budget, and remaining budget for the selected month | `mybudget/tests/dashboard.test.js::Dashboard shows the correct numbers for the selected month` |\n| AC3 | The Dashboard page is displayed for a selected month with no budget set | The user has entered income and expenses for that month | The Dashboard shows 'Intet budget sat' as the status | `mybudget/tests/dashboard.test.js::Dashboard shows 'Intet budget sat' when no budget is set` |\n| AC4 | The Dashboard page is displayed for a selected month with a budget set | The user has entered income and expenses for that month, and the spending is less than the budget | The Dashboard shows 'Inden for budget' in green as the status | `mybudget/tests/dashboard.test.js::Dashboard shows 'Inden for budget' in green when spending is less than the budget` |\n| AC5 | The Dashboard page is displayed for a selected month with a budget set | The user has entered income and expenses for that month, and the spending is greater than the budget | The Dashboard shows 'Over budget' in red as the status | `mybudget/tests/dashboard.test.js::Dashboard shows 'Over budget' in red when spending is greater than the budget` |\n| AC6 | The user adds a new income or expense for the selected month | The Dashboard is displayed for the selected month | The Dashboard updates automatically to show the new income, spending, and remaining budget | `mybudget/tests/dashboard.test.js::Dashboard updates when a new income or expense is added` |\n| AC7 | The Dashboard page is displayed for a selected month | The user selects a different month | The Dashboard updates to show data for the newly selected month | `mybudget/tests/dashboard.test.js::Dashboard updates when a different month is selected` |\n| AC8 | The user enters a budget for a month | The budget is invalid (e.g., less than zero or not in Danish format) | The budget is not saved and an error message is shown to the user | `mybudget/tests/budget.test.js::Invalid budget is not saved and an error is shown` |\n| AC9 | The Dashboard page is displayed for a selected month | The user has not entered any income or expenses for that month | The Dashboard shows zero for income and spending | `mybudget/tests/dashboard.test.js::Dashboard shows zero for income and spending when no data is present` |\n| AC10 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and no expenses | The Dashboard shows the budget as the remaining budget | `mybudget/tests/dashboard.test.js::Dashboard shows the budget as the remaining budget when no expenses are present` |\n| AC11 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and expenses equal to the budget | The Dashboard shows zero as the remaining budget | `mybudget/tests/dashboard.test.js::Dashboard shows zero as the remaining budget when expenses equal the budget` |\n| AC12 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and expenses exceed the budget | The Dashboard shows a negative number as the remaining budget | `mybudget/tests/dashboard.test.js::Dashboard shows a negative number as the remaining budget when expenses exceed the budget` |\n| AC13 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and expenses are less than the budget | The Dashboard shows a positive number as the remaining budget | `mybudget/tests/dashboard.test.js::Dashboard shows a positive number as the remaining budget when expenses are less than the budget` |\n| AC14 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is updated | The Dashboard updates to show the new budget and recalculates the remaining budget | `mybudget/tests/dashboard.test.js::Dashboard updates when the budget is changed` |\n| AC15 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is deleted | The Dashboard shows 'Intet budget sat' as the status | `mybudget/tests/dashboard.test.js::Dashboard shows 'Intet budget sat' when the budget is deleted` |\n| AC16 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is deleted | The Dashboard updates to show zero for the budget and remaining budget | `mybudget/tests/dashboard.test.js::Dashboard shows zero for the budget and remaining budget when the budget is deleted` |\n| AC17 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is deleted | The Dashboard does not show the budget or remaining budget in the calculations | `mybudget/tests/dashboard.test.js::Dashboard does not show the budget or remaining budget when the budget is deleted` |\n| AC18 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is deleted | The Dashboard shows 'Intet budget sat' as the status | `mybudget/tests/dashboard.test.js::Dashboard shows 'Intet budget sat' when the budget is deleted` |\n| AC19 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is deleted | The Dashboard updates to show the income and expenses without the budget | `mybudget/tests/dashboard.test.js::Dashboard shows income and expenses without the budget when the budget is deleted` |\n| AC20 | The Dashboard page is displayed for a selected month | The user has entered a budget for that month and the budget is deleted | The Dashboard does not show the budget or remaining budget in the calculations | `mybudget/tests/dashboard.test.js::Dashboard does not show the budget or remaining budget when the budget is deleted` |\n| AC21 | The user selects a month on the Dashboard page | The user enters a budget for that month | The Dashboard updates to show the new budget and recalculates the remaining budget | manual: The user sees the new budget and remaining budget on the Dashboard page |\n\n### Test plan\nCreate mybudget/tests/dashboard.test.js and mybudget/tests/budget.test.js. Run the test command: node --test 'mybudget/tests/**/*.test.js'\n\n### Dependencies\n#85 (closed), #96 (closed), #102 (closed)\n\n### Out of scope\n- Budget per category\n- Choosing the month on the Indtægter and Udgifter pages\n- Charts\n\n### Questions for Jacob\n_None._\n\n### Size and advice\nSize: M. Advice: This task is of medium size and can be implemented in one go.\n_The AI advises; only Jacob sets `Approved`._\n\n<sub>Revision 1 · product task · qwen3:14b · 116 s · attempt 1 · constraints, AC ids and test command set by n8n</sub>"
+   },
+   {
+    "id": 7563152722,
+    "created_at": "2026-12-09T19:27:23Z",
+    "user": {
+     "login": "KINGINTHECASTLE123"
+    },
+    "body": "Please revise the spec:\n\n1. Remove AC15 to AC20. Deleting a budget is not part of this task; add \"Deleting a budget\" to Out of scope.\n2. Keep the criteria short: one per acceptance criterion in the issue, plus these edge cases: a month without data shows 0, and the remaining budget is negative when spending is over the budget. No duplicates, and every test name must be unique.\n3. Put the logic in a new module mybudget/js/budget.js, tested in mybudget/tests/budget.test.js:\n   - saveBudget(storage, month, input) and loadBudget(storage, month), with month as \"YYYY-MM\".\n   - monthSummary(storage, month) returns income, spending, budget, remaining and status.\n   Node-checked criteria are about these functions, not the page.\n4. Status rule: no budget → \"Intet budget sat\"; spending up to and including the budget → \"Inden for budget\"; spending above the budget → \"Over budget\".\n5. An invalid budget (empty, not a number, zero or negative) is not saved."
+   }
+  ]
+ }
+]
