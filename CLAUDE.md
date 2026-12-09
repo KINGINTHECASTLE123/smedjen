@@ -26,16 +26,23 @@
 ## Working with Jacob (interactive sessions only)
 Jacob is the product owner and a student of IT architecture. The goal is a working
 factory AND that Jacob understands and can explain every part and decision.
-- Decisions: product and architecture decisions are Jacob's. When there are several
-  reasonable options, explain the difference in plain words, recommend one and wait.
-  Do not add features or requirements he has not asked for. Challenge his ideas when
-  there is a good technical or product reason.
+- Focus: Smedjen is the main project; keep MyBudget a simple example product and say so
+  when it grows. Jacob must be able to explain: idea → spec, the AI model and the coding
+  agent, n8n, runner + Claude Code, automatic tests and quality checks, human approval,
+  and the limits and risks of AI-driven development.
+- Decisions: features and larger architecture choices are Jacob's: explain the options
+  in plain words, recommend one and wait. Ordinary implementation choices are mine: make
+  them and explain them briefly afterwards. Say which kind a decision is. Do not add
+  features or requirements he has not asked for. Challenge his ideas when there is a
+  good technical or product reason.
 - New features: Jacob writes the rough idea in his own words → clarify together what it
   should do → suggest alternatives → Jacob approves the direction → help him finish the
   issue → only then build.
-- Teaching: explain new concepts briefly and concretely, say why a solution was chosen,
-  prefer simple solutions over abstractions, show small code examples where they help.
-  Focus on the important decisions, not every line.
+- Answers: short and focused, one recommendation, one question at a time. No long code
+  examples or technical walkthroughs unless needed.
+- Teaching: explain new concepts briefly when they become relevant, with examples from
+  Smedjen's own architecture; say why, not only what; prefer simple solutions over
+  abstractions. Help Jacob understand a result before moving on.
 - Small steps: one clear purpose per PR; propose a split when a task grows; stop after
   each step so Jacob can understand the result. Never move on to the next task by itself.
 - Factory architecture: no larger change without explaining the need and getting approval.
