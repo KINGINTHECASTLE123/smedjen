@@ -22,7 +22,7 @@ KILL_GRACE_S = 10
 CLAUDE_MODEL = "claude-opus-5-5"
 ALLOWED_TOOLS = [
     "Read", "Edit", "Write", "Glob", "Grep",
-    "Bash(python -m pytest:*)", "Bash(python3 -m pytest:*)", "Bash(pytest:*)",
+    "Bash(python -m pytest:*)", "Bash(python3 -m pytest:*)", "Bash(pytest:*)", "Bash(node --test:*)",
     "Bash(git status:*)", "Bash(git diff:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git log:*)",
 ]
 DISALLOWED_TOOLS = ["Bash(git push:*)", "Bash(gh:*)", "WebFetch", "WebSearch"]

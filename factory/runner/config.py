@@ -10,8 +10,9 @@ REPO_URL      repository the work clone fetches from and pushes to
               (default https://github.com/KINGINTHECASTLE123/smedjen.git)
 RUNNER_GIT_TOKEN  GitHub token, used only in the URL of one fetch/push command
 VERIFY_CMD    the runner's own test command after the agent says "done", run in the work
-              clone without secret variables (default: "<python>" -m pytest carcost/tests
-              factory/runner/tests -q); see verify.py
+              clone without secret variables (default: sh -c "node --test
+              'mybudget/tests/**/*.test.js' && <python> -m pytest factory/runner/tests -q");
+              see verify.py
 VERIFY_TIMEOUT_S  seconds before the verify command is killed (default 600)
 
 load_settings() also reads factory/runner/.env (KEY=VALUE lines); variables already

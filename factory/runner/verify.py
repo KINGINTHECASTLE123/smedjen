@@ -9,6 +9,7 @@ anything under .github/. Flags are for review only; they never block the push.
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import signal
 import subprocess
@@ -18,12 +19,22 @@ from pathlib import Path
 import agent
 from git_ops import GitOps
 
-DEFAULT_VERIFY_CMD = f'"{sys.executable}" -m pytest carcost/tests factory/runner/tests -q'
+# Product tests (MyBudget, Node's built-in runner; node expands the quoted glob itself),
+# then the factory's own tests. shlex.split keeps the sh -c script as one argument.
+PRODUCT_TEST_CMD = "node --test 'mybudget/tests/**/*.test.js'"
+FACTORY_TEST_CMD = f"{shlex.quote(sys.executable)} -m pytest factory/runner/tests -q"
+DEFAULT_VERIFY_CMD = "sh -c " + shlex.quote(f"{PRODUCT_TEST_CMD} && {FACTORY_TEST_CMD}")
 DEFAULT_VERIFY_TIMEOUT_S = 600.0
-TEST_DIRS = ("carcost/tests", "factory/runner/tests")
+# carcost/tests stays until carcost/ is removed, so a change to it is still flagged.
+TEST_DIRS = ("mybudget/tests", "carcost/tests", "factory/runner/tests")
 MAX_SUMMARY = 200
 
 FLAG_TESTS_FAILED = "tests failed in the runner"
+
+# Node's test runner ends with count lines ("ℹ pass 2" with the spec reporter, "# pass 2"
+# with TAP), then "duration_ms", then the details of any failing test.
+NODE_COUNT_RE = re.compile(r"^(?:ℹ|#) (tests|pass|fail) (\d+)$")
+NODE_END_RE = re.compile(r"(?m)^(?:ℹ|#) duration_ms\b.*$")
 
 
 def verify_cmd_from_env() -> str:
@@ -37,6 +48,34 @@ def verify_timeout_from_env() -> float:
 def _last_line(text: str) -> str:
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
     return lines[-1][:MAX_SUMMARY] if lines else ""
+
+
+def _node_counts(text: str) -> dict[str, int]:
+    counts = {}
+    for line in (text or "").splitlines():
+        m = NODE_COUNT_RE.match(line.strip())
+        if m:
+            counts[m.group(1)] = int(m.group(2))
+    return counts
+
+
+def summarize(stdout: str, stderr: str, returncode: int) -> str:
+    """One line for the PR text. Only text: passed/failed comes from the exit code.
+
+    With Node's counts in stdout: "node: P passed, F failed", and when no Node test
+    failed, "; " plus the last line after Node's output (the factory's pytest summary).
+    Without them (any other command): the last line of stdout, else of stderr.
+    """
+    counts = _node_counts(stdout)
+    if "pass" not in counts or "fail" not in counts:
+        return _last_line(stdout) or _last_line(stderr) or f"exit code {returncode}"
+    node = f"node: {counts['pass']} passed, {counts['fail']} failed"
+    if counts["fail"]:
+        return node[:MAX_SUMMARY]  # the rest of stdout is Node's failure details
+    rest = _last_line(NODE_END_RE.split(stdout)[-1])
+    if not rest and returncode != 0:
+        rest = _last_line(stderr) or f"exit code {returncode}"
+    return (f"{node}; {rest}" if rest else node)[:MAX_SUMMARY]
 
 
 def _format_seconds(seconds: float) -> str:
@@ -67,8 +106,7 @@ def run_tests(workdir: Path, cmd: str, timeout_s: float) -> tuple[bool, str]:
             pass
         proc.communicate()
         return False, f"tests timed out after {_format_seconds(timeout_s)} s"
-    summary = _last_line(stdout) or _last_line(stderr) or f"exit code {proc.returncode}"
-    return proc.returncode == 0, summary
+    return proc.returncode == 0, summarize(stdout, stderr, proc.returncode)
 
 
 def change_flags(git: GitOps) -> list[str]:

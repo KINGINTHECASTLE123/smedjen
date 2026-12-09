@@ -4,6 +4,7 @@
 verify command is a tiny Python command, so no real pytest runs in the test repo.
 """
 
+import shlex
 import subprocess
 import sys
 import time
@@ -12,6 +13,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import verify
 from app import create_app
 from config import Settings
 from git_ops import GitOps
@@ -44,7 +46,7 @@ def _git_identity(monkeypatch):
 
 @pytest.fixture
 def origin(tmp_path) -> Path:
-    """Bare repo with main: README.md, app.py, carcost/tests/test_a.py and a .gitignore for .factory/."""
+    """Bare repo with main: README.md, app.py, mybudget/tests/a.test.js and a .gitignore for .factory/."""
     bare = tmp_path / "origin.git"
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(bare))
     seed = tmp_path / "seed"
@@ -52,9 +54,9 @@ def origin(tmp_path) -> Path:
     git(seed, "checkout", "-q", "-b", "main")
     (seed / ".gitignore").write_text(".factory/\n", encoding="utf-8")
     (seed / "app.py").write_text("print('hi')\n", encoding="utf-8")
-    (seed / "carcost" / "tests").mkdir(parents=True)
-    (seed / "carcost" / "tests" / "test_a.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
-    git(seed, "add", ".gitignore", "app.py", "carcost/tests/test_a.py")
+    (seed / "mybudget" / "tests").mkdir(parents=True)
+    (seed / "mybudget" / "tests" / "a.test.js").write_text("// test a\n", encoding="utf-8")
+    git(seed, "add", ".gitignore", "app.py", "mybudget/tests/a.test.js")
     commit_file(seed, "README.md", "# Test repo\n", "initial")
     git(seed, "push", "-q", "origin", "main")
     return bare
@@ -124,14 +126,14 @@ def test_passing_tests_give_no_flags(ops, tmp_path):
 
 def test_changed_existing_test_is_flagged(ops, tmp_path):
     agent_fn = committing_agent({
-        "carcost/tests/test_a.py": "def test_a():\n    assert True\n",
-        "carcost/tests/test_b.py": "def test_b():\n    pass\n",
+        "mybudget/tests/a.test.js": "// test a, changed\n",
+        "mybudget/tests/b.test.js": "// test b\n",
     })
 
     fields = make_worker(tmp_path, ops, agent_fn).run_job(ISSUE, {"issue": ISSUE})
 
     assert fields["status"] == "done"
-    assert fields["flags"] == ["changed existing test: carcost/tests/test_a.py"]
+    assert fields["flags"] == ["changed existing test: mybudget/tests/a.test.js"]
 
 
 def test_github_change_is_flagged(ops, tmp_path):
@@ -145,7 +147,7 @@ def test_github_change_is_flagged(ops, tmp_path):
 
 def test_flags_order_and_renamed_or_deleted_test(ops, tmp_path):
     def agent_fn(workdir, request):
-        git(workdir, "mv", "carcost/tests/test_a.py", "carcost/tests/test_renamed.py")
+        git(workdir, "mv", "mybudget/tests/a.test.js", "mybudget/tests/renamed.test.js")
         git(workdir, "commit", "-q", "-m", "rename")
         commit_file(workdir, ".github/ci.yml", "x\n", "ci")
         return {"status": "done", "summary": "fake", "question": None, "tests_passed": True}
@@ -154,7 +156,7 @@ def test_flags_order_and_renamed_or_deleted_test(ops, tmp_path):
 
     assert fields["flags"] == [
         "tests failed in the runner",
-        "changed existing test: carcost/tests/test_a.py",
+        "changed existing test: mybudget/tests/a.test.js",
         "changed .github: .github/ci.yml",
     ]
 
@@ -223,3 +225,96 @@ def test_new_job_fields_present(tmp_path, monkeypatch):
         while client.get("/jobs/21", headers=headers).json()["status"] == "running":
             assert time.monotonic() < deadline
             time.sleep(0.05)
+
+
+def test_default_verify_cmd_runs_product_and_factory_tests():
+    argv = shlex.split(verify.DEFAULT_VERIFY_CMD)
+    assert argv[:2] == ["sh", "-c"] and len(argv) == 3
+    script = argv[2]
+    assert script.startswith("node --test 'mybudget/tests/**/*.test.js' && ")
+    assert script.endswith("-m pytest factory/runner/tests -q")
+    assert "mybudget/tests" in verify.TEST_DIRS
+
+
+NODE_PASS = """\
+✔ index.html loads the stylesheet and the app module (0.4ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52.7
+"""
+
+NODE_FAIL = """\
+✔ a (0.4ms)
+✖ b (0.8ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52.7
+
+✖ failing tests:
+
+test at mybudget/tests/b.test.js:3:1
+✖ b (0.8ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 2
+
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+"""
+
+
+def test_summary_node_failed_shows_node_counts_not_the_error_detail():
+    assert verify.summarize(NODE_FAIL, "", 1) == "node: 1 passed, 1 failed"
+
+
+def test_summary_node_passed_adds_the_factory_summary():
+    out = NODE_PASS + "........ [100%]\n77 passed in 24.75s\n"
+    assert verify.summarize(out, "", 0) == "node: 2 passed, 0 failed; 77 passed in 24.75s"
+
+
+def test_summary_node_passed_and_factory_tests_failed():
+    out = NODE_PASS + "F....... [100%]\n1 failed, 76 passed in 20.1s\n"
+    assert verify.summarize(out, "", 1) == "node: 2 passed, 0 failed; 1 failed, 76 passed in 20.1s"
+
+
+def test_summary_node_only():
+    assert verify.summarize(NODE_PASS, "", 0) == "node: 2 passed, 0 failed"
+
+
+def test_summary_node_passed_then_crash_on_stderr():
+    assert verify.summarize(NODE_PASS, "sh: python: not found\n", 127) == "node: 2 passed, 0 failed; sh: python: not found"
+
+
+def test_summary_tap_reporter():
+    out = "ok 1 - a\nnot ok 2 - b\n# tests 2\n# pass 1\n# fail 1\n# duration_ms 50\n"
+    assert verify.summarize(out, "", 1) == "node: 1 passed, 1 failed"
+
+
+def test_summary_without_node_output_is_unchanged():
+    assert verify.summarize("....\n3 passed in 0.10s\n", "", 0) == "3 passed in 0.10s"
+    assert verify.summarize("", "boom\n", 2) == "boom"
+    assert verify.summarize("", "", 3) == "exit code 3"
+
+
+def test_node_failure_through_the_worker_keeps_flag_and_exit_code(ops, tmp_path):
+    script = tmp_path / "fake_node.py"
+    script.write_text(f"import sys\nsys.stdout.write({NODE_FAIL!r})\nsys.exit(1)\n", encoding="utf-8")
+    worker = make_worker(tmp_path, ops, committing_agent(tests_passed=True), verify_cmd=f"{PY} {script}")
+
+    fields = worker.run_job(ISSUE, {"issue": ISSUE})
+
+    assert fields["tests_passed"] is False
+    assert fields["agent_tests_passed"] is True
+    assert fields["test_summary"] == "node: 1 passed, 1 failed"
+    assert fields["flags"] == ["tests failed in the runner"]
