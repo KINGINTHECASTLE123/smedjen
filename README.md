@@ -6,7 +6,7 @@ GitHub issues are tasks, labels are states, n8n orchestrates, a local model writ
 
 The product the factory builds is **MyBudget** (`mybudget/`): a simple personal budget web app in HTML, CSS and vanilla JavaScript, with data in the browser's LocalStorage and charts from a local copy of Chart.js. No backend, login or external APIs. The factory itself (runner, scripts) is Python.
 
-Until 9 December the product was **carcost** (`carcost/`), a Python command-line tool that calculates what a car really costs; P1 to P10 below and most of the eval log are about it. Why and how the product changed: [`PLAN.md` section 13](PLAN.md).
+Until 9 December the product was **carcost**, a Python command-line tool that calculates what a car really costs; P1 to P10 below and most of the eval log are about it. Its code was removed after the switch and is still in the git history; its issues are closed and labelled `carcost`. Why and how the product changed: [`PLAN.md` section 13](PLAN.md).
 
 ## How it works
 
@@ -51,7 +51,7 @@ The prompt and schema live in `factory/prompts/` and are read from `main` at run
 | Factory tasks F1 to F3 (#1 to #3) | merged, through Basic A |
 | Product tasks P1 to P10 (#21 to #30) | merged; P1 through Basic A, P2 to P10 through Basic B; 9 of 10 on the first build attempt |
 | Next | Advanced: runner robustness, runner verification + `Flagged`, metrics (9 to 13 Dec) |
-| Product switch Carcost → MyBudget | in progress: factory adapted and skeleton in `mybudget/`; refine prompt + workflow 01 and removing `carcost/` follow |
+| Product switch Carcost → MyBudget | done: factory adapted (#81), refine step (#82), first MyBudget issue #85 built (PR #87), `carcost/` removed |
 
 Measurements per task are in [`docs/eval-log.md`](docs/eval-log.md). The full plan, design decisions and schedule are in [`PLAN.md`](PLAN.md).
 
@@ -59,7 +59,6 @@ Measurements per task are in [`docs/eval-log.md`](docs/eval-log.md). The full pl
 
 ```
 mybudget/             the product (HTML, CSS, vanilla JS; tests with node --test)
-carcost/              the previous product (Python CLI), to be removed
 factory/
   n8n/                exported n8n workflows + import notes
   prompts/            prompts for the AI step and the coding agent
