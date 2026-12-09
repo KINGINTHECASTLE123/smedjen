@@ -217,7 +217,7 @@ def replay(v, case, url, num_ctx):
     req["body"]["options"]["num_ctx"] = num_ctx  # the same for every variant (8192)
     resp, m = call(url, req["body"])
     row["calls"].append(m)
-    p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 0})[0]
+    p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 0, "Build request": req})[0]
     row["valid_first"] = p["ok"]
     if not p["ok"]:
         row["first_error"] = p["error"]
@@ -225,7 +225,7 @@ def replay(v, case, url, num_ctx):
         retry["body"]["options"]["num_ctx"] = num_ctx
         resp, m = call(url, retry["body"])
         row["calls"].append(m)
-        p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 1})[0]
+        p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 1, "Build request": req})[0]
     row["ok"] = p["ok"]
     row["error"] = None if p["ok"] else p["error"]
     row["warnings"] = p.get("warnings", [])
