@@ -16,6 +16,7 @@ python3 -c "import fastapi, uvicorn" 2>/dev/null || { echo "start_runner: run: p
 
 if [[ "${1:-}" == "--fake" ]]; then
   export AGENT_CMD="python3 $PWD/fake_agent.py"
+  export AGENT_SANDBOX=host  # the fake agent is a script on the Mac: an explicit choice, not a fallback
   export FAKE_AGENT_COMMIT=1
   export FAKE_AGENT_SLEEP="${FAKE_AGENT_SLEEP:-5}"
   echo "start_runner: FAKE agent (commits smoke/fake-agent.txt, status ${FAKE_AGENT_STATUS:-done}, sleeps ${FAKE_AGENT_SLEEP} s)"

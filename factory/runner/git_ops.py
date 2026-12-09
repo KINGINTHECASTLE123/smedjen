@@ -5,12 +5,19 @@ remote holds the plain repository URL. For a GitHub https URL the token is put
 into the URL of the one fetch or push command that needs it, never written to git
 config and never shown in an error message (GitError redacts it).
 
+With the sandbox (sandbox.py) this clone is the runner's *trusted* clone: it is never
+mounted into a container. The agent gets a fresh copy per job (make_workspace), and its
+commits come back as a git bundle, which is plain data (import_bundle). So no git config
+or hook written by the agent ever runs on the Mac, and every push happens here. Every
+git command runs with hooks and fsmonitor off, and push checks the remote first.
+
 Tests use a local bare repository as origin, so no test touches GitHub.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,6 +26,9 @@ from urllib.parse import quote
 GIT_TIMEOUT_S = 300
 FETCH_REFSPEC = "+refs/heads/*:refs/remotes/origin/*"
 MAX_MESSAGE = 200
+# Hooks and fsmonitor can run programs; the runner's git never uses them.
+SAFE_CONFIG = ("-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false")
+GITHUB_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?(\.git)?$")
 
 
 class GitError(Exception):
@@ -35,6 +45,13 @@ def redact(text: str, token: str | None) -> str:
     for secret in {token, quote(token, safe="")}:
         text = text.replace(secret, "***")
     return text
+
+
+def check_repo_url(url: str) -> None:
+    """Only a GitHub https repository URL, or a local path (tests), may be pushed to."""
+    if GITHUB_URL_RE.match(url) or (os.path.isabs(url) and "://" not in url):
+        return
+    raise GitError(f"refusing to push to unexpected remote {url!r}")
 
 
 def auth_url(url: str, token: str | None) -> str:
@@ -56,7 +73,7 @@ class GitOps:
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
         try:
             proc = subprocess.run(
-                ["git", *args],
+                ["git", *SAFE_CONFIG, *args],
                 cwd=cwd or self.work_dir,
                 env=env,
                 stdin=subprocess.DEVNULL,
@@ -155,8 +172,55 @@ class GitOps:
         return [line for line in out.splitlines() if line]
 
     def push(self, issue: int) -> None:
+        """Push issue-N from this clone. The URL is the configured one, checked, never origin's config."""
+        check_repo_url(self.repo_url)
         branch = branch_name(issue)
         self._git("push", "--quiet", self._remote_url(), f"{branch}:refs/heads/{branch}")
+
+    # -- sandbox: a fresh copy for the agent, its commits back as a bundle ------
+
+    def head(self) -> str:
+        return self._git("rev-parse", "HEAD")
+
+    def make_workspace(self, dest: Path) -> str:
+        """Fresh copy of the checked-out branch at dest for the agent; returns its base commit.
+
+        The runner never runs git in dest after this: the agent owns it from here on.
+        """
+        dest = Path(dest)
+        shutil.rmtree(dest, ignore_errors=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        branch = self._git("rev-parse", "--abbrev-ref", "HEAD")
+        self._git("clone", "--quiet", "--no-hardlinks", "--branch", branch, str(self.work_dir), str(dest), cwd=dest.parent)
+        self._git("remote", "remove", "origin", cwd=dest)
+        for key in ("user.name", "user.email"):
+            value = self._config(key) or ("Smedjen agent" if key == "user.name" else "agent@smedjen.invalid")
+            self._git("config", key, value, cwd=dest)
+        (dest / ".factory").mkdir(exist_ok=True)
+        return self.head()
+
+    def _config(self, key: str) -> str:
+        try:
+            return self._git("config", "--get", key)
+        except GitError:
+            return ""
+
+    def import_bundle(self, bundle: Path, base: str) -> int:
+        """Fast-forward the checked-out branch to the bundle's HEAD; returns the number of new commits.
+
+        The bundle is a file the runner copied out of the agent's folder. The agent's
+        commits must build on base: rewritten history is refused.
+        """
+        self._git("fetch", "--quiet", str(bundle), "HEAD")
+        tip = self._git("rev-parse", "FETCH_HEAD")
+        try:
+            self._git("merge-base", "--is-ancestor", base, tip)
+        except GitError:
+            raise GitError("the agent's commits do not build on the branch it was given") from None
+        count = int(self._git("rev-list", "--count", f"{base}..{tip}"))
+        if count:
+            self._git("merge", "--quiet", "--ff-only", tip)
+        return count
 
     def finish(self, issue: int, fields: dict) -> dict:
         """After the agent: push on done/question if there are new commits.

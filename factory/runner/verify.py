@@ -26,6 +26,8 @@ from git_ops import GitOps
 PRODUCT_TEST_CMD = "node --test 'mybudget/tests/**/*.test.js'"
 FACTORY_TEST_CMD = f"{shlex.quote(sys.executable)} -m pytest factory/runner/tests -q"
 DEFAULT_VERIFY_CMD = "sh -c " + shlex.quote(f"{PRODUCT_TEST_CMD} && {FACTORY_TEST_CMD}")
+# In the sandbox's test container Python is the image's `python`, not the runner's.
+CONTAINER_VERIFY_CMD = "sh -c " + shlex.quote(f"{PRODUCT_TEST_CMD} && python -m pytest factory/runner/tests -q")
 DEFAULT_VERIFY_TIMEOUT_S = 600.0
 TEST_DIRS = ("mybudget/tests", "factory/runner/tests")
 MAX_SUMMARY = 200
@@ -83,13 +85,17 @@ def _format_seconds(seconds: float) -> str:
     return f"{seconds:g}"
 
 
-def run_tests(workdir: Path, cmd: str, timeout_s: float) -> tuple[bool, str]:
-    """Run cmd in workdir. Returns (passed, summary); passed means exit code 0."""
+def run_tests(workdir: Path, cmd: str, timeout_s: float, wrap=None, on_timeout=None) -> tuple[bool, str]:
+    """Run cmd in workdir without secrets. Returns (passed, summary); passed means exit code 0.
+
+    wrap(argv) -> argv runs it in the sandbox's test container; on_timeout() removes it.
+    """
     try:
+        argv = shlex.split(cmd)
         proc = subprocess.Popen(
-            shlex.split(cmd),
+            wrap(argv) if wrap else argv,
             cwd=workdir,
-            env=agent.agent_env(),
+            env=agent.test_env(),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -106,6 +112,8 @@ def run_tests(workdir: Path, cmd: str, timeout_s: float) -> tuple[bool, str]:
         except ProcessLookupError:
             pass
         proc.communicate()
+        if on_timeout:
+            on_timeout()
         return False, f"tests timed out after {_format_seconds(timeout_s)} s"
     return proc.returncode == 0, summarize(stdout, stderr, proc.returncode)
 
@@ -117,12 +125,12 @@ def change_flags(git: GitOps) -> list[str]:
     return flags
 
 
-def verify(workdir: Path, git: GitOps, fields: dict, cmd: str, timeout_s: float) -> dict:
+def verify(workdir: Path, git: GitOps, fields: dict, cmd: str, timeout_s: float, wrap=None, on_timeout=None) -> dict:
     """Job fields from the runner's own check: tests_passed, agent_tests_passed, test_summary, flags.
 
     Failing tests also set status "stuck" with the reason, so 03 does not open a PR.
     """
-    passed, summary = run_tests(workdir, cmd, timeout_s)
+    passed, summary = run_tests(workdir, cmd, timeout_s, wrap, on_timeout)
     flags = [] if passed else [FLAG_TESTS_FAILED]
     flags += change_flags(git)
     result = {

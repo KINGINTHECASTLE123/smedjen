@@ -14,6 +14,11 @@ VERIFY_CMD    the runner's own test command after the agent says "done", run in 
               'mybudget/tests/**/*.test.js' && <python> -m pytest factory/runner/tests -q");
               see verify.py
 VERIFY_TIMEOUT_S  seconds before the verify command is killed (default 600)
+AGENT_SANDBOX container (default): agent and tests in containers, see sandbox.py;
+              host: the old way on the Mac, only when set explicitly (never a fallback)
+WORKSPACE_DIR the agent's fresh copy per job in the sandbox (default ~/smedjen-sandbox);
+              WORK_DIR is then the runner's trusted clone, never mounted into a container
+CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token`; only passed (by name) to the agent container
 
 load_settings() also reads factory/runner/.env (KEY=VALUE lines); variables already
 set in the environment win. Settings(...) built directly (tests) has no work clone:
@@ -26,12 +31,14 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import sandbox
 import verify
 
 RUNNER_DIR = Path(__file__).resolve().parent
 ENV_FILE = RUNNER_DIR / ".env"
 DEFAULT_WORK_DIR = "~/smedjen-work"
 DEFAULT_REPO_URL = "https://github.com/KINGINTHECASTLE123/smedjen.git"
+DEFAULT_WORKSPACE_DIR = "~/smedjen-sandbox"
 
 
 @dataclass(frozen=True)
@@ -45,6 +52,9 @@ class Settings:
     git_token: str | None = field(default=None, repr=False)
     verify_cmd: str = field(default_factory=verify.verify_cmd_from_env)
     verify_timeout_s: float = field(default_factory=verify.verify_timeout_from_env)
+    sandbox_mode: str = field(default_factory=sandbox.mode_from_env)
+    workspace_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("WORKSPACE_DIR") or DEFAULT_WORKSPACE_DIR).expanduser())
 
 
 def load_env_file(path: Path = ENV_FILE) -> None:
