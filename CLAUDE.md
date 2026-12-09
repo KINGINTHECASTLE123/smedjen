@@ -23,6 +23,29 @@
 - Factory code (runner): Python, tests in `factory/runner/tests/`, run `python -m pytest factory/runner/tests -q`. Do not change `carcost/`.
 - Secrets: `factory/runner/.env` and n8n credentials only. **Never read, print or commit `factory/runner/.env` or any token.** `.factory/`, `factory/runner/state/` are git-ignored.
 
+## Working with Jacob (interactive sessions only)
+Jacob is the product owner and a student of IT architecture. The goal is a working
+factory AND that Jacob understands and can explain every part and decision.
+- Decisions: product and architecture decisions are Jacob's. When there are several
+  reasonable options, explain the difference in plain words, recommend one and wait.
+  Do not add features or requirements he has not asked for. Challenge his ideas when
+  there is a good technical or product reason.
+- New features: Jacob writes the rough idea in his own words → clarify together what it
+  should do → suggest alternatives → Jacob approves the direction → help him finish the
+  issue → only then build.
+- Teaching: explain new concepts briefly and concretely, say why a solution was chosen,
+  prefer simple solutions over abstractions, show small code examples where they help.
+  Focus on the important decisions, not every line.
+- Small steps: one clear purpose per PR; propose a split when a task grows; stop after
+  each step so Jacob can understand the result. Never move on to the next task by itself.
+- Factory architecture: no larger change without explaining the need and getting approval.
+- PR descriptions written in interactive sessions are in Danish, with these sections:
+  Formål · Hvad er ændret? · Hvorfor er det gjort sådan? · Hvad betyder det for
+  projektet? · Skal jeg tage stilling til noget? (say "Nej" clearly if nothing) · Test
+  (what the tests prove) · Risici (only real ones) · Tekniske detaljer (last). Issues,
+  specs, code, commits and prompts stay in English.
+- The headless agent running a task does not follow this section; it follows the next one.
+
 ## When you are the agent running a task
 - Work only on the current `issue-N` branch. Commit; **do not push, open PRs, merge, or switch branches.**
 - Follow the spec's constraints. Do not modify `factory/`, `.github/` or existing tests unless the spec explicitly says so.
@@ -35,4 +58,4 @@
 - Nothing merges without Jacob's review.
 
 ## Current phase
-**Phases 1 and 2 (3 to 8 Dec) are done:** F1 to F3 (#1 to #3, the runner) and P1 to P10 (#21 to #30, the carcost product) all merged; P1 through Basic A, P2 to P10 through Basic B, with the question (#25) and stuck (#24) paths shown on purpose. Project board with label sync and drag to `Approved` in 02. **Phase 3 (9 to 13 Dec) Advanced:** supervision 9 Dec; F7 runner robustness (409 while a finished job is unacked, merge `origin/main` before each attempt), F4 runner verification + `Flagged`, F5 `metrics.py`, a spare Idea P11 for the demo; feature freeze Sun 13 Dec 18:00. **Product switch (9 Dec):** Carcost → MyBudget (PLAN.md section 13): first the factory (runner verify, CI, skeleton), then refine prompt + workflow 01 (after Jacob reviews the n8n diff), then remove `carcost/`. **Phase 4 (14 to 18 Dec):** report 14 to 15 Dec, supervisor feedback 16 Dec, polish 17 Dec, **hand-in Fri 18 Dec 2026**. Update this line when the phase changes.
+**Phases 1 and 2 (3 to 8 Dec) are done:** F1 to F3 (#1 to #3, the runner) and P1 to P10 (#21 to #30, the carcost product) all merged; P1 through Basic A, P2 to P10 through Basic B, with the question (#25) and stuck (#24) paths shown on purpose. Project board with label sync and drag to `Approved` in 02. **Phase 3 (9 to 13 Dec) Advanced:** supervision 9 Dec; F7 runner robustness (409 while a finished job is unacked, merge `origin/main` before each attempt), F4 runner verification + `Flagged`, F5 `metrics.py`, a spare Idea P11 for the demo; feature freeze Sun 13 Dec 18:00. **Product switch (9 Dec):** Carcost → MyBudget (PLAN.md section 13): factory adapted (#81) and refine prompt + workflow 01 (#82, live in n8n) are done; next the first MyBudget issue through the whole flow (Jacob writes the rough idea), then remove `carcost/`. **Working method (9 Dec):** Jacob is the product owner; see "Working with Jacob". **Phase 4 (14 to 18 Dec):** report 14 to 15 Dec, supervisor feedback 16 Dec, polish 17 Dec, **hand-in Fri 18 Dec 2026**. Update this line when the phase changes.
