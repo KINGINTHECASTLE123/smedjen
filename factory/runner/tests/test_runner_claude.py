@@ -181,7 +181,7 @@ def test_real_claude_command_used(client, monkeypatch):
     allowed = cmd[cmd.index("--allowedTools") + 1 : cmd.index("--disallowedTools")]
     assert allowed == [
         "Read", "Edit", "Write", "Glob", "Grep",
-        "Bash(python -m pytest:*)", "Bash(python3 -m pytest:*)", "Bash(pytest:*)",
+        "Bash(python -m pytest:*)", "Bash(python3 -m pytest:*)", "Bash(pytest:*)", "Bash(node --test:*)",
         "Bash(git status:*)", "Bash(git diff:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git log:*)",
     ]
     disallowed = cmd[cmd.index("--disallowedTools") + 1 : cmd.index("--strict-mcp-config")]

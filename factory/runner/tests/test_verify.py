@@ -4,6 +4,7 @@
 verify command is a tiny Python command, so no real pytest runs in the test repo.
 """
 
+import shlex
 import subprocess
 import sys
 import time
@@ -12,6 +13,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import verify
 from app import create_app
 from config import Settings
 from git_ops import GitOps
@@ -44,7 +46,7 @@ def _git_identity(monkeypatch):
 
 @pytest.fixture
 def origin(tmp_path) -> Path:
-    """Bare repo with main: README.md, app.py, carcost/tests/test_a.py and a .gitignore for .factory/."""
+    """Bare repo with main: README.md, app.py, mybudget/tests/a.test.js and a .gitignore for .factory/."""
     bare = tmp_path / "origin.git"
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(bare))
     seed = tmp_path / "seed"
@@ -52,9 +54,9 @@ def origin(tmp_path) -> Path:
     git(seed, "checkout", "-q", "-b", "main")
     (seed / ".gitignore").write_text(".factory/\n", encoding="utf-8")
     (seed / "app.py").write_text("print('hi')\n", encoding="utf-8")
-    (seed / "carcost" / "tests").mkdir(parents=True)
-    (seed / "carcost" / "tests" / "test_a.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
-    git(seed, "add", ".gitignore", "app.py", "carcost/tests/test_a.py")
+    (seed / "mybudget" / "tests").mkdir(parents=True)
+    (seed / "mybudget" / "tests" / "a.test.js").write_text("// test a\n", encoding="utf-8")
+    git(seed, "add", ".gitignore", "app.py", "mybudget/tests/a.test.js")
     commit_file(seed, "README.md", "# Test repo\n", "initial")
     git(seed, "push", "-q", "origin", "main")
     return bare
@@ -124,14 +126,14 @@ def test_passing_tests_give_no_flags(ops, tmp_path):
 
 def test_changed_existing_test_is_flagged(ops, tmp_path):
     agent_fn = committing_agent({
-        "carcost/tests/test_a.py": "def test_a():\n    assert True\n",
-        "carcost/tests/test_b.py": "def test_b():\n    pass\n",
+        "mybudget/tests/a.test.js": "// test a, changed\n",
+        "mybudget/tests/b.test.js": "// test b\n",
     })
 
     fields = make_worker(tmp_path, ops, agent_fn).run_job(ISSUE, {"issue": ISSUE})
 
     assert fields["status"] == "done"
-    assert fields["flags"] == ["changed existing test: carcost/tests/test_a.py"]
+    assert fields["flags"] == ["changed existing test: mybudget/tests/a.test.js"]
 
 
 def test_github_change_is_flagged(ops, tmp_path):
@@ -145,7 +147,7 @@ def test_github_change_is_flagged(ops, tmp_path):
 
 def test_flags_order_and_renamed_or_deleted_test(ops, tmp_path):
     def agent_fn(workdir, request):
-        git(workdir, "mv", "carcost/tests/test_a.py", "carcost/tests/test_renamed.py")
+        git(workdir, "mv", "mybudget/tests/a.test.js", "mybudget/tests/renamed.test.js")
         git(workdir, "commit", "-q", "-m", "rename")
         commit_file(workdir, ".github/ci.yml", "x\n", "ci")
         return {"status": "done", "summary": "fake", "question": None, "tests_passed": True}
@@ -154,7 +156,7 @@ def test_flags_order_and_renamed_or_deleted_test(ops, tmp_path):
 
     assert fields["flags"] == [
         "tests failed in the runner",
-        "changed existing test: carcost/tests/test_a.py",
+        "changed existing test: mybudget/tests/a.test.js",
         "changed .github: .github/ci.yml",
     ]
 
@@ -223,3 +225,12 @@ def test_new_job_fields_present(tmp_path, monkeypatch):
         while client.get("/jobs/21", headers=headers).json()["status"] == "running":
             assert time.monotonic() < deadline
             time.sleep(0.05)
+
+
+def test_default_verify_cmd_runs_product_and_factory_tests():
+    argv = shlex.split(verify.DEFAULT_VERIFY_CMD)
+    assert argv[:2] == ["sh", "-c"] and len(argv) == 3
+    script = argv[2]
+    assert script.startswith("node --test 'mybudget/tests/**/*.test.js' && ")
+    assert script.endswith("-m pytest factory/runner/tests -q")
+    assert "mybudget/tests" in verify.TEST_DIRS

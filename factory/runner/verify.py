@@ -18,9 +18,14 @@ from pathlib import Path
 import agent
 from git_ops import GitOps
 
-DEFAULT_VERIFY_CMD = f'"{sys.executable}" -m pytest carcost/tests factory/runner/tests -q'
+# Product tests (MyBudget, Node's built-in runner; node expands the quoted glob itself),
+# then the factory's own tests. shlex.split keeps the sh -c script as one argument.
+PRODUCT_TEST_CMD = "node --test 'mybudget/tests/**/*.test.js'"
+FACTORY_TEST_CMD = f"{shlex.quote(sys.executable)} -m pytest factory/runner/tests -q"
+DEFAULT_VERIFY_CMD = "sh -c " + shlex.quote(f"{PRODUCT_TEST_CMD} && {FACTORY_TEST_CMD}")
 DEFAULT_VERIFY_TIMEOUT_S = 600.0
-TEST_DIRS = ("carcost/tests", "factory/runner/tests")
+# carcost/tests stays until carcost/ is removed, so a change to it is still flagged.
+TEST_DIRS = ("mybudget/tests", "carcost/tests", "factory/runner/tests")
 MAX_SUMMARY = 200
 
 FLAG_TESTS_FAILED = "tests failed in the runner"
