@@ -1,34 +1,59 @@
 {
   "type": "object",
-  "required": ["title", "goal", "why", "context", "requirements", "constraints",
-               "acceptance_criteria", "test_plan", "depends_on", "out_of_scope",
+  "required": ["applied_feedback", "title", "goal", "why", "context", "requirements", "constraints",
+               "unit_checks", "manual_check", "test_plan", "depends_on", "out_of_scope",
                "questions", "size", "advice"],
   "properties": {
-    "title": {"type": "string"},
-    "goal": {"type": "string"},
-    "why": {"type": "string"},
-    "context": {"type": "string"},
-    "requirements": {"type": "array", "items": {"type": "string"}},
-    "constraints": {"type": "array", "items": {"type": "string"}},
-    "acceptance_criteria": {
+    "applied_feedback": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "given", "when", "then", "check"],
+        "required": ["point", "change"],
         "properties": {
-          "id": {"type": "string"},
-          "given": {"type": "string"},
-          "when": {"type": "string"},
-          "then": {"type": "string"},
-          "check": {"type": "string"}
+          "point": {"type": "string", "minLength": 1},
+          "change": {"type": "string", "minLength": 1}
         }
       }
     },
-    "test_plan": {"type": "string"},
+    "title": {"type": "string", "minLength": 1},
+    "goal": {"type": "string", "minLength": 1},
+    "why": {"type": "string", "minLength": 1},
+    "context": {"type": "string", "minLength": 1},
+    "requirements": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "constraints": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "unit_checks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["test_file", "test_name", "given", "call", "expect"],
+        "properties": {
+          "test_file": {"type": "string", "minLength": 1},
+          "test_name": {"type": "string", "minLength": 1},
+          "given": {"type": "string", "minLength": 1},
+          "call": {"type": "string", "minLength": 1},
+          "expect": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "manual_check": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["action", "expect"],
+        "properties": {
+          "action": {"type": "string", "minLength": 1},
+          "expect": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "test_plan": {"type": "string", "minLength": 1},
     "depends_on": {"type": "array", "items": {"type": "integer"}},
-    "out_of_scope": {"type": "array", "items": {"type": "string"}},
-    "questions": {"type": "array", "items": {"type": "string"}},
+    "out_of_scope": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "questions": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "size": {"type": "string", "enum": ["S", "M", "L"]},
-    "advice": {"type": "string"}
+    "advice": {"type": "string", "minLength": 1}
   }
 }

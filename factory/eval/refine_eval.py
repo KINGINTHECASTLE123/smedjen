@@ -51,7 +51,9 @@ FORBIDDEN = {"107-r1": ["delet"], "107-r2": ["delet"]}
 # Jacob's feedback points in 107-r2, checked on the spec JSON (approximate; Jacob checks too)
 FEEDBACK_107 = [
     ("no deleting", lambda s, t: "delet" not in json.dumps(s["acceptance_criteria"]).lower()),
-    ("at most 7 criteria", lambda s, t: len(s["acceptance_criteria"]) <= 7),
+    # Jacob's point 2: one criterion per issue criterion (5) plus his two edge cases = 7 in total.
+    # Not the factory's general limit (7 automatic + 1 manual), which "passes" checks.
+    ("criteria count as in feedback (5+2)", lambda s, t: len(s["acceptance_criteria"]) <= 7),
     ("budget.js functions named", lambda s, t: all(x in t for x in ("budget.js", "savebudget", "loadbudget", "monthsummary"))),
     ("equal spending is within budget", lambda s, t: bool(re.search(r"(equal|up to and including)[^.]*inden for budget|inden for budget[^.]*(equal|up to and including)", t))),
     ("invalid budget cases", lambda s, t: all(x in t for x in ("empty", "zero", "negative"))),
@@ -217,7 +219,7 @@ def replay(v, case, url, num_ctx):
     req["body"]["options"]["num_ctx"] = num_ctx  # the same for every variant (8192)
     resp, m = call(url, req["body"])
     row["calls"].append(m)
-    p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 0})[0]
+    p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 0, "Build request": req})[0]
     row["valid_first"] = p["ok"]
     if not p["ok"]:
         row["first_error"] = p["error"]
@@ -225,7 +227,7 @@ def replay(v, case, url, num_ctx):
         retry["body"]["options"]["num_ctx"] = num_ctx
         resp, m = call(url, retry["body"])
         row["calls"].append(m)
-        p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 1})[0]
+        p = node(v["code"]["Parse spec"], {"input": resp, "runIndex": 1, "Build request": req})[0]
     row["ok"] = p["ok"]
     row["error"] = None if p["ok"] else p["error"]
     row["warnings"] = p.get("warnings", [])
@@ -309,6 +311,9 @@ def run(args):
 
 def summary(_args):
     rows = [json.loads(l) for l in RESULTS.read_text(encoding="utf-8").splitlines() if l.strip()]
+    cases = {c["id"]: c for c in load_cases()}
+    for r in rows:  # score again from the saved spec, so changed checks apply to old runs too
+        r["score"] = score(cases[r["case"]], r.get("spec"), 8192, r["calls"])
     by = {}
     for r in rows:
         by.setdefault(r["variant"], []).append(r)
@@ -340,18 +345,49 @@ def summary(_args):
     print(text)
 
 
-def blind(_args):
+def strip_meta(md):
+    """Removes what could reveal the variant: the marker, n8n's warning line, the footer with
+    model, time and tokens, and the "Changes from your feedback" section (only schema v2 has it)."""
+    out, skip = [], False
+    for line in md.splitlines():
+        if line.startswith("### "):
+            skip = line == "### Changes from your feedback"
+        if skip or line.startswith("<!-- smedjen:") or line.startswith("<sub>") or line.startswith("> ⚠️ **n8n check:**"):
+            continue
+        out.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+
+def blind(args):
     rows = [json.loads(l) for l in RESULTS.read_text(encoding="utf-8").splitlines() if l.strip()]
-    rows = [r for r in rows if r.get("markdown")]
-    random.Random(18122026).shuffle(rows)
-    d = OUT / "blind"
+    rows = [r for r in rows if r.get("markdown") and (not args.case or r["case"] in args.case)]
+    random.SystemRandom().shuffle(rows)  # nobody, including the harness author, picks the order
+    d = OUT / args.name
     d.mkdir(parents=True, exist_ok=True)
-    key, parts = {}, ["# Blind review\n\nScore each spec 0, 1 or 2 on: understands the idea · right scope · can be built without questions.\n"]
+    cases = {c["id"]: c for c in load_cases()}
+    parts = ["# Blind review\n",
+             "Score each spec 0, 1 or 2 on three points:\n",
+             "- **Idea:** understands what the issue wants (2 = fully, 1 = partly, 0 = misunderstands).",
+             "- **Scope:** builds what was asked, no more and no less; for revision 2 also: follows Jacob's feedback.",
+             "- **Buildable:** a coding agent can build and test it without asking.\n",
+             "Model, variant, time, tokens and n8n's warnings are hidden. Do not open `key.json` before you have scored all specs.\n"]
+    shown = set()
+    for cid in sorted({r["case"] for r in rows}):
+        c = cases[cid]
+        me = next(i for i in c["issues"] if i["number"] == c["issue"])
+        if c["issue"] not in shown:
+            parts.append(f"\n## Basis: issue #{c['issue']} as Jacob wrote it\n\n**{me['title']}**\n\n{me['body']}\n")
+            shown.add(c["issue"])
+        humans = [t for t in c["thread"] if not t["body"].lstrip().startswith("<!-- smedjen:")]
+        if humans:
+            parts.append(f"\n## Basis for revision 2: Jacob's feedback on revision 1\n\n" + "\n\n".join(h["body"] for h in humans) + "\n")
+    key = {}
     for i, r in enumerate(rows, 1):
-        rid = f"R{i:02}"
+        rid = f"S{i:02}"
         key[rid] = {"variant": r["variant"], "case": r["case"], "run": r["run"]}
-        parts.append(f"\n---\n\n## {rid} (case {r['case']})\n\nIdea: __ · Scope: __ · Buildable: __\n\n{r['markdown']}\n")
-    (d / "review.md").write_text("".join(parts), encoding="utf-8")
+        rev = "revision 2, after Jacob's feedback" if r["case"].endswith("-r2") else "revision 1"
+        parts.append(f"\n---\n\n# {rid} ({rev})\n\n**Idea:** __ · **Scope:** __ · **Buildable:** __ · **Note:** \n\n{strip_meta(r['markdown'])}\n")
+    (d / "review.md").write_text("\n".join(parts) + "\n", encoding="utf-8")
     (d / "key.json").write_text(json.dumps(key, indent=1) + "\n", encoding="utf-8")
     print(f"{len(rows)} specs in {d.relative_to(REPO)}/review.md (key in key.json: do not open before scoring)")
 
@@ -369,7 +405,9 @@ def main(argv=None):
             p.add_argument("--num-ctx", type=int, default=8192)
             p.add_argument("--ollama", default="http://localhost:11434")
     sub.add_parser("summary")
-    sub.add_parser("blind")
+    b = sub.add_parser("blind")
+    b.add_argument("--case", action="append", help="only these case ids")
+    b.add_argument("--name", default="blind", help="folder under docs/refine-eval/")
     args = ap.parse_args(argv)
     {"fetch": fetch, "dry": dry, "run": run, "summary": summary, "blind": blind}[args.cmd](args)
 
