@@ -29,6 +29,7 @@ Fill in one row after every task, before starting the next one (PLAN.md section 
 | #68 F7 Runner: never lose a result, start from fresh main | factory | B | 2 | 0 (rev 1 and 2) | 1 (a real fault in the review's AC6) | review comment on rev 1 (copy section + details); answer to the agent's question (written by Claude); runner restarted by hand after merge | merged after a question (PR #74) | Opus 5.5 | 1.7 + 0.8 | 20 + 11 | 0.69 + 0.38 = 1.07 | first factory task in Basic B; the factory fixed two of its own eval findings; details below |
 | #69 F4 Runner verifies the agent's work (Flagged) | factory | B | 2 | rev 1: 2 (both real: branch name, test command); rev 2: 0 | 0 | review comment on rev 1 (copy section + details); Jacob split the task (workflow 03 became #72); 03 run by hand about 15 minutes after the agent finished | merged first try (PR #76) | Opus 5.5 | 2.4 | 29 | 0.88 | the runner now runs its own tests after a `done`; details below |
 | #70 F5 metrics.py: the evaluation table | factory | B | 2 | rev 1: 2 (both real: fixture folder, file formats); rev 2: 0 | 0 | review comment on rev 1 (copy section + details; a data gap and a path outside the constraint fixed); runner restarted before `main` was pulled, so #69's check did not run on this task | merged first try (PR #77) | Opus 5.5 | 1.8 | 20 | 0.66 | first table from real data; adds the run log `state/runs.jsonl`; details below |
+| #72 03 shows the runner's check and sets Flagged | factory (workflow) | B | 2 | 0 (rev 1 and 2) | 0 | review comment on rev 1 (explicit exception to the factory constraint, Prepare tested with `node`); 04 first run before the merge; 03 imported into n8n by Claude after merge | merged first try (PR #79) | Opus 5.5 | 2.2 | 19 | 0.89 | first workflow change by the factory; first task the runner verified itself; details below |
 
 ## Baseline measurements (3 Dec)
 
@@ -492,3 +493,45 @@ With the factory tasks #1 to #3 (2.64 USD) the agent cost so far is 9.68 USD (AP
 | The factory constraint does not fit every factory task | the constraint "Only add or change files under factory/runner/" would have put #70's script in the wrong place (`factory/scripts/`) and made #72 (workflow 03) impossible | the reviews moved the script to `factory/runner/` and gave #72 an explicit exception; the prompt's constraint text is still open |
 | qwen3:14b shortens the copy section | #69 rev 2 folded the field table and the flag rules into one line each. #70 rev 2 dropped the requirement that names `metrics.py` and removed the backticks. In contrast, #29 copied it word for word. | no harm here: the agent gets the full review as `answers`, and both builds matched the review. Keep the details section complete |
 | Splitting runner and workflow work | #69 was split into #69 (runner) and #72 (workflow 03). The runner part was built in 2.4 min with no question | #72 rev 2 is ready for review |
+
+## Advanced: #72, the factory changes its own workflow (9 Dec)
+
+#72 is the second half of the split #69. Workflow 03 now shows the runner's check in the PR text and sets `Flagged`. It is the factory's first change to an n8n workflow. The agent only changed the JSON in the repo; the change went live when 03 was imported into n8n after the merge.
+
+**Timeline (UTC, 8 to 9 Dec):**
+
+| Step | Time | By |
+|------|------|----|
+| `Refining` → rev 1 | 23:01 → 23:38 | 01 |
+| review comment on rev 1 | 23:41 | Claude |
+| rev 2 → `Ready for approval` | 23:49 | 01 |
+| `Approved` → `Building` | 23:57:32 → 23:57:40 | Jacob, 02 |
+| agent + runner check | 23:57:39 → 00:00:12 (agent 2.2 min, 19 turns, 0.89 USD; runner tests 17 s) | Claude Code, runner |
+| PR #79 → `Your QA` | 00:00:19 | 03 |
+| merged → `Done` | 00:03:40 → 00:04:01 | Jacob, 04 |
+| 03 imported into n8n, exported again, no difference to `main` | 00:04 | Claude |
+
+`Approved` → `Done` took 6.5 minutes.
+
+**Rev 1 forbade the task's own file.** The standard factory constraint "Only add or change files under factory/runner/" made rev 1 list `03-collect-results.json` as out of scope and test workflow 03 through the runner's API. The review gave an explicit exception, a JS harness that runs Prepare's code with `node`, and a baseline copy of 03 (`03-before.json`) so a test can prove that no other node changed. Rev 2 kept the n8n-set constraint line next to the exception; the agent followed the exception without asking.
+
+**First run verified by the runner (#69 live):**
+
+| Field | Value |
+|-------|-------|
+| `tests_passed` (runner) | `true`, `214 passed in 17.22s` |
+| `agent_tests_passed` | `true` |
+| `flags` | `[]` |
+
+The run is also the first line in `state/runs.jsonl` (#70). PR #79's own text still had the old facts line, because the old 03 wrote it; from now on 03 shows `tests (runner)` and `tests (agent)`.
+
+**Checks before the import:** the five new tests passed, CI was green, `03-before.json` was byte for byte equal to `main`'s 03, the live 03 had no difference to `main`, and n8n-mcp validated the two new nodes. The `Flagged` path itself (the IF node and the label POST) has not run against GitHub yet: no test reaches n8n, and #72's job had no flags.
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| A workflow task can be tested without n8n | Prepare's JavaScript ran under `node`, the wiring was checked on the JSON, and a baseline file proved the rest unchanged | pattern for later workflow tasks |
+| The factory constraint still says "only `factory/runner/`" | it was overridden by a requirement for #70 and #72 | open: make the constraint depend on the task |
+| 04 run before the merge | the first 04 run had nothing to close (as with #29) | no harm; 04 run again after the merge |
+| `Flagged` not yet seen live | needs a job with flags | check at the next task that changes a test or fails in the runner |
