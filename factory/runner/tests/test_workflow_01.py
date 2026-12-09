@@ -21,6 +21,8 @@ BEFORE = Path(__file__).resolve().parent / "fixtures" / "01-before.json"
 NODE_CMD = "node --test 'mybudget/tests/**/*.test.js'"
 PYTEST_CMD = "python -m pytest factory/runner/tests -q"
 CHANGED_CONFIG = {"constraints_product", "constraints_factory", "test_cmd_product"}
+# Operational: set to the issues being worked on, so it changes with every new task.
+OPERATIONAL_CONFIG = {"only_issues"}
 
 HARNESS = """
 const data = JSON.parse(process.argv[2]);
@@ -173,7 +175,7 @@ def test_only_config_values_and_render_spec_changed():
             assert after.get(key) == before.get(key), key
 
     b_cfg, a_cfg = config(before), config(after)
-    assert {k for k in b_cfg if b_cfg[k] != a_cfg[k]} == CHANGED_CONFIG
+    assert {k for k in b_cfg if b_cfg[k] != a_cfg[k]} - OPERATIONAL_CONFIG == CHANGED_CONFIG
     assert a_cfg["test_cmd_product"] == NODE_CMD
     assert a_cfg["test_cmd_factory"] == PYTEST_CMD
 

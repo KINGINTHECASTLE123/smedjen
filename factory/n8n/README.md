@@ -32,7 +32,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `human_login` | `KINGINTHECASTLE123` | only issues/comments by this user are processed |
 | `ollama_url`, `model` | `http://host.docker.internal:11434`, `qwen3:14b` | |
 | `prompt_ref` | `main` | branch/tag the prompt and schema are read from (`factory/prompts/refine-*.{md,json}`) |
-| `only_issues` | `68,69,70,72` | limits which issues are worked on; empty = all |
+| `only_issues` | `85` | limits which issues are worked on; empty = all |
 | `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
 | `test_cmd_product`, `test_cmd_factory` | `node --test 'mybudget/tests/**/*.test.js'`, `python -m pytest factory/runner/tests -q` | appended to the test plan if missing; the first path ending in `/tests` is the test folder |
 
@@ -43,7 +43,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `owner`, `repo`, `human_login`, `state_labels` | as in 01 | |
 | `mode` | `auto` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B): POST the job to the runner first; only on 202 set `Building` and post `<!-- smedjen:status start mode=auto attempt=A -->`. On 409 or no connection nothing changes, and the issue is tried again next run |
 | `runner_url` | `http://host.docker.internal:8787` | the runner on the Mac (`factory/scripts/start_runner.sh`) |
-| `only_issues` | `68,69,70,72` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
+| `only_issues` | `85` | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 | `project_number` | `1` | the [project board](https://github.com/users/KINGINTHECASTLE123/projects/1) read by `Get board` |
 
 **Drag to Approved.** 02 first reads the project board. A card that Jacob dragged to the `Approved` column, whose issue is open, opened by `human_login` and still labelled `Ready for approval` or `Stuck`, gets `Approved` through **00 Set state**; after a 3 s wait the normal run below sees it. Drags to other columns do nothing (the board is a view of the labels; `.github/workflows/project-sync.yml` puts the card back at the next label change). If the board cannot be read, `Board drags` records `board_error` and 02 carries on as before. `only_issues` does not limit this step, only which `Approved` issue may start.
