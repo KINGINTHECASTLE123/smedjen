@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -65,9 +66,16 @@ def test_feedback_points_for_107_r2():
     assert all(s["feedback"].values()), s["feedback"]
 
 
-@pytest.mark.parametrize("ref", ["6dd918d", "5d5b18e"])
+def has_ref(ref):
+    return subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", f"{ref}^{{commit}}"], capture_output=True).returncode == 0
+
+
+# HEAD always exists; the old variant refs only in a full clone (CI checks out one commit)
+@pytest.mark.parametrize("ref", ["HEAD", "6dd918d", "5d5b18e"])
 def test_replay_with_a_fake_model_runs_the_workflow_code(monkeypatch, ref):
     """A first answer with an empty field is retried; the second answer is rendered as a spec."""
+    if not has_ref(ref):
+        pytest.skip(f"{ref} is not in this clone")
     v = ev.load_variant(ref)
     case = next(c for c in json.loads(ev.CASES_FILE.read_text()) if c["id"] == "85-r1")
     good = {"title": "Add expenses", "goal": "Record expenses.", "why": "Jacob wants to track spending.",
