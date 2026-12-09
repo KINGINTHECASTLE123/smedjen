@@ -2,6 +2,9 @@
 // DOM code starts here; budget logic goes in its own modules under js/ (see README.md).
 import { formatMonth } from './month_formatter.js';
 import { loadCategories, addCategory } from './categories.js';
+import {
+  loadIncomes, addIncome, monthTotal, formatAmount, formatDate, toISODate,
+} from './income.js';
 
 function showSection(id) {
   for (const section of document.querySelectorAll('main > section')) {
@@ -44,6 +47,47 @@ document.getElementById('category-form').addEventListener('submit', (event) => {
   input.focus();
 });
 
+function renderIncomes(incomes) {
+  const list = document.getElementById('income-list');
+  list.replaceChildren(...incomes.map((income) => {
+    const row = document.createElement('tr');
+    const amountCell = document.createElement('td');
+    amountCell.className = 'amount';
+    amountCell.textContent = formatAmount(income.amount);
+    const dateCell = document.createElement('td');
+    dateCell.textContent = formatDate(income.date);
+    const descriptionCell = document.createElement('td');
+    descriptionCell.textContent = income.description;
+    row.append(dateCell, descriptionCell, amountCell);
+    return row;
+  }));
+  document.getElementById('income-total').textContent = formatAmount(monthTotal(incomes, new Date()));
+}
+
+document.getElementById('income-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const amount = document.getElementById('income-amount');
+  const description = document.getElementById('income-description');
+  const date = document.getElementById('income-date');
+  const error = document.getElementById('income-error');
+  const result = addIncome(localStorage, {
+    amount: amount.value, description: description.value, date: date.value,
+  });
+  if (result.ok) {
+    renderIncomes(result.incomes);
+    amount.value = '';
+    description.value = '';
+    date.value = toISODate(new Date());
+    error.hidden = true;
+    amount.focus();
+  } else {
+    error.textContent = result.error;
+    error.hidden = false;
+  }
+});
+
 document.getElementById('current-month').textContent = formatMonth(new Date());
+document.getElementById('income-date').value = toISODate(new Date());
 renderCategories(loadCategories(localStorage));
+renderIncomes(loadIncomes(localStorage));
 showSection('dashboard');

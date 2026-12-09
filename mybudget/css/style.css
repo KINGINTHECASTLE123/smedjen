@@ -45,6 +45,29 @@ main {
   align-items: center;
 }
 
+.entry-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+#income-table {
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+#income-table th,
+#income-table td {
+  padding: 0.25rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}
+
+#income-table .amount {
+  text-align: right;
+}
+
 .error {
   color: #b00020;
 }

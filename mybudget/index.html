@@ -22,6 +22,23 @@
       </section>
       <section id="indtaegter" hidden>
         <h1>Indtægter</h1>
+        <p>Indtægter denne måned: <strong id="income-total"></strong></p>
+        <form id="income-form" class="entry-form" novalidate>
+          <label for="income-amount">Beløb (kr.)</label>
+          <input id="income-amount" type="text" inputmode="decimal" autocomplete="off">
+          <label for="income-description">Beskrivelse</label>
+          <input id="income-description" type="text" autocomplete="off">
+          <label for="income-date">Dato</label>
+          <input id="income-date" type="date">
+          <button type="submit">Tilføj</button>
+        </form>
+        <p id="income-error" class="error" role="alert" hidden></p>
+        <table id="income-table">
+          <thead>
+            <tr><th>Dato</th><th>Beskrivelse</th><th class="amount">Beløb</th></tr>
+          </thead>
+          <tbody id="income-list"></tbody>
+        </table>
       </section>
       <section id="udgifter" hidden>
         <h1>Udgifter</h1>
