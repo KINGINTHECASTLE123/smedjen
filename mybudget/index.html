@@ -8,6 +8,28 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <nav class="sidebar">
+      <a href="#dashboard" data-section="dashboard">Dashboard</a>
+      <a href="#indtaegter" data-section="indtaegter">Indtægter</a>
+      <a href="#udgifter" data-section="udgifter">Udgifter</a>
+      <a href="#kategorier" data-section="kategorier">Kategorier</a>
+    </nav>
+    <main>
+      <section id="dashboard">
+        <h1>MyBudget</h1>
+        <p id="current-month"></p>
+      </section>
+      <section id="indtaegter" hidden>
+        <h1>Indtægter</h1>
+      </section>
+      <section id="udgifter" hidden>
+        <h1>Udgifter</h1>
+      </section>
+      <section id="kategorier" hidden>
+        <h1>Kategorier</h1>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
