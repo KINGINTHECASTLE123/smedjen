@@ -530,6 +530,8 @@ Status 3 Dec: both tokens are created (90-day expiry, repo `smedjen` only). `fac
 
 Honest Basic B limitation for the report: the agent still runs as your macOS user, so it could in principle read `~/.ssh` or use a `gh` login. The allowlist and stripped environment are policy, not isolation. The Advanced "own container on a closed network" fixes that; mention it as future work if you don't build it.
 
+**Status 9 Dec: built (PRs #100, #101, first real job #102).** The agent now runs in its own container on a closed Docker network. Through a proxy it can reach only `api.anthropic.com`. It sees only a fresh copy of the branch, gets the Claude token (`CLAUDE_CODE_OAUTH_TOKEN`) by environment name, and never gets the GitHub token. The runner imports its commits from a git bundle and pushes from the Mac. Tests run in a second container with no network and no token. See `factory/agent/README.md`. Running on the Mac (`AGENT_SANDBOX=host`) is only possible when set explicitly.
+
 ---
 
 ## 7. n8n workflows
@@ -702,7 +704,7 @@ Principle: **the agent proposes, the human disposes.** Every path into `main` go
 | Send the GitHub credential to other hosts | — | ❌ n8n credential "GitHub smedjen" only allowed for `api.github.com` | — |
 
 Limits to state openly in the report:
-- In Basic B the agent runs as your macOS user. Tool allowlists stop accidents, not a determined or prompt-injected agent. Real isolation is the Advanced container on a closed network (only the model API reachable, only the runner holds the token).
+- In Basic B the agent runs as your macOS user. Tool allowlists stop accidents, not a determined or prompt-injected agent. Real isolation is the Advanced container on a closed network (only the model API reachable, only the runner holds the token). Built 9 Dec (see section 6); what remains is that the agent can still send what it reads in the work copy to the model API, which is the one host it needs.
 - `acceptEdits` plus an allowlist means no interactive approval during a run. That is acceptable because the blast radius is a throwaway work clone and a branch you must still merge.
 - The public repo is an injection surface; the author allowlist is the control.
 - n8n-mcp holds a full-access n8n API key and is only available in Jacob's interactive sessions (local scope in `~/.claude.json`, not in the repo). Factory agent runs use `--strict-mcp-config`, so the agent gets neither n8n-mcp nor Jacob's other connected MCP servers (Gmail, Drive, Calendar).

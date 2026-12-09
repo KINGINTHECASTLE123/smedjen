@@ -559,3 +559,26 @@ The run is also the first line in `state/runs.jsonl` (#70). PR #79's own text st
 | Criteria are still worded as clicks | the "Checked by" points at a Node test, but given/when/then describe the page | open: the agent maps them to the module; Jacob checks at approval |
 | One v4 run listed only files as requirements | the defaults and validation were only in the criteria | open: watch at the next specs |
 | The prompt does not know what the app already has | one run asked to add Kategorier to the sidebar, which exists since #85 | open: 01 could pass the file list of `mybudget/` |
+
+## Advanced: the safe agent, first real job #102 (9 Dec)
+
+#102 "Register expenses" was the first task run with the agent in a container (PRs #100 and #101). Jacob acted only at the approval and the QA.
+
+| Step | Result |
+|------|--------|
+| Spec | Revision 1 in 64 s, approved without a comment |
+| Agent (container `smedjen-agent-issue-102`, closed network) | done in 1.6 min, 23 turns, 0.55 USD |
+| Hosts the agent reached (proxy log) | `api.anthropic.com` only, 3 connections, none refused |
+| Commits back | git bundle, checked to build on the branch, pushed by the runner from the Mac |
+| Runner tests (container, `--network none`, no token) | node 20 passed; pytest 127 passed, 3 skipped (the Docker tests, which cannot run inside the container) |
+| Flagged | no: no existing tests or `.github/` changed |
+| PR #104 | Jacob's manual check passed; merged |
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| New issues were invisible after 100 issues and PRs | `Get issues` in 01, 02 and 04 read only the first page; GitHub counts PRs as issues, so #102 stayed on `Ideas` | fixed in #103: pagination, at most 10 pages |
+| The agent could not run `node --check` | not in the tool allowlist, so it asked for approval and skipped it; the runner's tests and Jacob's browser check covered `app.js` | open: small; add only if it hides a real error |
+| The real token needed no host beyond the dummy measurement | the allowlist stayed `api.anthropic.com` | measured, see `factory/agent/README.md` |
+

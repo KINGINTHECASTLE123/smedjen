@@ -37,10 +37,18 @@ read-only; the test container has no network and no token.
 
 ## Which hosts Claude Code needs
 
-Measured from the proxy log (9 Dec, Claude Code 2.1.337, dummy token): only
-`api.anthropic.com`, with or without `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`. A dummy
-token stops early, so the measurement is repeated with the real token in PR 3; any new
-host that is really needed is added to `proxy/allowlist` on purpose, with a reason.
+Measured from the proxy log (`docker logs smedjen-agent-proxy-1`), Claude Code 2.1.337:
+
+| When | Token | Hosts requested | Refused |
+|------|-------|-----------------|---------|
+| 9 Dec, before the runner used it | dummy | `api.anthropic.com` (with and without `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`) | none |
+| 9 Dec, first real job (#102, 23 turns, 1.6 min) | real (`claude setup-token`) | `api.anthropic.com` only, 3 CONNECTs | none |
+
+So `proxy/allowlist` stays one line. The image sets
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, which keeps telemetry and update checks
+off. If a later Claude Code version needs another host, the job fails at the model call
+and the proxy log shows the refused host. Then add it to `proxy/allowlist` on purpose,
+with a reason.
 
 ## How the runner uses it (`factory/runner/sandbox.py`, `jobs.py`)
 
