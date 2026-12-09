@@ -38,3 +38,13 @@ main {
   flex: 1;
   padding: 1rem 2rem;
 }
+
+#category-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.error {
+  color: #b00020;
+}
