@@ -1,0 +1,38 @@
+# The agent sandbox: a closed network, the allow-list proxy and the agent image.
+#
+#   docker compose -f factory/agent/compose.yml build            build both images
+#   docker compose -f factory/agent/compose.yml up -d proxy      start the proxy (restarts with Docker)
+#
+# The runner starts one agent container per job itself (docker run, see PR 2) on the
+# network smedjen-agent. That network is internal: no route to the internet. The proxy
+# sits on both networks and lets only the allow-listed hosts through.
+name: smedjen-agent
+
+services:
+  proxy:
+    build: ./proxy
+    image: smedjen-agent-proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/run, /tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      agent:
+        aliases: [proxy]
+      egress: {}
+
+  # Build only: the runner runs this image per job; compose never starts it.
+  agent:
+    build:
+      context: ..
+      dockerfile: agent/Dockerfile
+    image: smedjen-agent
+    profiles: [build-only]
+
+networks:
+  agent:
+    name: smedjen-agent
+    internal: true
+  egress:
+    name: smedjen-egress
