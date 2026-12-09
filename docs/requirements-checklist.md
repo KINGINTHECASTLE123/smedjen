@@ -1,31 +1,37 @@
 # Requirements checklist
 
-Each requirement of the assignment, with where it is built and where it is shown working. Status: ✅ built and shown with a real task · 🟡 built and tested, not yet seen with a real task · ❌ not built.
+Each requirement of the assignment (Final project, version 2, 25 November 2026), with where it is built and where it is shown working. Status: ✅ built and shown with a real task · 🟡 built and tested, not yet seen with a real task · ⚠️ differs from the assignment on purpose · ❌ not built · ⏳ to do.
 
-The Advanced rows quote the assignment. The Basic rows are taken from PLAN.md sections 2, 6 and 7, not from the assignment text, and must be checked against it.
+The requirement column quotes or closely follows the assignment.
 
-## Basic A: the factory with a human starting the agent
-
-| Requirement | Status | Built in | Shown by |
-|---|---|---|---|
-| GitHub issues are tasks, labels are states, exactly one state label per open issue | ✅ | `factory/scripts/setup_labels.sh`, workflow 00 (only place that changes a state label) | every issue since #1; board with label sync (PR #53) |
-| An idea is refined into a spec by an AI step in n8n | ✅ | workflow 01, Ollama `qwen3:14b`, `factory/prompts/refine-system.md` + `refine-schema.json` | specs on #1 to #3, #21 to #30, #85, #91, #96, #102 |
-| The human approves the spec; only Jacob sets `Approved` | ✅ | 01 posts the spec as `Ready for approval`; only Jacob drags/labels `Approved` | eval log, every task |
-| The human answers the AI's questions, and the spec is revised | ✅ | 01 replies path (comment without marker → new revision) | #85 (3 revisions), #69 and #70 (review comment → rev 2) |
-| Coding agent builds on branch `issue-N`, change reaches `main` only through a reviewed PR | ✅ | `factory/scripts/manual_start.sh`, workflow 04 | #1 to #3 and #21 through Basic A (PRs #38, #39, #41) |
-| `Your QA` → `Done` when the PR is merged | ✅ | workflow 04 | every merged task |
-
-## Basic B: the factory starts the agent itself
+## Basic A: manual factory
 
 | Requirement | Status | Built in | Shown by |
 |---|---|---|---|
-| A runner starts the agent headless when a task is `Approved` | ✅ | runner `factory/runner/` (FastAPI, one worker), workflow 02 auto mode | #22 to #30 (PRs #48 to #66) |
-| Time limit on the agent | ✅ | `agent.py`, 30 min, then `Stuck` | #24 stuck on purpose (timeout) |
-| The agent can ask a question → `Waiting for you`, the answer continues the task | ✅ | `.factory/result.json` status `question`, workflow 03 | #25 asked a real question |
-| The agent can give up → `Stuck` | ✅ | status `stuck`, workflow 03 | #24 |
-| Result collected and PR opened by the factory, not the agent | ✅ | workflow 03 creates the PR; the agent has no GitHub token | every task since #22 |
-| Dependencies: a task does not start before the tasks it depends on are closed | ✅ | `depends=` in the spec marker, checked in 02 | #69 → #70 → #72 ran in order |
-| The factory runs without someone watching | ✅ | runner as LaunchAgent (PR #92), workflows 01 to 04 on a schedule; `Get issues` reads every page (PR #103) | #91, #96, #102: Jacob acted only at approval and QA |
+| "the task board is GitHub Issues … with labels as the task states" | ✅ | `factory/scripts/setup_labels.sh`; exactly one state label per open issue, changed only by workflow 00 | every issue since #1; project board with label sync (PR #53) |
+| "an n8n workflow asks the task board for new tasks on a schedule and sets the state of each task" | ✅ | workflows 01 to 04 poll every 1 to 2 min; all issue pages are read (PR #103) | every task |
+| "one AI step in n8n with a prompt you have written yourself": rewrites the rough task, asks questions, Refining → Ready for approval, advice as a comment | ✅ | workflow 01, Ollama `qwen3:14b`, `factory/prompts/refine-system.md` + `refine-schema.json`; spec comment ends with "Size and advice" | specs on #1 to #3, #21 to #30, #85, #91, #96, #102 |
+| Comment on Ready for approval → back to Refining | ✅ | 01 branch C | #85 (3 revisions), #69 and #70 (review comment → rev 2) |
+| "Only you move a task to Approved. The AI advises, it never approves." | ✅ | no workflow sets `Approved` from `Ready for approval`; Jacob drags the card or sets the label | every task |
+| "you start the coding agent by hand, with the issue as its input. It works in its own branch" | ✅ | `factory/scripts/manual_start.sh N` (branch `issue-N`) | #1 to #3 and #21 through Basic A (PRs #38, #39, #41) |
+| "the agent asks instead of guessing. You answer … in the agent's session" | ✅ | `factory/prompts/agent-task.md`, CLAUDE.md "Ask instead of guessing" | Basic A tasks, eval log |
+| "the result is a pull request with a summary, and test results" | ✅ | PR body: agent summary + test result | every PR since #38 |
+| "nothing is merged into main without your review" | ✅ | only Jacob merges; the n8n token has Contents: Read only, the agent has no GitHub token. `main` has no branch protection rule | every PR merged by Jacob |
+| Track pull requests: Your QA and Done | ✅ | workflow 04 | every merged task |
+
+## Basic B: automated factory
+
+| Requirement | Status | Built in | Shown by |
+|---|---|---|---|
+| "the factory marks an Approved task as Building and starts the coding agent itself, through a runner" | ✅ | runner `factory/runner/` (FastAPI, background thread, answers 202 at once), workflow 02 | #22 to #30, #91, #96, #102 |
+| "one task at a time, and only tasks written by you" | ✅ | 02 starts nothing while an issue is `Building`; runner answers 409 when busy; only issues and comments by the owner are read | eval log |
+| "the agent's questions are posted on the issue … Waiting for you. When you answer …, n8n moves the task back to Approved, and the agent starts again with your answer" | ✅ | `.factory/result.json` status `question`, workflow 03 posts it; 01 branch D; 02 sends all of Jacob's comments as `answers` | #25 |
+| "the factory opens the pull request" | ✅ | workflow 03 | every task since #22 |
+| "a task moves to Stuck if the agent fails or runs for more than 30 minutes" | ✅ | `agent.py` timeout 30 min, status `stuck` | #24 (timeout on purpose) |
+| Stuck: "Move the task to Approved to retry, or close it to drop it" | ✅ | board drag from `Stuck` to `Approved` accepted by 02 | #24 retried |
+| "Done — the pull request is merged or the issue is closed" | ⚠️ | 04: merged → `Done`, closed as completed → `Done`; closed as *not planned* keeps its label, so a dropped task is not counted as done | #46, #4 to #11 (closed as not planned) |
+| The four workflows: refine, start, track PRs, collect results | ✅ | `factory/n8n/workflows/01` to `04` (+ `00` set state) | live in n8n, repo matches n8n |
+| n8n reaches the runner at `host.docker.internal` | ✅ | Config `runner_url` | every task |
 
 ## Advanced part 1: check the agent's work
 
@@ -55,11 +61,27 @@ The Advanced rows quote the assignment. The Basic rows are taken from PLAN.md se
 | MCP tool for the agent | ❌ | — | — |
 | AI review | ❌ | — | — |
 
+## Deliverables
+
+| Deliverable | Status | Where |
+|---|---|---|
+| A working factory, including the n8n workflows and the runner | ✅ | `factory/n8n/workflows/`, `factory/runner/` |
+| An architecture diagram | ✅ | `PLAN.md` section 2 (full), `README.md` (short) |
+| The specification template | ✅ | `PLAN.md` section 4; the prompt and `refine-schema.json` |
+| The prompt for the AI step in n8n | ✅ | `factory/prompts/refine-system.md` |
+| At least 5 tasks run through the factory, with issues and pull requests | ✅ | 20+ tasks, `docs/eval-log.md` |
+| Tasks not about the factory | ✅ | carcost #21 to #30; MyBudget #85, #91, #96, #102 |
+| The factory builds parts of itself | ✅ | #1 to #3, #68 to #70, #72 (the factory changed its own workflow) |
+| Public repository | ✅ | public on GitHub |
+| Report, max 5 pages | ⏳ | 14 to 15 Dec |
+| Oral exam: demo of a task moving through the factory | ⏳ | spare task for the demo |
+
 ## Open points
 
-1. **Basic rows:** check them against the assignment text.
-2. **Runner tests fail → `Stuck`**: not yet seen with a real task.
-3. **`Flagged`**: not yet seen with a real task.
-4. **Send back from `Your QA`**: not yet seen with a real task.
+1. **Runner tests fail → `Stuck`**: not yet seen with a real task.
+2. **`Flagged`**: not yet seen with a real task.
+3. **Send back from `Your QA`**: not yet seen with a real task.
+4. **Dropped tasks** (closed as not planned) keep their label instead of `Done`. This is on purpose, so metrics do not count a dropped task as done. State it in the report.
+5. **No branch protection on `main`**: the control is that only Jacob's account can merge, not a GitHub rule.
 
-Points 2 to 4 can be shown on purpose with a small product task, or described in the report as tested but not seen live.
+Points 1 to 3 can be shown on purpose with a small product task, or described in the report as tested but not seen live.
