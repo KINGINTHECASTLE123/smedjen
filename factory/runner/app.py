@@ -7,13 +7,16 @@ Start (from factory/runner/, with RUNNER_TOKEN in the environment):
 from __future__ import annotations
 
 import hmac
+import os
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from config import Settings, load_settings
 from git_ops import GitOps
+from sandbox import Sandbox
 from jobs import BusyError, JobStore, UnackedError, Worker
+import verify
 
 
 class JobRequest(BaseModel):
@@ -28,13 +31,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     store = JobStore(settings.state_dir)  # marks jobs left running as stuck
     git = GitOps(settings.work_dir, settings.repo_url, settings.git_token) if settings.work_dir else None
+    # The sandbox needs the git work clone (it becomes the trusted clone). AGENT_SANDBOX=host
+    # is the only way to run the agent on the Mac; nothing switches to it automatically.
+    box = Sandbox() if git and settings.sandbox_mode == "container" else None
+    verify_cmd = settings.verify_cmd
+    if box and not os.environ.get("VERIFY_CMD"):
+        verify_cmd = verify.CONTAINER_VERIFY_CMD
     worker = Worker(
         store,
         agent_cmd=settings.agent_cmd,
         timeout_s=settings.agent_timeout_s,
         git=git,
-        verify_cmd=settings.verify_cmd,
+        verify_cmd=verify_cmd,
         verify_timeout_s=settings.verify_timeout_s,
+        sandbox=box,
+        workspace_dir=settings.workspace_dir if box else None,
     )
 
     def check_token(x_factory_token: str | None = Header(default=None)) -> None:
@@ -49,7 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True, "busy": store.busy(), "agent": "custom" if settings.agent_cmd else "claude"}
+        return {"ok": True, "busy": store.busy(), "agent": "custom" if settings.agent_cmd else "claude",
+                "sandbox": "container" if box else "host"}
 
     @app.post("/jobs", status_code=202)
     def post_job(req: JobRequest) -> dict:

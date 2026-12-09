@@ -6,6 +6,12 @@ clone on issue-N, runs the agent there, verifies a "done" with new commits
 one (tests) the agent runs in a temporary directory. A failed git command makes
 the job stuck with reason "git: <short message>" (token removed).
 
+With a Sandbox (sandbox.py, AGENT_SANDBOX=container) the work clone is the trusted
+clone: the agent runs in a container on a fresh copy (WORKSPACE_DIR), its commits come
+back as a git bundle, the runner pushes from the trusted clone, and the runner's tests
+run on a clean copy of what was pushed, in a container with no network and no secrets.
+If the sandbox is not ready the job is stuck ("sandbox: ..."); there is no fallback.
+
 Every finished job is also appended as one JSON line to state/runs.jsonl, the run
 log that keeps every attempt (jobs.json keeps only the last one per issue).
 """
@@ -14,6 +20,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import threading
 from datetime import datetime, timezone
@@ -21,8 +29,13 @@ from pathlib import Path
 
 import agent
 import prompt
+import sandbox as sandbox_mod
 import verify
 from git_ops import GitError, GitOps
+from sandbox import Sandbox, SandboxError
+
+BUNDLE = ".factory/agent.bundle"
+BUNDLE_TIMEOUT_S = 300
 
 
 class BusyError(Exception):
@@ -149,14 +162,19 @@ class Worker:
         git: GitOps | None = None,
         verify_cmd: str | None = None,
         verify_timeout_s: float | None = None,
+        sandbox: Sandbox | None = None,
+        workspace_dir: Path | None = None,
     ):
         """agent_fn(workdir, request) -> fields; default: render the prompt and run agent.run.
 
         verify_cmd / verify_timeout_s: the runner's own test run after "done" (verify.py);
         None = VERIFY_CMD / VERIFY_TIMEOUT_S from the environment, or their defaults.
+        sandbox / workspace_dir: run the agent and the tests in containers (needs git).
         """
         self.store = store
         self.git = git
+        self.sandbox = sandbox
+        self.workspace_dir = Path(workspace_dir) if workspace_dir else None
         self.verify_cmd = verify_cmd or verify.verify_cmd_from_env()
         self.verify_timeout_s = verify_timeout_s if verify_timeout_s is not None else verify.verify_timeout_from_env()
         self.agent_cmd = agent_cmd
@@ -165,7 +183,15 @@ class Worker:
 
     def _run_agent(self, workdir: Path, request: dict) -> dict:
         text = prompt.render_request(request)
-        return agent.run(workdir, text, agent_cmd=self.agent_cmd, timeout_s=self.timeout_s)
+        if self.sandbox is None:
+            return agent.run(workdir, text, agent_cmd=self.agent_cmd, timeout_s=self.timeout_s)
+        name = f"smedjen-agent-issue-{request['issue']}"
+        self.sandbox.kill(name)  # a leftover from a crashed runner
+        return agent.run(
+            workdir, text, agent_cmd=self.agent_cmd, timeout_s=self.timeout_s,
+            wrap=lambda argv: self.sandbox.agent_args(workdir, name, argv),
+            on_timeout=lambda: self.sandbox.kill(name),
+        )
 
     def submit(self, request: dict) -> dict:
         job = self.store.start(request)
@@ -178,6 +204,8 @@ class Worker:
             if self.git is None:
                 with tempfile.TemporaryDirectory(prefix=f"smedjen-issue-{issue}-") as tmp:
                     return self.agent_fn(Path(tmp), request)
+            if self.sandbox is not None:
+                return self._run_sandboxed(issue, request)
             workdir = self.git.prepare(issue)
             fields = self.agent_fn(workdir, request)
             try:
@@ -193,6 +221,55 @@ class Worker:
             return {"status": "stuck", "stuck_reason": f"git: {exc}"}
         except Exception as exc:  # never leave a job running forever
             return {"status": "stuck", "stuck_reason": f"runner error: {exc}"}
+
+    def _run_sandboxed(self, issue: int, request: dict) -> dict:
+        """The sandbox flow; the runner never runs git in the agent's folder."""
+        try:
+            self.sandbox.check_ready()
+        except SandboxError as exc:
+            return {"status": "stuck", "stuck_reason": f"sandbox: {exc}"}
+        workspace = self.workspace_dir
+        self.git.prepare(issue)
+        base = self.git.make_workspace(workspace)
+        fields = self.agent_fn(workspace, request)
+        try:
+            if fields.get("status") in ("done", "question"):
+                self._import_agent_commits(issue, workspace, base)
+            fields = self.git.finish(issue, fields)
+            if fields.get("status") == "done":
+                self.git.make_workspace(workspace)  # test exactly what was pushed
+                name = f"smedjen-tests-issue-{issue}"
+                fields = {**fields, **verify.verify(
+                    workspace, self.git, fields, self.verify_cmd, self.verify_timeout_s,
+                    wrap=lambda argv: self.sandbox.tool_args(workspace, argv, name),
+                    on_timeout=lambda: self.sandbox.kill(name),
+                )}
+            return fields
+        except GitError as exc:  # keep the agent's summary, turns and cost
+            return {**fields, "status": "stuck", "stuck_reason": f"git: {exc}"}
+
+    def _import_agent_commits(self, issue: int, workspace: Path, base: str) -> None:
+        """Bundle the agent's commits in a container (no network), copy the file out safely, fetch it here."""
+        name = f"smedjen-bundle-issue-{issue}"
+        argv = self.sandbox.tool_args(workspace, ["git", "bundle", "create", BUNDLE, "HEAD", f"^{base}"], name)
+        try:
+            proc = subprocess.run(argv, capture_output=True, text=True, timeout=BUNDLE_TIMEOUT_S, check=False)
+        except subprocess.TimeoutExpired:
+            self.sandbox.kill(name)
+            raise GitError("bundle: timed out") from None
+        if proc.returncode != 0:
+            if "empty bundle" in proc.stderr:
+                return  # no new commits; finish() decides what that means
+            raise GitError(f"bundle: {(proc.stderr.strip().splitlines() or ['failed'])[-1][:150]}")
+        data = sandbox_mod.read_untrusted(workspace, *BUNDLE.split("/"))
+        if data is None:
+            raise GitError("bundle: missing, a symlink or too large")
+        copy = Path(self.store.path.parent) / f"agent-issue-{issue}.bundle"
+        try:
+            copy.write_bytes(data)
+            self.git.import_bundle(copy, base)
+        finally:
+            copy.unlink(missing_ok=True)
 
     def _run(self, issue: int, request: dict) -> None:
         self.store.finish(issue, **self.run_job(issue, request))

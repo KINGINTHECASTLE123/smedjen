@@ -79,8 +79,9 @@ Requirements: Docker (n8n), Ollama with `qwen3:14b`, the GitHub CLI.
 2. Start n8n in Docker. n8n reaches Ollama on the Mac at `http://host.docker.internal:11434`.
 3. In n8n, create a credential of type **GitHub API** named `GitHub smedjen` (a fine-grained token with Issues and Pull requests read/write, Contents and Metadata read), restricted to `api.github.com`.
 4. Import `factory/n8n/workflows/00-set-state.json`, then `01-refine.json`, `02-start-task.json`, `03-collect-results.json` and `04-track-prs.json`. See [`factory/n8n/README.md`](factory/n8n/README.md) for the Config fields (for example `only_issues`).
-5. Start the runner: copy `factory/runner/.env.example` to `.env` and fill it in, then `factory/scripts/install_runner_service.sh`. This installs it as a macOS LaunchAgent that starts at login and restarts if it stops (log: `factory/runner/state/runner.log`; remove with `--uninstall`). For a one-off foreground run, use `factory/scripts/start_runner.sh` (`--fake` for the fake agent).
-6. Activate workflows 01 to 04. Write an issue and give it the label `Ideas`; from there you only act at the human steps: approve the spec, answer questions, review and merge the PR.
+5. Build the agent sandbox and start its proxy: `docker compose -f factory/agent/compose.yml --profile build-only build` and `docker compose -f factory/agent/compose.yml up -d proxy`; check it with `factory/scripts/check_sandbox.sh` (see [`factory/agent/README.md`](factory/agent/README.md)). Run `claude setup-token` and put the token in `factory/runner/.env` as `CLAUDE_CODE_OAUTH_TOKEN`.
+6. Start the runner: copy `factory/runner/.env.example` to `.env` and fill it in, then `factory/scripts/install_runner_service.sh`. This installs it as a macOS LaunchAgent that starts at login and restarts if it stops (log: `factory/runner/state/runner.log`; remove with `--uninstall`). For a one-off foreground run, use `factory/scripts/start_runner.sh` (`--fake` for the fake agent).
+7. Activate workflows 01 to 04. Write an issue and give it the label `Ideas`; from there you only act at the human steps: approve the spec, answer questions, review and merge the PR.
 
 After changing a workflow in n8n, export it with `factory/scripts/export_workflow.sh <workflow-id> <file>.json` so the repo matches what runs.
 

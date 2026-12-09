@@ -42,9 +42,23 @@ Measured from the proxy log (9 Dec, Claude Code 2.1.337, dummy token): only
 token stops early, so the measurement is repeated with the real token in PR 3; any new
 host that is really needed is added to `proxy/allowlist` on purpose, with a reason.
 
-## Not yet (PR 2)
+## How the runner uses it (`factory/runner/sandbox.py`, `jobs.py`)
 
-The runner does not use the sandbox yet. PR 2 makes it start the agent and the tests
-here, pass only `CLAUDE_CODE_OAUTH_TOKEN` (by name, never on the command line) to the
-agent container, and push from a trusted clone. Running on the Mac then needs an
-explicit `AGENT_SANDBOX=host`.
+`AGENT_SANDBOX=container` is the default. Per job:
+
+1. The trusted clone (`WORK_DIR`, never mounted) fetches and checks out `issue-N`.
+2. A fresh copy goes to `WORKSPACE_DIR` (default `~/smedjen-sandbox`); hooks and remote
+   are not copied, and the runner never runs git there again.
+3. The agent runs in `smedjen-agent` on the closed network. It gets the proxy address and
+   `CLAUDE_CODE_OAUTH_TOKEN`, passed by name (`-e NAME`), so the value is never on a
+   command line, in a log, in `jobs.json` or in a PR.
+4. A container with no network packs the agent's commits into a git bundle. The runner
+   reads it without following symlinks, fetches it into the trusted clone and refuses
+   commits that do not build on the branch it gave out.
+5. The runner pushes from the trusted clone (hooks and fsmonitor off, remote URL checked).
+6. A clean copy of what was pushed is tested in a container with no network and no
+   secrets. Failing tests make the job `Stuck`.
+
+If Docker, the image or the network is missing, the job is `Stuck` ("sandbox: ...").
+The runner never falls back to the Mac; that needs `AGENT_SANDBOX=host` in `.env`
+(`start_runner.sh --fake` sets it, because the fake agent is a script on the Mac).
