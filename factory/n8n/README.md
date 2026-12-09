@@ -42,7 +42,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 |-------|-------|-------|
 | `owner`, `repo`, `human_login`, `state_labels` | as in 01 | |
 | `mode` | `auto` | `manual` (Basic A): set `Building` and comment the command `./factory/scripts/manual_start.sh N`. `auto` (Basic B): POST the job to the runner first; only on 202 set `Building` and post `<!-- smedjen:status start mode=auto attempt=A -->`. On 409 or no connection nothing changes, and the issue is tried again next run |
-| `runner_url` | `http://host.docker.internal:8787` | the runner on the Mac (`factory/scripts/start_runner.sh`) |
+| `runner_url` | `http://host.docker.internal:8787` | the runner on the Mac (LaunchAgent, `factory/scripts/install_runner_service.sh`) |
 | `only_issues` | empty | limits which `Approved` issues may start; the `Building` lock always looks at all issues |
 | `project_number` | `1` | the [project board](https://github.com/users/KINGINTHECASTLE123/projects/1) read by `Get board` |
 

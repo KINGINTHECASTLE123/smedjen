@@ -360,7 +360,7 @@ Approved to `Done` took 5 minutes.
 | Finding | What happened | Status |
 |---------|---------------|--------|
 | Long review → repeating revision | rev 2 copied one criterion five times | mitigated: short correction comments with a copy-ready table |
-| The runner does not survive a reboot | started by hand with `start_runner.sh` | open: a `launchd` agent could start it at login (optional) |
+| The runner does not survive a reboot | started by hand with `start_runner.sh` | fixed 9 Dec: LaunchAgent via `install_runner_service.sh`, starts at login and restarts on exit |
 | "Runner offline" is invisible on GitHub | the issue stayed `Approved` with no sign of why | open: optional status comment when the runner is unreachable for more than N runs |
 
 ## Basic B: #29, a review the model can copy (8 Dec)
