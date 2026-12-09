@@ -1,6 +1,6 @@
 # factory/prompts
 
-Prompts used by the factory (planned, not written yet):
+Prompts used by the factory:
 
 | File | Used by |
 |------|---------|
