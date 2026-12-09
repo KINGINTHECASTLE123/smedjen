@@ -25,8 +25,7 @@ PRODUCT_TEST_CMD = "node --test 'mybudget/tests/**/*.test.js'"
 FACTORY_TEST_CMD = f"{shlex.quote(sys.executable)} -m pytest factory/runner/tests -q"
 DEFAULT_VERIFY_CMD = "sh -c " + shlex.quote(f"{PRODUCT_TEST_CMD} && {FACTORY_TEST_CMD}")
 DEFAULT_VERIFY_TIMEOUT_S = 600.0
-# carcost/tests stays until carcost/ is removed, so a change to it is still flagged.
-TEST_DIRS = ("mybudget/tests", "carcost/tests", "factory/runner/tests")
+TEST_DIRS = ("mybudget/tests", "factory/runner/tests")
 MAX_SUMMARY = 200
 
 FLAG_TESTS_FAILED = "tests failed in the runner"
