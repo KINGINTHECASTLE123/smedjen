@@ -71,7 +71,7 @@ def has_ref(ref):
 
 
 # HEAD always exists; the old variant refs only in a full clone (CI checks out one commit)
-@pytest.mark.parametrize("ref", ["HEAD", "6dd918d", "5d5b18e"])
+@pytest.mark.parametrize("ref", ["HEAD", "6dd918d", "5d5b18e", "refine-schema-v2"])
 def test_replay_with_a_fake_model_runs_the_workflow_code(monkeypatch, ref):
     """A first answer with an empty field is retried; the second answer is rendered as a spec."""
     if not has_ref(ref):
@@ -84,6 +84,11 @@ def test_replay_with_a_fake_model_runs_the_workflow_code(monkeypatch, ref):
                                     {**ac("Manual: open index.html and add one"), "id": "AC2"}],
             "test_plan": "Node tests in mybudget/tests/expenses.test.js.", "depends_on": [], "out_of_scope": [],
             "questions": [], "size": "S", "advice": "Approve."}
+    if "unit_checks" in v["schema"]:  # schema v2 (variant C and later)
+        good = {k: x for k, x in good.items() if k != "acceptance_criteria"} | {"applied_feedback": [],
+                "unit_checks": [{"test_file": "mybudget/tests/expenses.test.js", "test_name": "adds an expense",
+                                 "given": "an empty storage", "call": "addExpense(storage, e)", "expect": "one expense"}],
+                "manual_check": [{"action": "open index.html and add one", "expect": "it is listed"}]}
     answers = [{"message": {"content": json.dumps({**good, "title": ""})}, "prompt_eval_count": 1700, "eval_count": 400},
                {"message": {"content": json.dumps(good)}, "prompt_eval_count": 1800, "eval_count": 420}]
     seen = []
