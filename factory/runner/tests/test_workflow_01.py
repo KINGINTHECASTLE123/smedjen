@@ -167,8 +167,13 @@ def test_only_config_values_and_render_spec_changed():
     b_nodes, a_nodes = nodes_by_name(before), nodes_by_name(after)
     assert set(a_nodes) == set(b_nodes)
     for name in b_nodes:
-        if name not in ("Config", "Render spec"):
+        if name not in ("Config", "Render spec", "Get issues"):
             assert a_nodes[name] == b_nodes[name], name
+    # Get issues later gained pagination (test_workflow_pagination.py); nothing else changed.
+    b_get, a_get = copy.deepcopy(b_nodes["Get issues"]), copy.deepcopy(a_nodes["Get issues"])
+    assert b_get["parameters"].pop("options") == {}
+    a_get["parameters"].pop("options")
+    assert a_get == b_get
     assert after["connections"] == before["connections"]
     for key in set(before) | set(after):
         if key not in ("nodes", "connections"):
