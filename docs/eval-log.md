@@ -535,3 +535,27 @@ The run is also the first line in `state/runs.jsonl` (#70). PR #79's own text st
 | The factory constraint still says "only `factory/runner/`" | it was overridden by a requirement for #70 and #72 | open: make the constraint depend on the task |
 | 04 run before the merge | the first 04 run had nothing to close (as with #29) | no harm; 04 run again after the merge |
 | `Flagged` not yet seen live | needs a job with flags | check at the next task that changes a test or fails in the runner |
+
+## MyBudget: #91 and the refine prompt for product tasks (9 Dec)
+
+#91 "Create categories" was the first MyBudget task with all workflows active and the runner as a LaunchAgent. `Ideas` → `Ready for approval` took 3 minutes (spec in 46 s), `Approved` → `Your QA` about 3 minutes (PR #93, 7 tests passed). Jacob acted only at the approval and the review.
+
+**The spec was right but vague.** It copied Jacob's issue well, but named no module or functions and wrote every criterion as a click in the page, checked by a Node test that cannot open the page. The agent chose the right design anyway (`categories.js`, storage as a parameter) because it reads CLAUDE.md. The cause was the prompt, not the issue: it still said "only an empty skeleton exists", rule 1 ("do not invent file names") contradicted rule 10 ("name functions, files"), and it gave no example of a module-level criterion.
+
+**Test method.** The exact request 01 sent for #91 (taken from the n8n execution) was replayed against Ollama with each prompt version: same model, options and schema. Two runs for the old prompt, three for each new version, because the output varies between runs.
+
+| Prompt version | Module and test file named | One `manual:` criterion for the page | Node criteria written as function calls | Business requirements kept |
+|---|---|---|---|---|
+| old | 0 of 2 | 0 of 2 | 0 of 2 | 2 of 2 |
+| v2: rules fixed, short example | 2 of 2 | 0 of 2 | 1 of 2 | 2 of 2 |
+| v3: full JSON example incl. a manual criterion | 3 of 3 | 3 of 3, but *every* criterion manual | 0 of 3 | 3 of 3 |
+| **v4 (merged): rule "at most one manual, last"** | **3 of 3** | **3 of 3** | 0 of 3 | 2 of 3 |
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---------|---------------|--------|
+| A small model copies the last example | v3's full manual example turned all criteria manual | avoided in v4: the balance is a rule, the example is one line |
+| Criteria are still worded as clicks | the "Checked by" points at a Node test, but given/when/then describe the page | open: the agent maps them to the module; Jacob checks at approval |
+| One v4 run listed only files as requirements | the defaults and validation were only in the criteria | open: watch at the next specs |
+| The prompt does not know what the app already has | one run asked to add Kategorier to the sidebar, which exists since #85 | open: 01 could pass the file list of `mybudget/` |
