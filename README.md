@@ -35,11 +35,11 @@ Every two minutes n8n reads all issues and:
 | Branch | When | Does |
 |--------|------|------|
 | A | oldest `Ideas` | moves it to `Refining` |
-| B | oldest `Refining` | asks Ollama `qwen3:14b` for a spec (JSON schema, one retry), renders it as a comment, moves the issue to `Ready for approval` |
+| B | oldest `Refining` | asks Ollama `qwen3:14b` for a spec (JSON schema, rule checks, one retry), renders it as a comment, moves the issue to `Ready for approval` |
 | C | `Ready for approval` + a newer comment from Jacob | back to `Refining` for a new revision |
 | D | `Waiting for you` + a newer comment from Jacob | to `Approved` |
 
-The prompt and schema live in `factory/prompts/` and are read from `main` at runtime, so changing the prompt is an ordinary PR. Guard rails are not left to the model: n8n decides whether a task is a product or factory task, inserts the standard constraints, numbers the acceptance criteria and adds the test command.
+The prompt and schema live in `factory/prompts/` and are read from `main` at runtime, so changing the prompt is an ordinary PR. The model runs with `num_ctx` 8192, which must hold both the prompt and the answer. So 01 sends only the latest spec (as JSON), Jacob's earlier and new feedback and the relevant issues, keeps the prompt under an estimated 5,500 tokens, and writes the real token use in each spec's footer. A spec that breaks a rule (more than 8 criteria, more than one or a misplaced `manual:` criterion, duplicate test names) gets one retry with the reason; if the retry still breaks it, the spec is posted with a warning. Guard rails are not left to the model: n8n decides whether a task is a product or factory task, inserts the standard constraints, numbers the acceptance criteria and adds the test command.
 
 ## Status (9 December 2026)
 
