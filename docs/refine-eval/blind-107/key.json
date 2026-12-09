@@ -1,0 +1,62 @@
+{
+ "S01": {
+  "variant": "B",
+  "case": "107-r2",
+  "run": 2
+ },
+ "S02": {
+  "variant": "C",
+  "case": "107-r2",
+  "run": 2
+ },
+ "S03": {
+  "variant": "C",
+  "case": "107-r2",
+  "run": 1
+ },
+ "S04": {
+  "variant": "A",
+  "case": "107-r1",
+  "run": 2
+ },
+ "S05": {
+  "variant": "B",
+  "case": "107-r1",
+  "run": 1
+ },
+ "S06": {
+  "variant": "C",
+  "case": "107-r1",
+  "run": 1
+ },
+ "S07": {
+  "variant": "B",
+  "case": "107-r1",
+  "run": 2
+ },
+ "S08": {
+  "variant": "A",
+  "case": "107-r1",
+  "run": 1
+ },
+ "S09": {
+  "variant": "A",
+  "case": "107-r2",
+  "run": 2
+ },
+ "S10": {
+  "variant": "C",
+  "case": "107-r1",
+  "run": 2
+ },
+ "S11": {
+  "variant": "B",
+  "case": "107-r2",
+  "run": 1
+ },
+ "S12": {
+  "variant": "A",
+  "case": "107-r2",
+  "run": 1
+ }
+}

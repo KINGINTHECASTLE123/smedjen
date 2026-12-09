@@ -105,3 +105,12 @@ def test_replay_with_a_fake_model_runs_the_workflow_code(monkeypatch, ref):
     assert row["valid_first"] is False and row["ok"] is True
     assert "Add expenses" in row["markdown"]
     assert row["score"]["passes"] and row["score"]["manual_count"] == 1
+
+
+def test_blind_review_hides_everything_that_reveals_the_variant():
+    md = "\n".join(["<!-- smedjen:spec rev=2 depends=85 size=M kind=product -->", "## Spec for #107: t", "",
+                    "> ⚠️ **n8n check:** 15 acceptance criteria. Check these points before you approve.", "",
+                    "### Context", "c", "", "### Changes from your feedback", "- a → b", "",
+                    "### Requirements", "1. r", "", "<sub>Revision 2 · qwen3:14b · 133 s · tokens 1 in + 2 out</sub>"])
+    out = ev.strip_meta(md)
+    assert out == "## Spec for #107: t\n\n### Context\nc\n\n### Requirements\n1. r"
