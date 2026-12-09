@@ -1,0 +1,6 @@
+{
+  "name": "mybudget",
+  "private": true,
+  "description": "Personal budget tool built by Smedjen. No dependencies.",
+  "type": "module"
+}
