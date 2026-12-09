@@ -20,7 +20,7 @@ Chart.js. No backend, database, login, external APIs, build step or npm packages
 - Chart.js is a local file in mybudget/vendor/ that Jacob adds. Never load it from a CDN.
 - Constraints to use, word for word:
   "Plain HTML, CSS and JavaScript only: no npm packages, build step or CDN."
-  "Do not modify anything under factory/, .github/ or carcost/."
+  "Do not modify anything under factory/ or .github/."
   "Do not change existing tests; add new ones."
 - Test command: node --test 'mybudget/tests/**/*.test.js'
 

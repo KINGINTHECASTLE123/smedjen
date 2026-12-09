@@ -91,7 +91,7 @@ def test_js_product_task(tmp_path):
     md = out["comment"]
     assert "kind=product" in md.splitlines()[0]
     assert "- Plain HTML, CSS and JavaScript only: no npm packages, build step or CDN." in md
-    assert "- Do not modify anything under factory/, .github/ or carcost/." in md
+    assert "- Do not modify anything under factory/ or .github/." in md
     assert "| AC1 | a | b | c | `mybudget/tests/budget.test.js::sums all expenses` |" in md
     assert f"Run: `{NODE_CMD}`" in section(md, "Test plan")
     assert section(md, "Questions for Jacob").strip() == "_None._"
