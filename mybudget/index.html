@@ -42,6 +42,25 @@
       </section>
       <section id="udgifter" hidden>
         <h1>Udgifter</h1>
+        <p>Udgifter denne måned: <strong id="expense-total"></strong></p>
+        <form id="expense-form" class="entry-form" novalidate>
+          <label for="expense-amount">Beløb (kr.)</label>
+          <input id="expense-amount" type="text" inputmode="decimal" autocomplete="off">
+          <label for="expense-description">Beskrivelse</label>
+          <input id="expense-description" type="text" autocomplete="off">
+          <label for="expense-date">Dato</label>
+          <input id="expense-date" type="date">
+          <label for="expense-category">Kategori</label>
+          <select id="expense-category"></select>
+          <button type="submit">Tilføj</button>
+        </form>
+        <p id="expense-error" class="error" role="alert" hidden></p>
+        <table id="expense-table">
+          <thead>
+            <tr><th>Dato</th><th>Kategori</th><th>Beskrivelse</th><th class="amount">Beløb</th></tr>
+          </thead>
+          <tbody id="expense-list"></tbody>
+        </table>
       </section>
       <section id="kategorier" hidden>
         <h1>Kategorier</h1>
