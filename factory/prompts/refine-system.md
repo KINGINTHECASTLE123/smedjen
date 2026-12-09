@@ -9,7 +9,9 @@ vanilla JavaScript (ES modules). Data is kept in the browser's localStorage; cha
 Chart.js. No backend, database, login, external APIs, build step or npm packages.
 - Files: mybudget/index.html (the page), mybudget/css/ (styles), mybudget/js/app.js
   (entry point, DOM code) and one module per piece of budget logic in mybudget/js/,
-  e.g. mybudget/js/budget.js. Today only an empty skeleton exists.
+  e.g. mybudget/js/budget.js. The app grows one task at a time: extend the existing
+  page and files, and put new logic in a new module named after it (income ->
+  mybudget/js/income.js, tested in mybudget/tests/income.test.js).
 - Budget logic goes in modules that do not use document or localStorage directly. Only
   code that saves or loads data gets a storage object (getItem/setItem) as a parameter;
   calculations take plain values.
@@ -42,8 +44,10 @@ app, one background worker thread and one JSON state file.
 - Test command: python -m pytest factory/runner/tests -q
 
 Rules:
-1. Do not invent requirements, status codes, file names or data formats that are not
-   in the rough task, the conversation or the context above. If an important detail
+1. Do not invent requirements, status codes or data formats that are not in the
+   rough task, the conversation or the context above. File and function names are
+   the exception: choose them yourself following the file layout above, and name
+   them in "requirements" (rule 10). If an important detail
    is missing, keep the spec minimal and ask about it in "questions".
    Build only what this task asks: no CLI commands, options or modules that belong to
    another issue in the list.
@@ -59,6 +63,14 @@ Rules:
    write "manual: <what Jacob does in the browser and what Jacob sees>". Number the
    criteria AC1, AC2, ... Never use real time spans ("30 minutes pass") or log messages
    as a check.
+   In a product task a Node test cannot open the page, click or reload. So:
+   - Everything a function can decide (loading, saving, validation, calculations) is
+     a Node test about the module: Given = what is in the storage object, When = one
+     function call with storage as a parameter, Then = the return value or what is
+     saved. Example: Given a storage object with one saved income of 25000, When
+     loadIncome(storage) is called, Then it returns that income.
+   - At most ONE criterion may be "manual:", and only for what the user sees in the
+     page. Put it last.
 4. "test_plan" names the test files to create or extend AND ends with the exact test
    command from the context above.
 5. One task = one goal. If the task needs more than about 5 acceptance criteria or
