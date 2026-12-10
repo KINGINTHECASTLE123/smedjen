@@ -634,3 +634,47 @@ A first try of the v3 prompt, before rule 3 defined `test` and `manual`, marked 
 | Jacob's explicit feedback | always wins |
 
 The prompt now says that `manual` is only for what a person really must check in the browser, never because the model is unsure how to test something: a calculation, a rule, a format or saved data is always `test`. Not replayed again; the first live issues will show it.
+
+## MyBudget: #107 again, the first live run of refinement v3 (10 Dec)
+
+After PR #113 (refinement v3 and the `MyBudget` scope label) workflow 01 was synced in n8n and activated. The old thread on #107 (spec rev 1 to 4 and Jacob's feedback under v2) was deleted, and #107 was set back to `Ideas`. The old thread is kept in the repo as the eval case (`factory/eval/refine-cases.json`, `factory/runner/tests/fixtures/refine-107-comments.json`).
+
+| Step | Result |
+|---|---|
+| `Ideas` → `Refining` → spec rev 1 | attempt 1, 52 s, 1133 + 909 tokens; 4 automatic + 3 manual criteria, no n8n warning |
+| Jacob's feedback (4 points) | example values, all three statuses, an invalid budget is not saved, status calculation apart from the colours |
+| `Ready for approval` → `Refining` → spec rev 2 | attempt 1, 69 s, 2135 + 1408 tokens; 6 automatic + 4 manual; n8n warning "4 manual criteria … Fine if your feedback asked for it" (the 4th is the colour check Jacob asked for) |
+| Approved | Jacob approved rev 2 as it was; his comment with the example values goes to the coding agent with the spec |
+
+**Revision 1.** No file, function or test names. The status rule was right (spending equal to the budget is within budget), and the spec added nothing beyond the issue. Weak points: no example values, although the prompt asks for them; no criterion for an invalid budget (only in requirement 5); one criterion with all three statuses and the colours, which a test cannot check.
+
+**Revision 2, Jacob's points:**
+
+| Point | Applied? |
+|---|---|
+| 1. Example values (3000/2500, 3000/3000, 3000/3500) | **No.** "Changes from your feedback" says they were added, but no criterion has them |
+| 2. All three statuses covered | yes (AC3) |
+| 3. Empty, zero or negative budget is not saved | yes (AC5, automatic) |
+| 4. Status calculation apart from the colours | yes: AC3 without colours (automatic), AC10 colours (manual) |
+| Side effect | AC6 repeats AC3 |
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---|---|---|
+| v3 works live end to end | scope filter, branch C, rev 2 with "Changes from your feedback", dependency #85 kept across the revision, warning instead of a rejection | confirmed |
+| The model claims a feedback point it did not apply | point 1 was reported as done but is missing from the criteria; the same pattern as 107-r2 in the replay | known limit of the 14B model; Jacob checks at approval. The agent also gets his comments (`agent-task.md` step 2), so the example values reach Opus |
+| A duplicate criterion after a revision | AC6 = AC3 | small; at most one extra test |
+
+**Build (PR #118).** `Approved` → `Building` → `Your QA` in about 2 minutes. The agent finished in 1.6 min, 20 turns, 0.59 USD. The runner's own test run passed (node 28 passed, 0 failed), and the PR was not `Flagged`. Jacob acted only at the spec feedback, the approval and the QA.
+
+| What the agent chose itself (HOW) | Detail |
+|---|---|
+| Module and functions | new `mybudget/js/budget.js`: `setBudget`/`getBudget`/`loadBudgets` (key `mybudget.budgets`, `{ "YYYY-MM": amount }`), `remainingBudget`, `budgetStatus`, `monthSummary` |
+| Reuse | `parseAmount` (rejects an empty, zero or negative budget), `monthTotal`, `formatAmount` |
+| Page | month field, budget form, the four numbers and the status in `index.html`/`app.js`; green/red in `style.css` |
+| Tests | new `mybudget/tests/budget.test.js` with 8 tests for AC1 to AC6 |
+
+**The example values reached the code.** The spec's criteria did not have them (the false "applied" claim above), but the tests use exactly Jacob's values from his comment: 3000/2500 → 500, 3000/3000 → 0 and "Inden for budget", 3000/3500 → -500 and "Over budget". This is the v3 split working as intended. The 14B model does not need to get every detail right, because Opus designs from the spec, Jacob's comments and the code.
+
+Manual checks left for Jacob: AC7 to AC10 (only the chosen month, the four numbers, changing month, green/red).
