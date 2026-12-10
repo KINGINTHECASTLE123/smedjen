@@ -582,3 +582,55 @@ The run is also the first line in `state/runs.jsonl` (#70). PR #79's own text st
 | The agent could not run `node --check` | not in the tool allowlist, so it asked for approval and skipped it; the runner's tests and Jacob's browser check covered `app.js` | open: small; add only if it hides a real error |
 | The real token needed no host beyond the dummy measurement | the allowlist stayed `api.anthropic.com` | measured, see `factory/agent/README.md` |
 
+
+## Refinement v3: Ollama says WHAT and WHY, Opus decides HOW (10 Dec)
+
+**Decision (Jacob, 10 Dec).** The refinement step stays one Ollama call (`qwen3:14b`) in workflow 01, but its job is smaller: it rewrites the rough task, asks about missing details, writes behaviour criteria and takes feedback. It no longer chooses files or functions or designs unit tests. Claude Code with Opus reads the code and chooses the files, functions, test files and test names. No new agent, workflow, AI call or model.
+
+**Why.** The A/B/C eval above (`docs/refine-eval/summary.md`, `blind-107/result.md`) and the earlier tasks pointed the same way:
+
+| Observation | Source |
+|---|---|
+| "Buildable" was the weak point for every variant: 11 of 12 specs scored 0 or 1, whichever prompt or schema asked for more design | blind review of #107 |
+| Schema v2 forced function calls into every automatic criterion. That helped C's checks (92 %) but did not fit a pure layout task such as #85, and C dropped parts of the issue in revision 1 | `summary.md`, 10 Dec rules |
+| On the Carcost tasks P1 to P10 the design came from review comments, not from the model; Opus then built nearly every task on the first try | table at the top |
+| #91: the spec named no module, but the agent chose the right design anyway, because it reads CLAUDE.md and the code | MyBudget #91 |
+| The coding agent was told that every "Checked by" is the exact test to write, so a wrong test design from the 14B model was binding on Opus | `agent-task.md` before v3 |
+
+Asking a local 14B model to design the implementation cost review time and did not make specs more buildable. Design is the coding agent's strength, so it moved there.
+
+**What changed (branch `refine-v3`).**
+- `refine-system.md` is about half as long. It says WHAT and WHY, not HOW, and lists no files or functions. It defines `test` (an automatic test can check the result without a browser) and `manual` (Jacob looks at the page).
+- Schema v3: `acceptance_criteria` with `given`, `when`, `then` and a `check` of `test` or `manual`. `unit_checks`, `manual_check` and `test_plan` are gone, and there is no `maxItems`, so Jacob's feedback can ask for more.
+- Workflow 01:
+  - Build request reads v3 specs back, and old v2 comments too. It refuses to call Ollama if the prompt and schema at `prompt_ref` are not v3.
+  - Parse spec keeps the structure check and one retry. Only one rule can cause a retry: new feedback must be answered. The criteria limit (see below) is a warning only.
+  - Render spec shows "Automatic test" or "Manual" and adds the test command.
+  - The function-call regex, the test file and unique-name rules, the test plan and the product/factory guess from test paths are gone.
+- `agent-task.md`: "Write tests that prove each automatic criterion; you choose test files and names, following CLAUDE.md."
+
+Variant D (numbered source points and coverage, branch `refine-coverage-eval`) was never in n8n, was not evaluated against A to C, and is not part of v3.
+
+**Focused check (no new eval).** The frozen cases were replayed with the eval harness, once each, plus #109 as a fresh revision 1 from live GitHub data. Nothing was posted.
+
+| Case | Valid | Retry | Criteria (test + manual) | Implementation details from the model | Note |
+|---|---|---|---|---|---|
+| 85-r1 (layout) | yes | yes | 1 + 5 | none | the page behaviour is now `manual`, not forced into unit tests; above the 1-manual limit, so n8n warns |
+| 107-r1 | yes | yes | 4 + 3 | none | automatic criteria are about results (remaining budget, status); above the 1-manual limit, warning |
+| 107-r2 (Jacob's feedback) | yes | no | 13 + 1 | from Jacob's own feedback only | deleting removed; equal spending = within budget; invalid budgets kept; still 14 criteria where the feedback asked for 5 + 2, warning shown |
+| 109-r1 (fresh) | yes | yes | 3 + 4 | none | follows the issue (local Chart.js, empty month text, updates); above the 1-manual limit, warning |
+
+A first try of the v3 prompt, before rule 3 defined `test` and `manual`, marked #85's clicks as automatic tests and #107's results as manual. The definition fixed most of that.
+
+**Limits seen.** The 14B model does not keep to counts. It writes more criteria than asked, and more than one manual criterion on page-heavy tasks, even after a retry. It also tends to claim it applied a feedback point in full. n8n shows these as warnings on the spec, and Jacob checks them at approval. That human gate, not the model, is what keeps the spec right.
+
+**Decision after the check (Jacob, 10 Dec): at most 3 manual criteria.** The replays above used a limit of 1 manual criterion, and all four cases went over it. #85 (layout) and #109 (chart) have several visible changes where a browser check is really needed. New rules:
+
+| Rule | Limit |
+|---|---|
+| Automatic criteria | at most 7 |
+| Manual criteria | at most 3 |
+| Above the limit | a warning on the spec, not a rejection (no retry) |
+| Jacob's explicit feedback | always wins |
+
+The prompt now says that `manual` is only for what a person really must check in the browser, never because the model is unsure how to test something: a calculation, a rule, a format or saved data is always `test`. Not replayed again; the first live issues will show it.

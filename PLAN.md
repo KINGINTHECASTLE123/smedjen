@@ -222,10 +222,10 @@ Check on day 1 with `claude --help` that the flags used in section 6 exist in yo
 
 ## 4. Specification template
 
-The AI step outputs JSON matching this structure; a Code node in n8n renders it as Markdown in the spec comment. The rendered comment is what you approve and what the agent receives.
+**Schema v3 (10 Dec):** Ollama describes WHAT and WHY; the coding agent decides HOW. The AI step outputs JSON matching `factory/prompts/refine-schema.json`; Render spec in workflow 01 renders it as Markdown in the spec comment. The rendered comment is what you approve and what the agent receives. Earlier versions (v1 to v2) asked the model for test files, test names and exact function calls; see `docs/eval-log.md`, "Refinement v3".
 
 ```markdown
-<!-- smedjen:spec rev={{rev}} depends={{depends_on}} size={{size}} -->
+<!-- smedjen:spec rev={{rev}} depends={{depends_on}} size={{size}} kind=product -->
 ## Spec for #{{number}}: {{title}}
 
 **Goal.** {{goal}}
@@ -234,19 +234,23 @@ The AI step outputs JSON matching this structure; a Code node in n8n renders it 
 ### Context
 {{context}}
 
+### Changes from your feedback        (only on a revision)
+- {{point}} → {{change}}
+
 ### Requirements
 1. {{requirement}}
-
-### Constraints
-- {{constraint}}
 
 ### Acceptance criteria
 | ID | Given | When | Then | Checked by |
 |----|-------|------|------|-----------|
-| AC1 | ... | ... | ... | `pytest carcost/tests/test_x.py::test_y` |
+| AC1 | budget 1000 kr for 2026-12, spending 1000 kr | the month is summed up | status is "Inden for budget" | Automatic test |
+| AC2 | MyBudget is open | Jacob opens Dashboard | ... | Manual |
 
-### Test plan
-{{test_plan}}
+_Automatic criteria run with `node --test ...`. The coding agent chooses the files, functions, test files and test names._
+
+### Constraints
+- {{standard constraints from n8n Config}}
+- {{task-specific constraint}}
 
 ### Dependencies
 {{depends_on as "#3 (Done)"}} or "None"
@@ -262,19 +266,22 @@ Size: {{S|M|L}}. Advice: {{advice}}
 _The AI advises; only Jacob sets `Approved`._
 ```
 
-| Field | Why it is there |
-|-------|-----------------|
-| Goal | One to three sentences. Forces the task to be a single thing; if the goal needs "and", it is two tasks |
-| Why | Gives the agent a basis for small decisions it was not told about, instead of guessing or asking |
-| Context | Names the module and files to touch. Saves agent turns (= time and usage) and stops it inventing a parallel structure |
-| Requirements | Numbered, functional. The agent's to-do list |
-| Constraints | The guard rails: stdlib only, do not touch `factory/` or `.github/`, keep existing tests unchanged, Python 3.12. The most important field for safety |
-| Acceptance criteria | Given/When/Then plus "Checked by" with a concrete test or command. If a criterion cannot be checked by a command, the AI must turn it into a question. This is what makes "done" verifiable by you, CI, and (F4) the runner |
-| Test plan | Which test file to create or extend and the exact command. The agent writes tests first against it |
-| Dependencies | Issue numbers that must be Done. Written into the marker so workflow 02 can enforce it without parsing prose |
-| Out of scope | The cheapest way to stop over-building, which is the most common agent failure on small tasks |
-| Questions for Jacob | The AI asks instead of guessing at refinement time, when answers are cheap, rather than at build time |
-| Size and advice | S/M/L; L means "split this". The advice is explicitly advisory, which supports the "AI never approves" rule in the report |
+| Field | Who writes it | Why it is there |
+|-------|---------------|-----------------|
+| Goal | Ollama | One to three sentences. Forces the task to be a single thing |
+| Why | Ollama | Gives the agent a basis for small decisions it was not told about |
+| Context | Ollama | What exists today and which part of the app is affected, from the issue only. No file or function names: the agent reads the code |
+| Changes from your feedback | Ollama | Each point of Jacob's new feedback and what changed, so a revision can be checked quickly |
+| Requirements | Ollama | Numbered, functional, as the user sees them. The agent's to-do list |
+| Acceptance criteria | Ollama (n8n sets ids, order and "Checked by") | Given/When/Then with example values. `check` is `test` (an automatic test without a browser can check the result) or `manual` (only when a person really must look at or click in the page, never because the model is unsure how to test). At most 7 automatic + 3 manual as an upper limit; going above is a warning, not a rejection, and Jacob's feedback always wins. The agent designs and writes the tests |
+| Constraints | n8n (standard) + Ollama (task-specific) | The guard rails. The standard ones come from Config, never from the model |
+| Test command | n8n | From Config (`test_cmd_product`); the runner and CI run the same command |
+| Dependencies | Ollama, filtered by n8n | Issue numbers that must be Done. Written into the marker so workflow 02 can enforce it |
+| Out of scope | Ollama | The cheapest way to stop over-building |
+| Questions for Jacob | Ollama | Asks instead of guessing, at refinement time when answers are cheap |
+| Size and advice | Ollama | S/M/L; L means "split this". Advisory only: only Jacob sets `Approved` |
+
+What n8n checks deterministically (Parse spec): the JSON structure, `check` is `test` or `manual`, the 7 + 3 limit (a warning on the spec, never a rejection), and that new feedback is answered in "Changes from your feedback" (one retry, then a warning). It does not check implementation details: those are the coding agent's.
 
 ---
 
@@ -547,6 +554,7 @@ All exported to `factory/n8n/workflows/*.json`. After a PR changes one, you impo
 ### 01 Refine (Ideas → Refining → Ready for approval; replies)
 
 - Trigger: Schedule, every 2 min.
+- Scope (10 Dec): only open issues with the label `MyBudget` (Config `scope_label`) are worked on, in every branch. The filter is in Classify issues, before any label change. Factory issues get no `MyBudget` label: Jacob builds them directly with Claude Code in VS Code, so 01 never picks them up.
 - Branch A (pick up): GET open issues label `Ideas`, author = human → oldest one → Set state `Refining`.
 - Branch B (refine): GET open issues label `Refining` → oldest one → GET its comments → GET all issues (number, title, state label) → Code: build user message, compute `rev` → HTTP POST Ollama `/api/chat` (`stream:false`, `think:false`, `format` = schema) → Code: `JSON.parse`, check required fields; on failure, retry once with the parse error appended; on second failure, comment `<!-- smedjen:status -->` "AI step failed, will retry" and stop (issue stays in `Refining`) → Code: render Markdown → POST comment → Set state `Ready for approval`.
 - Branch C (feedback): GET issues `Ready for approval` → for each, comments → Code: newest human comment newer than newest spec marker? → Set state `Refining`.

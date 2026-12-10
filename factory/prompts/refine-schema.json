@@ -1,8 +1,8 @@
 {
   "type": "object",
-  "required": ["applied_feedback", "title", "goal", "why", "context", "requirements", "constraints",
-               "unit_checks", "manual_check", "test_plan", "depends_on", "out_of_scope",
-               "questions", "size", "advice"],
+  "required": ["applied_feedback", "title", "goal", "why", "context", "requirements",
+               "acceptance_criteria", "constraints", "out_of_scope", "questions", "depends_on",
+               "size", "advice"],
   "properties": {
     "applied_feedback": {
       "type": "array",
@@ -20,39 +20,24 @@
     "why": {"type": "string", "minLength": 1},
     "context": {"type": "string", "minLength": 1},
     "requirements": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-    "constraints": {"type": "array", "items": {"type": "string", "minLength": 1}},
-    "unit_checks": {
+    "acceptance_criteria": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 7,
       "items": {
         "type": "object",
-        "required": ["test_file", "test_name", "given", "call", "expect"],
+        "required": ["given", "when", "then", "check"],
         "properties": {
-          "test_file": {"type": "string", "minLength": 1},
-          "test_name": {"type": "string", "minLength": 1},
           "given": {"type": "string", "minLength": 1},
-          "call": {"type": "string", "minLength": 1},
-          "expect": {"type": "string", "minLength": 1}
+          "when": {"type": "string", "minLength": 1},
+          "then": {"type": "string", "minLength": 1},
+          "check": {"type": "string", "enum": ["test", "manual"]}
         }
       }
     },
-    "manual_check": {
-      "type": "array",
-      "maxItems": 1,
-      "items": {
-        "type": "object",
-        "required": ["action", "expect"],
-        "properties": {
-          "action": {"type": "string", "minLength": 1},
-          "expect": {"type": "string", "minLength": 1}
-        }
-      }
-    },
-    "test_plan": {"type": "string", "minLength": 1},
-    "depends_on": {"type": "array", "items": {"type": "integer"}},
+    "constraints": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "out_of_scope": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "questions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "depends_on": {"type": "array", "items": {"type": "integer"}},
     "size": {"type": "string", "enum": ["S", "M", "L"]},
     "advice": {"type": "string", "minLength": 1}
   }
