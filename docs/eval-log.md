@@ -837,9 +837,11 @@ The agent wrote that it could not run `node --check` on `app.js` (it needed appr
 | #115 | 2 | ready list | 7 + 0 | 2 min 11 s | 1.4 | 21 | 0.57 | 49 | no |
 | #116 | 2 | ready list | 7 + 0 | 2 min 11 s | 1.7 | 21 | 0.62 | 56 | no |
 | #117 | 2 | ready list | 7 + 0 | 2 min 11 s | 1.9 | 18 | 0.56 | 61 | no |
-| **Total** | **13 + 1 edit** | | | | **9.4** | **117** | **3.35** | +33 | **0** |
+| **Total** | **13 + 1 edit** | | | | **9.4** | **117** | **3.35** | +41 | **0** |
 
 The identical 2 min 11 s is the polling rhythm (02 starts the job, 03 picks up the result on the next 2-minute tick), not the agent's time.
+
+Notes on the numbers (checked against `state/runs.jsonl`, 10 Dec): "Agent minutes" in this table is the runner job from start to finish, so it includes the runner's own test run; the agent alone (`agent_duration_ms`) took 7.7 minutes for the six tasks. MyBudget had 20 node tests before #107 (the runner's count on #102), so the six tasks added 41 tests (20 → 61); an earlier version of this table said +33, which counted from #107's own result.
 
 **What the six tasks show:**
 

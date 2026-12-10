@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" width="1100" height="560" role="img" aria-labelledby="t d">
+  <title id="t">Smedjen architecture</title>
+  <desc id="d">Jacob works in GitHub. n8n on the Mac polls GitHub, asks Ollama for the spec and gives approved tasks to the runner. The runner starts Claude Code in a container on a closed network that reaches only the model API through an allow-list proxy, runs the tests itself in a container without network, and pushes the branch.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b7080"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a5a1c"/>
+    </marker>
+    <style>
+      .bg { fill: #f7f6f2; }
+      .box { fill: #fdfdfb; stroke: #7d8190; stroke-width: 1.5; }
+      .zone { fill: none; stroke: #b9bcc6; stroke-width: 1.5; stroke-dasharray: 6 5; }
+      .closed { fill: #fbf6ee; stroke: #8a5a1c; stroke-width: 1.5; stroke-dasharray: 6 5; }
+      .pill { fill: #fdfdfb; stroke: #2b3fd0; stroke-width: 1.5; }
+      .pilltext { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; font-weight: 600; fill: #2b3fd0; letter-spacing: 1.2px; text-anchor: middle; }
+      .h { font-family: "Helvetica Neue", Helvetica, Arial, "Libertinus Serif", sans-serif; font-size: 15px; font-weight: 700; fill: #16171d; }
+      .h14 { font-family: "Helvetica Neue", Helvetica, Arial, "Libertinus Serif", sans-serif; font-size: 14px; font-weight: 700; fill: #16171d; }
+      .m { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11.5px; fill: #2a2c36; }
+      .mk { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11.5px; font-weight: 700; fill: #2a2c36; }
+      .mb { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11.5px; fill: #2b3fd0; }
+      .c { font-family: Georgia, "Times New Roman", "Libertinus Serif", serif; font-size: 13px; font-style: italic; fill: #6b7080; }
+      .c12 { font-family: Georgia, "Times New Roman", "Libertinus Serif", serif; font-size: 12px; font-style: italic; fill: #6b7080; }
+      .ck { font-family: Georgia, "Times New Roman", "Libertinus Serif", serif; font-size: 13px; font-style: italic; fill: #16171d; }
+      .lab { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 10px; fill: #6b7080; }
+      .labb { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 10px; fill: #8a5a1c; }
+      .caps { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; fill: #6b7080; letter-spacing: 2px; }
+      .capsk { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; fill: #16171d; letter-spacing: 2px; }
+      .capsb { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; fill: #8a5a1c; letter-spacing: 2px; }
+      .brand { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 13px; font-weight: 700; fill: #2b3fd0; letter-spacing: 3px; }
+      .line { fill: none; stroke: #6b7080; stroke-width: 1.5; }
+      .lineb { fill: none; stroke: #8a5a1c; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1100" height="560"/>
+
+  <!-- Jacob -->
+  <circle cx="48" cy="34" r="7" fill="#16171d"/>
+  <path d="M35 58 a13 13 0 0 1 26 0 z" fill="#16171d"/>
+  <text x="74" y="38" class="capsk">JACOB · PRODUCT OWNER</text>
+  <text x="74" y="58" class="ck">writes issues, approves specs, merges PRs</text>
+  <text x="1086" y="38" text-anchor="end" class="brand">SMEDJEN</text>
+  <text x="1086" y="58" text-anchor="end" class="c">architecture, as built</text>
+  <path class="line" d="M48 62 V104" marker-end="url(#a)"/>
+
+  <!-- GitHub -->
+  <rect class="box" x="30" y="108" width="226" height="412" rx="10"/>
+  <rect class="pill" x="70" y="96" width="92" height="24" rx="12"/>
+  <text x="116" y="112" class="pilltext">GITHUB</text>
+  <text x="50" y="150" class="h">Repo smedjen</text>
+  <text x="50" y="170" class="c">the single source of truth</text>
+  <text x="50" y="204" class="m">issues = tasks</text>
+  <text x="50" y="226" class="m">labels = states</text>
+  <text x="50" y="248" class="m">comments = spec,</text>
+  <text x="50" y="264" class="m">question, status</text>
+  <text x="50" y="286" class="m">branches = issue-N</text>
+  <text x="50" y="308" class="m">pull requests</text>
+  <text x="50" y="330" class="m">Actions CI = node --test,</text>
+  <text x="50" y="346" class="m">pytest</text>
+  <path d="M58 384 l9 -9 l9 9 l-9 9 z" fill="#16171d"/>
+  <text x="84" y="382" class="mk">approve gate</text>
+  <text x="84" y="398" class="c12">only Jacob sets Approved</text>
+  <path d="M58 430 l9 -9 l9 9 l-9 9 z" fill="#16171d"/>
+  <text x="84" y="428" class="mk">review gate</text>
+  <text x="84" y="444" class="c12">only Jacob merges to main</text>
+
+  <!-- Mac -->
+  <rect class="zone" x="346" y="108" width="622" height="412" rx="12"/>
+  <text x="364" y="100" class="caps">MACBOOK · LOCAL</text>
+
+  <!-- n8n -->
+  <rect class="box" x="368" y="140" width="232" height="112" rx="10"/>
+  <rect class="pill" x="388" y="128" width="124" height="24" rx="12"/>
+  <text x="450" y="144" class="pilltext">N8N · DOCKER</text>
+  <text x="386" y="178" class="h">Orchestrator</text>
+  <text x="386" y="198" class="m">00 set state · 01 refine</text>
+  <text x="386" y="214" class="m">02 start · 03 collect</text>
+  <text x="386" y="230" class="m">04 track PRs</text>
+
+  <!-- Ollama -->
+  <rect class="box" x="716" y="140" width="232" height="112" rx="10"/>
+  <rect class="pill" x="736" y="128" width="84" height="24" rx="12"/>
+  <text x="778" y="144" class="pilltext">OLLAMA</text>
+  <text x="734" y="178" class="h">qwen3:14b</text>
+  <text x="734" y="198" class="c">writes the spec:</text>
+  <text x="734" y="216" class="c">WHAT and WHY, never HOW</text>
+  <text x="734" y="236" class="lab">local · 0 kr per call</text>
+
+  <!-- Runner -->
+  <rect class="box" x="368" y="300" width="232" height="196" rx="10"/>
+  <rect class="pill" x="388" y="288" width="164" height="24" rx="12"/>
+  <text x="470" y="304" class="pilltext">RUNNER · FASTAPI</text>
+  <text x="386" y="338" class="h">One job at a time</text>
+  <text x="386" y="360" class="m">30 min limit</text>
+  <text x="386" y="380" class="m">trusted clone of the repo</text>
+  <text x="386" y="400" class="m">holds the GitHub token</text>
+  <text x="386" y="420" class="m">checks the agent's "done":</text>
+  <text x="386" y="436" class="m">new commits? tests pass?</text>
+  <text x="386" y="456" class="m">flags changed tests, .github/</text>
+  <text x="386" y="480" class="mb">the only one that pushes</text>
+
+  <!-- Agent sandbox: the agent container is on a closed (internal) network, the test container has no network -->
+  <rect class="closed" x="672" y="300" width="276" height="196" rx="10"/>
+  <text x="684" y="292" class="capsb">AGENT SANDBOX · DOCKER</text>
+
+  <rect class="box" x="684" y="318" width="164" height="82" rx="8"/>
+  <text x="696" y="342" class="h14">Claude Code</text>
+  <text x="696" y="360" class="mb">Opus · decides HOW</text>
+  <text x="696" y="378" class="lab">a copy of issue-N only</text>
+  <text x="696" y="392" class="lab">no GitHub token</text>
+
+  <rect class="box" x="864" y="318" width="74" height="82" rx="8"/>
+  <text x="901" y="348" class="mk" text-anchor="middle">proxy</text>
+  <text x="901" y="366" class="lab" text-anchor="middle">allow-list</text>
+  <text x="901" y="381" class="lab" text-anchor="middle">1 host</text>
+
+  <rect class="box" x="684" y="416" width="164" height="66" rx="8"/>
+  <text x="696" y="440" class="h14">Test container</text>
+  <text x="696" y="458" class="lab">no network, no secrets</text>
+  <text x="696" y="472" class="lab">node --test · pytest</text>
+
+  <!-- Model API -->
+  <rect class="box" x="1010" y="318" width="76" height="82" rx="8"/>
+  <text x="1048" y="348" class="mk" text-anchor="middle">model</text>
+  <text x="1048" y="364" class="mk" text-anchor="middle">API</text>
+  <text x="1048" y="384" class="lab" text-anchor="middle">Anthropic</text>
+
+  <!-- n8n <-> GitHub -->
+  <path class="line" d="M364 196 H260" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="301" y="172" class="lab" text-anchor="middle">REST poll</text>
+  <text x="301" y="186" class="lab" text-anchor="middle">1–2 min</text>
+  <text x="301" y="214" class="lab" text-anchor="middle">labels</text>
+  <text x="301" y="228" class="lab" text-anchor="middle">comments</text>
+  <text x="301" y="242" class="lab" text-anchor="middle">open PR</text>
+
+  <!-- n8n <-> Ollama -->
+  <path class="line" d="M604 196 H712" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="658" y="184" class="lab" text-anchor="middle">prompt</text>
+  <text x="658" y="214" class="lab" text-anchor="middle">spec JSON</text>
+
+  <!-- n8n <-> runner -->
+  <path class="line" d="M484 256 V284" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="498" y="268" class="lab">POST /jobs</text>
+  <text x="498" y="281" class="lab">GET /jobs · ack</text>
+
+  <!-- runner -> agent, bundle back -->
+  <path class="lineb" d="M600 346 H680" marker-end="url(#ab)"/>
+  <text x="636" y="338" class="labb" text-anchor="middle">run</text>
+  <path class="lineb" d="M684 372 H604" marker-end="url(#ab)"/>
+  <text x="636" y="389" class="labb" text-anchor="middle">bundle</text>
+
+  <!-- runner -> tests -->
+  <path class="lineb" d="M600 450 H680" marker-end="url(#ab)"/>
+  <text x="636" y="442" class="labb" text-anchor="middle">tests</text>
+
+  <!-- agent -> proxy -> API -->
+  <path class="line" d="M848 359 H860" marker-end="url(#a)"/>
+  <path class="line" d="M938 359 H1006" marker-end="url(#a)"/>
+  <text x="990" y="350" class="lab" text-anchor="middle">HTTPS</text>
+
+  <!-- runner -> GitHub push -->
+  <path class="line" d="M368 474 H260" marker-end="url(#a)"/>
+  <text x="301" y="464" class="lab" text-anchor="middle">git push</text>
+  <text x="301" y="492" class="lab" text-anchor="middle">issue-N</text>
+
+  <text x="30" y="546" class="c">The brown dashed box is the sandbox. The agent is on a closed network: its only way out is the proxy, which lets one host through.</text>
+</svg>

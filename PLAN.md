@@ -10,6 +10,11 @@ Target: Basic A + Basic B, solid and demo-able. Advanced only after the gate on 
 >
 > **Update 9 Dec:** the product changes from Carcost to **MyBudget** (JavaScript). The factory stays.
 > Sections 0 to 12 are the original plan and are kept as written; see section 13.
+>
+> **As built (10 Dec):** this file shows how the design was reasoned, not the final state. The current
+> descriptions are `docs/architecture.md` (diagram with the agent sandbox), `factory/n8n/README.md`
+> (the five workflows), `factory/agent/README.md` (the sandbox), `factory/prompts/` (the prompts) and
+> `docs/eval-log.md` (what happened). Section 4 (the spec template) is kept up to date.
 
 ---
 
@@ -109,6 +114,8 @@ Target: F1 to F3 + P1 through Basic A, then P2 to P9 + F4 to F6 through Basic B.
 Why `host.docker.internal`: n8n runs in a container, where `localhost` is the container itself. Docker Desktop on macOS resolves `host.docker.internal` to the Mac. If n8n cannot reach Ollama or the runner, start them bound to `0.0.0.0` (`OLLAMA_HOST=0.0.0.0`, `uvicorn --host 0.0.0.0`); the runner still requires the shared token.
 
 ### Architecture diagram (reuse in the report)
+
+_The plan from 3 Dec, before the product change and the agent sandbox. The diagram as built is in `docs/architecture.md`._
 
 ```mermaid
 flowchart LR
@@ -286,6 +293,8 @@ What n8n checks deterministically (Parse spec): the JSON structure, `check` is `
 ---
 
 ## 5. AI step prompt (first draft)
+
+_Historical: the prompt, schema and example below are the first draft from 3 Dec (Carcost, schema v1, where the model also named files and tests). They are kept to show where the design started. The prompt and schema in use are the files `factory/prompts/refine-system.md` and `refine-schema.json` (v3, 10 Dec: WHAT and WHY only); the reasons for the change are in `docs/eval-log.md`, "Refinement v3"._
 
 Stored in `factory/prompts/refine-system.md` (schema in `refine-schema.json`). Workflow 01 reads both from the repo at runtime via the GitHub Contents API (Config `prompt_ref`, default `main`), so the file is the only copy and changing the prompt is a PR like any other change.
 

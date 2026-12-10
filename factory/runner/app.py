@@ -1,7 +1,8 @@
 """Smedjen runner: FastAPI endpoints and token check.
 
-Start (from factory/runner/, with RUNNER_TOKEN in the environment):
-    uvicorn app:app --host 0.0.0.0 --port 8787
+Start with factory/scripts/start_runner.sh (or as a LaunchAgent, install_runner_service.sh):
+    python3 -m uvicorn app:app --host 127.0.0.1 --port 8787
+It listens on the Mac's loopback only; n8n in Docker reaches it at host.docker.internal:8787.
 """
 
 from __future__ import annotations
