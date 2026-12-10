@@ -19,6 +19,21 @@
       <section id="dashboard">
         <h1>MyBudget</h1>
         <p id="current-month"></p>
+        <form id="budget-form" class="entry-form" novalidate>
+          <label for="dashboard-month">Måned</label>
+          <input id="dashboard-month" type="month">
+          <label for="budget-amount">Budget (kr.)</label>
+          <input id="budget-amount" type="text" inputmode="decimal" autocomplete="off">
+          <button type="submit">Gem budget</button>
+        </form>
+        <p id="budget-error" class="error" role="alert" hidden></p>
+        <dl id="dashboard-numbers">
+          <dt>Indtægter</dt><dd id="dashboard-income"></dd>
+          <dt>Udgifter</dt><dd id="dashboard-spending"></dd>
+          <dt>Budget</dt><dd id="dashboard-budget"></dd>
+          <dt>Resterende budget</dt><dd id="dashboard-remaining"></dd>
+        </dl>
+        <p>Status: <strong id="dashboard-status"></strong></p>
       </section>
       <section id="indtaegter" hidden>
         <h1>Indtægter</h1>

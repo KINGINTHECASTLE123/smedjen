@@ -1,0 +1,84 @@
+// Monthly budget and the dashboard numbers for one month.
+// No DOM or localStorage access: storage (anything with getItem/setItem) is passed in,
+// so Node can test it. Budgets are saved as one object { "YYYY-MM": amount } with the
+// amount in kroner (two decimals). The amount rules are the same as for income (#96).
+
+import { parseAmount, monthTotal } from './income.js';
+
+export const STORAGE_KEY = 'mybudget.budgets';
+
+export const STATUS_WITHIN = 'Inden for budget';
+export const STATUS_OVER = 'Over budget';
+export const STATUS_NONE = 'Intet budget sat';
+
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function isValidMonth(month) {
+  return MONTH_PATTERN.test(String(month ?? ''));
+}
+
+// "YYYY-MM" -> a Date in that month, so the existing monthTotal can be reused.
+function monthToDate(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1);
+}
+
+// Returns all saved budgets as { "YYYY-MM": amount }.
+export function loadBudgets(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY));
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    return Object.fromEntries(Object.entries(saved)
+      .filter(([month, amount]) => isValidMonth(month) && Number.isFinite(amount) && amount > 0));
+  } catch {
+    return {};
+  }
+}
+
+// The budget for one month ("YYYY-MM"), or null if none is set.
+export function getBudget(storage, month) {
+  return loadBudgets(storage)[month] ?? null;
+}
+
+// Saves the budget for a month, replacing any earlier one.
+// Returns { ok: true, budget } or { ok: false, error }. Nothing is saved on error.
+export function setBudget(storage, month, amount) {
+  if (!isValidMonth(month)) {
+    return { ok: false, error: 'Vælg en gyldig måned.' };
+  }
+  const parsed = parseAmount(amount);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return { ok: false, error: 'Budgettet skal være større end 0.' };
+  }
+  const budgets = { ...loadBudgets(storage), [month]: parsed };
+  storage.setItem(STORAGE_KEY, JSON.stringify(budgets));
+  return { ok: true, budget: parsed };
+}
+
+// Budget minus spending, computed in øre to avoid floating point noise.
+export function remainingBudget(budget, spending) {
+  return (Math.round(budget * 100) - Math.round(spending * 100)) / 100;
+}
+
+// 'Inden for budget' when spending <= budget, 'Over budget' when spending > budget,
+// 'Intet budget sat' when budget is null.
+export function budgetStatus(budget, spending) {
+  if (budget === null || budget === undefined) return STATUS_NONE;
+  return remainingBudget(budget, spending) < 0 ? STATUS_OVER : STATUS_WITHIN;
+}
+
+// The four dashboard numbers and the status for one month ("YYYY-MM").
+// `remaining` is null when no budget is set.
+export function monthSummary({ incomes, expenses, budgets }, month) {
+  const date = monthToDate(month);
+  const income = monthTotal(incomes, date);
+  const spending = monthTotal(expenses, date);
+  const budget = budgets[month] ?? null;
+  return {
+    income,
+    spending,
+    budget,
+    remaining: budget === null ? null : remainingBudget(budget, spending),
+    status: budgetStatus(budget, spending),
+  };
+}
