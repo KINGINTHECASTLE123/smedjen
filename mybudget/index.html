@@ -51,12 +51,13 @@
           <input id="income-description" type="text" autocomplete="off">
           <label for="income-date">Dato</label>
           <input id="income-date" type="date">
-          <button type="submit">Tilføj</button>
+          <button type="submit" id="income-submit">Tilføj</button>
+          <button type="button" id="income-cancel" hidden>Annuller</button>
         </form>
         <p id="income-error" class="error" role="alert" hidden></p>
         <table id="income-table">
           <thead>
-            <tr><th>Dato</th><th>Beskrivelse</th><th class="amount">Beløb</th></tr>
+            <tr><th>Dato</th><th>Beskrivelse</th><th class="amount">Beløb</th><th></th></tr>
           </thead>
           <tbody id="income-list"></tbody>
         </table>

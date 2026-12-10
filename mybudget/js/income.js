@@ -72,6 +72,35 @@ export function addIncome(storage, input) {
   return { ok: true, incomes: updated };
 }
 
+// Incomes have no id, so edit and delete use the position in the list from loadIncomes.
+function isValidIndex(incomes, index) {
+  return Number.isInteger(index) && index >= 0 && index < incomes.length;
+}
+
+const NOT_FOUND = 'Indtægten findes ikke længere.';
+
+// Replaces the income at `index` with the edited values, using the same rules as addIncome.
+// Returns { ok: true, incomes } or { ok: false, error, incomes }. Nothing is saved on error.
+export function updateIncome(storage, index, input) {
+  const incomes = loadIncomes(storage);
+  if (!isValidIndex(incomes, index)) return { ok: false, error: NOT_FOUND, incomes };
+  const result = validateIncome(input);
+  if (!result.ok) return { ok: false, error: result.error, incomes };
+  const updated = incomes.map((income, i) => (i === index ? result.income : income));
+  storage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return { ok: true, incomes: updated };
+}
+
+// Removes the income at `index`. The confirmation is asked by the page before this is called.
+// Returns { ok: true, incomes } or { ok: false, error, incomes }.
+export function deleteIncome(storage, index) {
+  const incomes = loadIncomes(storage);
+  if (!isValidIndex(incomes, index)) return { ok: false, error: NOT_FOUND, incomes };
+  const updated = incomes.filter((_, i) => i !== index);
+  storage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return { ok: true, incomes: updated };
+}
+
 // Sum of the incomes dated in the same month and year as `today`.
 // Summed in øre so that 0.1 + 0.2 does not become 0.30000000000000004.
 export function monthTotal(incomes, today) {

@@ -67,6 +67,10 @@ main {
   border-bottom: 1px solid #ddd;
 }
 
+#income-table .actions button {
+  margin-left: 0.25rem;
+}
+
 #income-table .amount,
 #expense-table .amount {
   text-align: right;

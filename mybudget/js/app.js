@@ -3,7 +3,7 @@
 import { formatMonth } from './month_formatter.js';
 import { loadCategories, addCategory } from './categories.js';
 import {
-  loadIncomes, addIncome, monthTotal, formatAmount, formatDate, toISODate,
+  loadIncomes, addIncome, updateIncome, deleteIncome, monthTotal, formatAmount, formatDate, toISODate,
 } from './income.js';
 import { loadExpenses, addExpense, monthTotal as expenseMonthTotal } from './expenses.js';
 import {
@@ -151,9 +151,63 @@ document.getElementById('category-form').addEventListener('submit', (event) => {
   input.focus();
 });
 
+// The position (in loadIncomes order) of the income being edited, or null when adding.
+let editingIncome = null;
+
+function incomeFields() {
+  return {
+    amount: document.getElementById('income-amount'),
+    description: document.getElementById('income-description'),
+    date: document.getElementById('income-date'),
+    error: document.getElementById('income-error'),
+  };
+}
+
+// Back to "add" mode: empty form, today's date, no error.
+function resetIncomeForm() {
+  const fields = incomeFields();
+  editingIncome = null;
+  fields.amount.value = '';
+  fields.description.value = '';
+  fields.date.value = toISODate(new Date());
+  fields.error.hidden = true;
+  document.getElementById('income-submit').textContent = 'Tilføj';
+  document.getElementById('income-cancel').hidden = true;
+}
+
+// Fills the form with the income's current values; the next submit saves over it.
+function startIncomeEdit(index, income) {
+  const fields = incomeFields();
+  editingIncome = index;
+  fields.amount.value = String(income.amount).replace('.', ',');
+  fields.description.value = income.description;
+  fields.date.value = income.date;
+  fields.error.hidden = true;
+  document.getElementById('income-submit').textContent = 'Gem';
+  document.getElementById('income-cancel').hidden = false;
+  fields.amount.focus();
+}
+
+function confirmDeleteIncome(index, income) {
+  const text = `Slet indtægten "${income.description}" på ${formatAmount(income.amount)} `
+    + `den ${formatDate(income.date)}?`;
+  if (!window.confirm(text)) return;
+  const result = deleteIncome(localStorage, index);
+  if (editingIncome !== null) resetIncomeForm();
+  renderIncomes(result.incomes);
+}
+
+function actionButton(text, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
 function renderIncomes(incomes) {
   const list = document.getElementById('income-list');
-  list.replaceChildren(...incomes.map((income) => {
+  list.replaceChildren(...incomes.map((income, index) => {
     const row = document.createElement('tr');
     const amountCell = document.createElement('td');
     amountCell.className = 'amount';
@@ -162,7 +216,13 @@ function renderIncomes(incomes) {
     dateCell.textContent = formatDate(income.date);
     const descriptionCell = document.createElement('td');
     descriptionCell.textContent = income.description;
-    row.append(dateCell, descriptionCell, amountCell);
+    const actionsCell = document.createElement('td');
+    actionsCell.className = 'actions';
+    actionsCell.append(
+      actionButton('Rediger', () => startIncomeEdit(index, income)),
+      actionButton('Slet', () => confirmDeleteIncome(index, income)),
+    );
+    row.append(dateCell, descriptionCell, amountCell, actionsCell);
     return row;
   }));
   document.getElementById('income-total').textContent = formatAmount(monthTotal(incomes, new Date()));
@@ -171,24 +231,24 @@ function renderIncomes(incomes) {
 
 document.getElementById('income-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const amount = document.getElementById('income-amount');
-  const description = document.getElementById('income-description');
-  const date = document.getElementById('income-date');
-  const error = document.getElementById('income-error');
-  const result = addIncome(localStorage, {
-    amount: amount.value, description: description.value, date: date.value,
-  });
+  const { amount, description, date, error } = incomeFields();
+  const input = { amount: amount.value, description: description.value, date: date.value };
+  const result = editingIncome === null
+    ? addIncome(localStorage, input)
+    : updateIncome(localStorage, editingIncome, input);
   if (result.ok) {
     renderIncomes(result.incomes);
-    amount.value = '';
-    description.value = '';
-    date.value = toISODate(new Date());
-    error.hidden = true;
+    resetIncomeForm();
     amount.focus();
   } else {
     error.textContent = result.error;
     error.hidden = false;
   }
+});
+
+document.getElementById('income-cancel').addEventListener('click', () => {
+  resetIncomeForm();
+  document.getElementById('income-amount').focus();
 });
 
 function renderExpenses(expenses) {
