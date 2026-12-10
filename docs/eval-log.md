@@ -677,4 +677,4 @@ After PR #113 (refinement v3 and the `MyBudget` scope label) workflow 01 was syn
 
 **The example values reached the code.** The spec's criteria did not have them (the false "applied" claim above), but the tests use exactly Jacob's values from his comment: 3000/2500 → 500, 3000/3000 → 0 and "Inden for budget", 3000/3500 → -500 and "Over budget". This is the v3 split working as intended. The 14B model does not need to get every detail right, because Opus designs from the spec, Jacob's comments and the code.
 
-Manual checks left for Jacob: AC7 to AC10 (only the chosen month, the four numbers, changing month, green/red).
+Manual checks AC7 to AC10 (only the chosen month, the four numbers, changing month, green/red): passed in Jacob's browser QA. CI green; PR #118 merged, #107 closed.
