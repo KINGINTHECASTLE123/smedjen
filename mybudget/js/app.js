@@ -6,6 +6,9 @@ import {
   loadIncomes, addIncome, monthTotal, formatAmount, formatDate, toISODate,
 } from './income.js';
 import { loadExpenses, addExpense, monthTotal as expenseMonthTotal } from './expenses.js';
+import {
+  loadBudgets, setBudget, monthSummary, STATUS_WITHIN, STATUS_OVER,
+} from './budget.js';
 
 function showSection(id) {
   for (const section of document.querySelectorAll('main > section')) {
@@ -21,6 +24,51 @@ document.querySelector('.sidebar').addEventListener('click', (event) => {
   if (!link) return;
   event.preventDefault();
   showSection(link.dataset.section);
+});
+
+// Dashboard: the four numbers and the status for the month chosen in the month field.
+function renderDashboard() {
+  const month = document.getElementById('dashboard-month').value;
+  if (!month) return;
+  const summary = monthSummary({
+    incomes: loadIncomes(localStorage),
+    expenses: loadExpenses(localStorage),
+    budgets: loadBudgets(localStorage),
+  }, month);
+  const money = (value) => (value === null ? '–' : formatAmount(value));
+  document.getElementById('dashboard-income').textContent = money(summary.income);
+  document.getElementById('dashboard-spending').textContent = money(summary.spending);
+  document.getElementById('dashboard-budget').textContent = money(summary.budget);
+  document.getElementById('dashboard-remaining').textContent = money(summary.remaining);
+  const status = document.getElementById('dashboard-status');
+  status.textContent = summary.status;
+  status.classList.toggle('status-within', summary.status === STATUS_WITHIN);
+  status.classList.toggle('status-over', summary.status === STATUS_OVER);
+  const [y, m] = month.split('-').map(Number);
+  document.getElementById('current-month').textContent = formatMonth(new Date(y, m - 1, 1));
+}
+
+document.getElementById('dashboard-month').addEventListener('change', () => {
+  document.getElementById('budget-amount').value = '';
+  document.getElementById('budget-error').hidden = true;
+  renderDashboard();
+});
+
+document.getElementById('budget-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const month = document.getElementById('dashboard-month').value;
+  const amount = document.getElementById('budget-amount');
+  const error = document.getElementById('budget-error');
+  const result = setBudget(localStorage, month, amount.value);
+  if (result.ok) {
+    amount.value = '';
+    error.hidden = true;
+    renderDashboard();
+  } else {
+    error.textContent = result.error;
+    error.hidden = false;
+  }
+  amount.focus();
 });
 
 function renderCategories(categories) {
@@ -80,6 +128,7 @@ function renderIncomes(incomes) {
     return row;
   }));
   document.getElementById('income-total').textContent = formatAmount(monthTotal(incomes, new Date()));
+  renderDashboard();
 }
 
 document.getElementById('income-form').addEventListener('submit', (event) => {
@@ -121,6 +170,7 @@ function renderExpenses(expenses) {
     return row;
   }));
   document.getElementById('expense-total').textContent = formatAmount(expenseMonthTotal(expenses, new Date()));
+  renderDashboard();
 }
 
 document.getElementById('expense-form').addEventListener('submit', (event) => {
@@ -148,6 +198,7 @@ document.getElementById('expense-form').addEventListener('submit', (event) => {
 });
 
 document.getElementById('current-month').textContent = formatMonth(new Date());
+document.getElementById('dashboard-month').value = toISODate(new Date()).slice(0, 7);
 document.getElementById('income-date').value = toISODate(new Date());
 renderCategories(loadCategories(localStorage));
 renderIncomes(loadIncomes(localStorage));
