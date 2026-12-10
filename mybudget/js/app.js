@@ -1,7 +1,9 @@
 // MyBudget entry point, loaded by index.html as an ES module.
 // DOM code starts here; budget logic goes in its own modules under js/ (see README.md).
 import { formatMonth } from './month_formatter.js';
-import { loadCategories, addCategory } from './categories.js';
+import {
+  loadCategories, addCategory, renameCategory, deleteCategory, DEFAULT_CATEGORIES,
+} from './categories.js';
 import {
   loadIncomes, addIncome, updateIncome, deleteIncome, monthTotal, formatAmount, formatDate, toISODate,
 } from './income.js';
@@ -111,14 +113,54 @@ document.getElementById('budget-form').addEventListener('submit', (event) => {
   amount.focus();
 });
 
+function showCategoryError(message) {
+  const error = document.getElementById('category-error');
+  error.textContent = message ?? '';
+  error.hidden = !message;
+}
+
+// Defaults are plain text; the user's own categories get "Omdøb" and "Slet" buttons (#116).
 function renderCategories(categories) {
   const list = document.getElementById('category-list');
   list.replaceChildren(...categories.map((name) => {
     const item = document.createElement('li');
-    item.textContent = name;
+    const label = document.createElement('span');
+    label.textContent = name;
+    item.append(label);
+    if (!DEFAULT_CATEGORIES.includes(name)) {
+      const actions = document.createElement('span');
+      actions.className = 'actions';
+      actions.append(
+        actionButton('Omdøb', () => promptRenameCategory(name)),
+        actionButton('Slet', () => confirmDeleteCategory(name)),
+      );
+      item.append(actions);
+    }
     return item;
   }));
   renderCategoryOptions(categories);
+}
+
+// Rename asks for the new name in a browser prompt; a rename also changes the expenses
+// that use the category, so the expense table and dashboard are redrawn too.
+function promptRenameCategory(name) {
+  const newName = window.prompt(`Nyt navn til kategorien "${name}":`, name);
+  if (newName === null) return;
+  const select = document.getElementById('expense-category');
+  const wasSelected = select.value === name;
+  const result = renameCategory(localStorage, name, newName);
+  renderCategories(result.categories);
+  showCategoryError(result.ok ? null : result.error);
+  if (!result.ok) return;
+  if (wasSelected) select.value = newName.trim();
+  renderExpenses(result.expenses);
+}
+
+function confirmDeleteCategory(name) {
+  if (!window.confirm(`Slet kategorien "${name}"?`)) return;
+  const result = deleteCategory(localStorage, name);
+  renderCategories(result.categories);
+  showCategoryError(result.ok ? null : result.error);
 }
 
 // The category dropdown on Udgifter: an empty choice first, so a category must be picked.

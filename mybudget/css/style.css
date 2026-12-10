@@ -71,6 +71,14 @@ main {
   margin-left: 0.25rem;
 }
 
+#category-list li {
+  margin-bottom: 0.25rem;
+}
+
+#category-list .actions button {
+  margin-left: 0.5rem;
+}
+
 #income-table .amount,
 #expense-table .amount {
   text-align: right;
