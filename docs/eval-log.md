@@ -743,6 +743,8 @@ The old thread on #109 (spec rev 1 and 2 and one feedback comment under v2) was 
 | The model cannot remove criteria by number | the LATEST SPEC JSON sent to the model has no AC ids, so "remove AC5 to AC11" has to be guessed from the order | open; a possible small fix is to include an `id` field in `specJson` |
 | The human gate still works | Jacob stopped the spec twice and fixed the last part by hand | the approval gate catches what a 14B model misses |
 
+**QA.** Jacob checked Rediger and Slet on Indtægter in the browser (form filled, confirm dialog) and merged PR #121.
+
 ## Factory bug: workflow 00 returned one item per label (10 Dec)
 
 After the `MyBudget` scope label (#113), every MyBudget issue has two labels: a state and `MyBudget`. Workflow 00 ends with `PUT /labels`, and GitHub answers with the list of all labels. n8n turns that list into one item per label, so the caller's next node ran twice.
@@ -755,3 +757,30 @@ After the `MyBudget` scope label (#113), every MyBudget issue has two labels: a 
 | No duplicate jobs or PRs | the job is started before 00 is called |
 
 **Fix:** a last node `Result` in 00 that runs once (`executeOnce`) and returns one item with `issue_number` and `state`. No caller reads 00's output, so the change is safe for all callers. The extra comments on #107, #109 and #114 were deleted so the metrics are right. New test: `factory/runner/tests/test_workflow_00.py`.
+
+**Live (10 Dec).** Workflow 00 was updated in n8n after the merge of PR #122. The next build (#115) got one "status start" comment.
+
+## MyBudget: #115 with refinement v3, feedback as a ready list (10 Dec)
+
+#115 "Edit and delete expense entries" went through with one feedback round. Jacob acted at the feedback, the approval and the QA.
+
+| Step | Result |
+|---|---|
+| `Ideas` → `Refining` → spec rev 1 | 38 s, 1280 + 835 tokens; 7 automatic + 0 manual criteria, no warning |
+| Jacob's feedback | a ready list: 6 automatic criteria with example values (Mad 300 → 450 kr, December total +150, December → November, Mad → Bolig) and 3 manual (buttons and filled form, cancel in the dialog, dashboard and chart on screen) |
+| `Ready for approval` → `Refining` → spec rev 2 | 60 s, 2186 + 1010 tokens; 6 automatic + 3 manual, no warning |
+| Approved → `Your QA` | about 2 minutes (01:51:20 to 01:53:31) |
+
+**Revision 1.** Requirements and out of scope followed the issue. All 7 criteria were marked "test", although the edit button, the filled form and the confirm dialog are only visible in the browser (the same mistake as #109 rev 1). Requirement 2 (the form is filled with the current values) had no criterion, and there were no example values.
+
+**Revision 2.** All 9 points from Jacob's list were applied, with his exact values, and no old criterion was kept. This is the cleanest revision so far under v3. #109 and #115 together point the same way: when the feedback is a ready list of criteria, the 14B model copies it faithfully; when it is a description of what to change (#107, #114), it adds instead of replacing.
+
+**Build (PR #123).** The agent finished in 1.4 min, 21 turns, 0.57 USD. The runner's own test run passed (node 49 passed, 0 failed), and the PR was not `Flagged`.
+
+| What the agent chose itself (HOW) | Detail |
+|---|---|
+| Module | `updateExpense` and `deleteExpense` in `mybudget/js/expenses.js`, by position in the saved list, the same approach as income in #114 (expenses have no id); nothing is saved on invalid input |
+| Page | "Rediger" and "Slet" per expense row in `app.js`; Rediger fills the form and the button becomes "Gem" with an "Annuller"; Slet asks with `confirm`; list, month total, dashboard and chart re-render afterwards |
+| Tests | new `mybudget/tests/expense_edit.test.js` with 8 tests: AC1 to AC6, chart data after a delete, and an unknown index |
+
+**QA.** Jacob checked AC7 to AC9 in the browser and merged PR #123. In Safari the page first did not react to the sidebar and showed no saved data. The cause was Safari's cache: it served the old `expenses.js` with the new `app.js`, so the module import failed and no script ran. After emptying the cache (Option+Cmd+E) everything worked, and the data was still there. Not a code fault, but worth knowing for the demo: empty the cache before a browser QA.
