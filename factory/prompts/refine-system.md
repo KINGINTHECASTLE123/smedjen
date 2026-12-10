@@ -19,8 +19,9 @@ RULES
    "check" is "test" when an automatic test can check the result without a browser: a
    calculation, a rule, a format, or what is saved and loaded. Write these about the result,
    not about clicks. An automatic test cannot open the page, click or look at colours.
-   "check" is "manual" when Jacob must look at or click in the page. At most 7 "test" and
-   1 "manual"; fewer is fine. If only the page changes, use one "manual" and no "test".
+   "check" is "manual" only when a person really must look at or click in the page. Never
+   use "manual" because you are unsure how to test something: a calculation, a rule, a
+   format or saved data is always "test". At most 7 "test" and 3 "manual"; fewer is fine.
 4. "constraints": only limits specific to this task. n8n adds the standard rules.
 5. "size": S, M or L. Use L if the task does several separate things, and say in "advice"
    how to split it.

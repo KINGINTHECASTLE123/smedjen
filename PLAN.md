@@ -273,7 +273,7 @@ _The AI advises; only Jacob sets `Approved`._
 | Context | Ollama | What exists today and which part of the app is affected, from the issue only. No file or function names: the agent reads the code |
 | Changes from your feedback | Ollama | Each point of Jacob's new feedback and what changed, so a revision can be checked quickly |
 | Requirements | Ollama | Numbered, functional, as the user sees them. The agent's to-do list |
-| Acceptance criteria | Ollama (n8n sets ids, order and "Checked by") | Given/When/Then with example values. `check` is `test` (an automatic test without a browser can check the result) or `manual` (Jacob looks at the page). At most 7 automatic + 1 manual as an upper limit; Jacob's feedback wins over the limit. The agent designs and writes the tests |
+| Acceptance criteria | Ollama (n8n sets ids, order and "Checked by") | Given/When/Then with example values. `check` is `test` (an automatic test without a browser can check the result) or `manual` (only when a person really must look at or click in the page, never because the model is unsure how to test). At most 7 automatic + 3 manual as an upper limit; going above is a warning, not a rejection, and Jacob's feedback always wins. The agent designs and writes the tests |
 | Constraints | n8n (standard) + Ollama (task-specific) | The guard rails. The standard ones come from Config, never from the model |
 | Test command | n8n | From Config (`test_cmd_product`); the runner and CI run the same command |
 | Dependencies | Ollama, filtered by n8n | Issue numbers that must be Done. Written into the marker so workflow 02 can enforce it |
@@ -281,7 +281,7 @@ _The AI advises; only Jacob sets `Approved`._
 | Questions for Jacob | Ollama | Asks instead of guessing, at refinement time when answers are cheap |
 | Size and advice | Ollama | S/M/L; L means "split this". Advisory only: only Jacob sets `Approved` |
 
-What n8n checks deterministically (Parse spec): the JSON structure, `check` is `test` or `manual`, the 7 + 1 limit (one retry, then a warning on the spec; after Jacob's feedback only a warning), and that new feedback is answered in "Changes from your feedback". It does not check implementation details: those are the coding agent's.
+What n8n checks deterministically (Parse spec): the JSON structure, `check` is `test` or `manual`, the 7 + 3 limit (a warning on the spec, never a rejection), and that new feedback is answered in "Changes from your feedback" (one retry, then a warning). It does not check implementation details: those are the coding agent's.
 
 ---
 

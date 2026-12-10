@@ -203,6 +203,8 @@ def test_the_v3_prompt_names_no_implementation_details():
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     assert schema["properties"]["acceptance_criteria"]["items"]["properties"]["check"]["enum"] == ["test", "manual"]
     assert "maxItems" not in schema["properties"]["acceptance_criteria"]  # Jacob's feedback may ask for more
+    assert "At most 7 \"test\" and 3 \"manual\"" in text
+    assert "Never\n   use \"manual\" because you are unsure how to test something" in text
 
 
 def test_prompt_fits_node_routes_a_too_large_prompt_to_the_failure_notice():
@@ -251,15 +253,22 @@ def test_criteria_in_plain_words_need_no_function_call(tmp_path):
     assert out["ok"] is True and out["warnings"] == []
 
 
-@pytest.mark.parametrize("tests, manual, reason", [
-    (8, 0, "8 automatic criteria (the standard limit is 7); use at most 7 automatic and 1 manual"),
-    (1, 2, "2 manual criteria (the standard limit is 1); use at most 7 automatic and 1 manual"),
+@pytest.mark.parametrize("tests, manual, note", [
+    (8, 0, "8 automatic criteria (the standard limit is 7)"),
+    (1, 4, "4 manual criteria (the standard limit is 3)"),
 ])
-def test_above_the_limit_without_feedback_gets_a_retry(tmp_path, tests, manual, reason):
+def test_above_the_limit_is_a_warning_not_a_rejection(tmp_path, tests, manual, note):
     acs = [crit(f"t{i}") for i in range(tests)] + [crit(f"m{i}", "manual") for i in range(manual)]
     out = parse(tmp_path, answer(acs))
-    assert out["ok"] is False and out["attempt"] == 1
-    assert out["error"] == "rule check: " + reason
+    assert out["ok"] is True and out["attempt"] == 1  # no retry
+    assert len(out["spec"]["acceptance_criteria"]) == tests + manual
+    assert out["warnings"] == [note]
+
+
+def test_seven_automatic_and_three_manual_is_within_the_limit(tmp_path):
+    acs = [crit(f"t{i}") for i in range(7)] + [crit(f"m{i}", "manual") for i in range(3)]
+    out = parse(tmp_path, answer(acs))
+    assert out["ok"] is True and out["warnings"] == []
 
 
 def test_the_limit_is_an_upper_limit_not_a_target(tmp_path):
@@ -281,10 +290,10 @@ def test_new_feedback_must_be_answered_in_applied_feedback(tmp_path):
     assert ok["ok"] is True and ok["spec"]["applied_feedback"][0]["point"] == "Remove AC15"
 
 
-def test_a_rule_break_on_the_retry_is_posted_with_a_warning(tmp_path):
-    out = parse(tmp_path, answer([crit(), crit("a", "manual"), crit("b", "manual")]), run_index=1)
+def test_unanswered_feedback_on_the_retry_is_posted_with_a_warning(tmp_path):
+    out = parse(tmp_path, answer([crit()]), run_index=1, has_feedback=True)
     assert out["ok"] is True and out["attempt"] == 2
-    assert out["warnings"] == ["2 manual criteria (the standard limit is 1); use at most 7 automatic and 1 manual"]
+    assert out["warnings"] == ["Jacob gave new feedback but applied_feedback is empty"]
 
 
 def test_an_empty_field_still_fails_after_two_attempts(tmp_path):

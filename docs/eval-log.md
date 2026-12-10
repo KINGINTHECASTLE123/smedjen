@@ -604,7 +604,7 @@ Asking a local 14B model to design the implementation cost review time and did n
 - Schema v3: `acceptance_criteria` with `given`, `when`, `then` and a `check` of `test` or `manual`. `unit_checks`, `manual_check` and `test_plan` are gone, and there is no `maxItems`, so Jacob's feedback can ask for more.
 - Workflow 01:
   - Build request reads v3 specs back, and old v2 comments too. It refuses to call Ollama if the prompt and schema at `prompt_ref` are not v3.
-  - Parse spec keeps the structure check and one retry, with only two rules left: the 7 + 1 limit (only a warning after Jacob's feedback) and that feedback must be answered.
+  - Parse spec keeps the structure check and one retry. Only one rule can cause a retry: new feedback must be answered. The criteria limit (see below) is a warning only.
   - Render spec shows "Automatic test" or "Manual" and adds the test command.
   - The function-call regex, the test file and unique-name rules, the test plan and the product/factory guess from test paths are gone.
 - `agent-task.md`: "Write tests that prove each automatic criterion; you choose test files and names, following CLAUDE.md."
@@ -623,3 +623,14 @@ Variant D (numbered source points and coverage, branch `refine-coverage-eval`) w
 A first try of the v3 prompt, before rule 3 defined `test` and `manual`, marked #85's clicks as automatic tests and #107's results as manual. The definition fixed most of that.
 
 **Limits seen.** The 14B model does not keep to counts. It writes more criteria than asked, and more than one manual criterion on page-heavy tasks, even after a retry. It also tends to claim it applied a feedback point in full. n8n shows these as warnings on the spec, and Jacob checks them at approval. That human gate, not the model, is what keeps the spec right.
+
+**Decision after the check (Jacob, 10 Dec): at most 3 manual criteria.** The replays above used a limit of 1 manual criterion, and all four cases went over it. #85 (layout) and #109 (chart) have several visible changes where a browser check is really needed. New rules:
+
+| Rule | Limit |
+|---|---|
+| Automatic criteria | at most 7 |
+| Manual criteria | at most 3 |
+| Above the limit | a warning on the spec, not a rejection (no retry) |
+| Jacob's explicit feedback | always wins |
+
+The prompt now says that `manual` is only for what a person really must check in the browser, never because the model is unsure how to test something: a calculation, a rule, a format or saved data is always `test`. Not replayed again; the first live issues will show it.
