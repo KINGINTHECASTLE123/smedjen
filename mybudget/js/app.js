@@ -5,7 +5,9 @@ import { loadCategories, addCategory } from './categories.js';
 import {
   loadIncomes, addIncome, updateIncome, deleteIncome, monthTotal, formatAmount, formatDate, toISODate,
 } from './income.js';
-import { loadExpenses, addExpense, monthTotal as expenseMonthTotal } from './expenses.js';
+import {
+  loadExpenses, addExpense, updateExpense, deleteExpense, monthTotal as expenseMonthTotal,
+} from './expenses.js';
 import {
   loadBudgets, setBudget, monthSummary, STATUS_WITHIN, STATUS_OVER,
 } from './budget.js';
@@ -251,9 +253,58 @@ document.getElementById('income-cancel').addEventListener('click', () => {
   document.getElementById('income-amount').focus();
 });
 
+// The position (in loadExpenses order) of the expense being edited, or null when adding.
+let editingExpense = null;
+
+function expenseFields() {
+  return {
+    amount: document.getElementById('expense-amount'),
+    description: document.getElementById('expense-description'),
+    date: document.getElementById('expense-date'),
+    category: document.getElementById('expense-category'),
+    error: document.getElementById('expense-error'),
+  };
+}
+
+// Back to "add" mode: empty form, today's date, no category, no error.
+function resetExpenseForm() {
+  const fields = expenseFields();
+  editingExpense = null;
+  fields.amount.value = '';
+  fields.description.value = '';
+  fields.date.value = toISODate(new Date());
+  fields.category.value = '';
+  fields.error.hidden = true;
+  document.getElementById('expense-submit').textContent = 'Tilføj';
+  document.getElementById('expense-cancel').hidden = true;
+}
+
+// Fills the form with the expense's current values; the next submit saves over it.
+function startExpenseEdit(index, expense) {
+  const fields = expenseFields();
+  editingExpense = index;
+  fields.amount.value = String(expense.amount).replace('.', ',');
+  fields.description.value = expense.description;
+  fields.date.value = expense.date;
+  fields.category.value = expense.category;
+  fields.error.hidden = true;
+  document.getElementById('expense-submit').textContent = 'Gem';
+  document.getElementById('expense-cancel').hidden = false;
+  fields.amount.focus();
+}
+
+function confirmDeleteExpense(index, expense) {
+  const text = `Slet udgiften "${expense.description}" (${expense.category}) på `
+    + `${formatAmount(expense.amount)} den ${formatDate(expense.date)}?`;
+  if (!window.confirm(text)) return;
+  const result = deleteExpense(localStorage, index);
+  if (editingExpense !== null) resetExpenseForm();
+  renderExpenses(result.expenses);
+}
+
 function renderExpenses(expenses) {
   const list = document.getElementById('expense-list');
-  list.replaceChildren(...expenses.map((expense) => {
+  list.replaceChildren(...expenses.map((expense, index) => {
     const row = document.createElement('tr');
     const cells = [formatDate(expense.date), expense.category, expense.description]
       .map((text) => {
@@ -264,7 +315,13 @@ function renderExpenses(expenses) {
     const amountCell = document.createElement('td');
     amountCell.className = 'amount';
     amountCell.textContent = formatAmount(expense.amount);
-    row.append(...cells, amountCell);
+    const actionsCell = document.createElement('td');
+    actionsCell.className = 'actions';
+    actionsCell.append(
+      actionButton('Rediger', () => startExpenseEdit(index, expense)),
+      actionButton('Slet', () => confirmDeleteExpense(index, expense)),
+    );
+    row.append(...cells, amountCell, actionsCell);
     return row;
   }));
   document.getElementById('expense-total').textContent = formatAmount(expenseMonthTotal(expenses, new Date()));
@@ -273,26 +330,29 @@ function renderExpenses(expenses) {
 
 document.getElementById('expense-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const amount = document.getElementById('expense-amount');
-  const description = document.getElementById('expense-description');
-  const date = document.getElementById('expense-date');
-  const category = document.getElementById('expense-category');
-  const error = document.getElementById('expense-error');
-  const result = addExpense(localStorage, {
+  const {
+    amount, description, date, category, error,
+  } = expenseFields();
+  const input = {
     amount: amount.value, description: description.value, date: date.value, category: category.value,
-  }, loadCategories(localStorage));
+  };
+  const categories = loadCategories(localStorage);
+  const result = editingExpense === null
+    ? addExpense(localStorage, input, categories)
+    : updateExpense(localStorage, editingExpense, input, categories);
   if (result.ok) {
     renderExpenses(result.expenses);
-    amount.value = '';
-    description.value = '';
-    date.value = toISODate(new Date());
-    category.value = '';
-    error.hidden = true;
+    resetExpenseForm();
     amount.focus();
   } else {
     error.textContent = result.error;
     error.hidden = false;
   }
+});
+
+document.getElementById('expense-cancel').addEventListener('click', () => {
+  resetExpenseForm();
+  document.getElementById('expense-amount').focus();
 });
 
 document.getElementById('current-month').textContent = formatMonth(new Date());
