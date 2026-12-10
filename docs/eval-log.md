@@ -678,3 +678,37 @@ After PR #113 (refinement v3 and the `MyBudget` scope label) workflow 01 was syn
 **The example values reached the code.** The spec's criteria did not have them (the false "applied" claim above), but the tests use exactly Jacob's values from his comment: 3000/2500 → 500, 3000/3000 → 0 and "Inden for budget", 3000/3500 → -500 and "Over budget". This is the v3 split working as intended. The 14B model does not need to get every detail right, because Opus designs from the spec, Jacob's comments and the code.
 
 Manual checks AC7 to AC10 (only the chosen month, the four numbers, changing month, green/red): passed in Jacob's browser QA. CI green; PR #118 merged, #107 closed.
+
+## MyBudget: #109 with refinement v3 (10 Dec)
+
+The old thread on #109 (spec rev 1 and 2 and one feedback comment under v2) was deleted, and #109 was set back to `Ideas`, as for #107.
+
+| Step | Result |
+|---|---|
+| `Ideas` → `Refining` → spec rev 1 | attempt 1, 35 s, 1132 + 603 tokens; 4 automatic + 0 manual criteria, no n8n warning; dependency #107 (closed) |
+| Jacob's feedback (2 points) | automatic criteria about the data behind the chart, with example values (Bolig 2500, Mad 300 + 200 = 500; November not in December; income never included; a month without expenses); the chart itself as manual criteria (shown under the four numbers, updates) |
+| `Ready for approval` → `Refining` → spec rev 2 | attempt 1, 56 s, 1801 + 968 tokens; 5 automatic + 3 manual, no warning |
+| Approved | Jacob approved rev 2 as it was |
+
+**Revision 1.** Requirements and out of scope followed the issue almost word for word, and the spec named no files or functions. But all four criteria were marked "test", although three of them are about what the page shows ("a pie chart is displayed", "the chart updates"). It had no manual criterion, although the chart is the visual feature, and no example values. This is the opposite mistake of #107 rev 1 under the first v3 prompt (too many manual). The model still mixes "testable" and "visible".
+
+**Revision 2, Jacob's points:**
+
+| Point | Applied? |
+|---|---|
+| Example values Bolig 2500 / Mad 500 | yes, AC1 with exactly his numbers |
+| November not included in December | yes (AC2) |
+| Income never included | only as a constraint and out of scope, not as a criterion |
+| Month without expenses → "Ingen udgifter i denne måned" | yes (AC3) |
+| Chart under the four numbers (manual) | yes (AC6) |
+| Chart updates (manual) | yes (AC7, AC8), but the old AC4 and AC5 stayed as automatic copies of the same two |
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---|---|---|
+| Feedback with exact values is applied better | unlike #107 rev 2, the example values are in the criteria this time | one case each; the wording of the feedback (a ready list of criteria) seems to matter more than the prompt |
+| The model adds instead of replacing | AC4 and AC5 were kept next to the new manual AC7 and AC8 | small; the agent can test AC4 and AC5 on the data level |
+| test/manual is still the weak spot | rev 1 marked visible chart behaviour as automatic | Jacob catches it at approval; a reason to keep the human gate |
+
+**Build:** pending (filled in when the run is done).
