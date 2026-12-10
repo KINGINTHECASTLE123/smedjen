@@ -187,6 +187,39 @@
           "name": "GitHub smedjen"
         }
       }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f0c2a10-0000-4000-8000-0000000000c1",
+              "name": "issue_number",
+              "value": "={{ $('When called by another workflow').first().json.issue_number }}",
+              "type": "number"
+            },
+            {
+              "id": "6f0c2a10-0000-4000-8000-0000000000c2",
+              "name": "state",
+              "value": "={{ $('When called by another workflow').first().json.state }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "6f0c2a10-0000-4000-8000-000000000007",
+      "name": "Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        -80
+      ],
+      "executeOnce": true,
+      "notes": "Why: the label PUT returns one item per label; callers must get exactly one item, or every node after their 'Set state' call runs once per label."
     }
   ],
   "connections": {
@@ -235,6 +268,17 @@
         [
           {
             "node": "Replace state label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace state label": {
+      "main": [
+        [
+          {
+            "node": "Result",
             "type": "main",
             "index": 0
           }

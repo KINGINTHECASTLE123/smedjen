@@ -720,3 +720,38 @@ The old thread on #109 (spec rev 1 and 2 and one feedback comment under v2) was 
 | Tests | new `mybudget/tests/category_chart.test.js` with 7 tests: AC1 to AC5, income never included, and that `index.html` loads the local Chart.js |
 
 **The missing criterion reached the code.** "Income is never included" was not a criterion in rev 2, but the agent wrote a test for it from Jacob's comment. AC1 uses exactly his values (Bolig 2500, Mad 300 + 200 = 500), and AC2 checks that November is not in December. The same pattern as #107: the spec does not have to be complete when Jacob's comments are clear, because the agent reads both.
+
+**QA.** Jacob checked the chart in the browser (under the four numbers, updates on month change and new expense) and merged PR #120.
+
+## MyBudget: #114 with refinement v3, three revisions (10 Dec)
+
+#114 "Edit and delete income entries" needed three revisions and one manual edit of the spec before Jacob approved it.
+
+| Step | Result |
+|---|---|
+| Spec rev 1 | first draft |
+| Jacob's feedback 1 → rev 2 | 11 automatic + 3 manual criteria; n8n note "11 automatic criteria (the standard limit is 7). Fine if your feedback asked for it" |
+| Jacob's feedback 2 ("Remove AC5 … AC11") → rev 3 | only 4 of the 7 named criteria were removed |
+| Manual edit | with Jacob's approval Claude removed the remaining criteria in the spec comment, renumbered the manual criteria and added an "Edited by Jacob" note |
+| Build (PR #121) | `updateIncome(storage, index, input)` and `deleteIncome(storage, index)` by position (incomes have no id), Rediger/Slet buttons with a confirm dialog, new `income_edit.test.js`; 41 tests passed, 1.4 min, 0.52 USD, not `Flagged` |
+
+**Findings:**
+
+| Finding | What happened | Status |
+|---|---|---|
+| The over-limit note can mislead | "Fine if your feedback asked for it" was shown although Jacob's feedback asked for *fewer* criteria | small; the note only says that feedback exists, not what it asked for |
+| The model cannot remove criteria by number | the LATEST SPEC JSON sent to the model has no AC ids, so "remove AC5 to AC11" has to be guessed from the order | open; a possible small fix is to include an `id` field in `specJson` |
+| The human gate still works | Jacob stopped the spec twice and fixed the last part by hand | the approval gate catches what a 14B model misses |
+
+## Factory bug: workflow 00 returned one item per label (10 Dec)
+
+After the `MyBudget` scope label (#113), every MyBudget issue has two labels: a state and `MyBudget`. Workflow 00 ends with `PUT /labels`, and GitHub answers with the list of all labels. n8n turns that list into one item per label, so the caller's next node ran twice.
+
+| Effect | Where |
+|---|---|
+| Two "status start" comments per build | 02 "Post start comment" on #107, #109 and #114 |
+| Wrong attempt count | `metrics.py` counts "status start" comments, so each build counted as 2 attempts, and a retry would have been numbered 3 |
+| `Flagged` added twice | 03 (harmless) |
+| No duplicate jobs or PRs | the job is started before 00 is called |
+
+**Fix:** a last node `Result` in 00 that runs once (`executeOnce`) and returns one item with `issue_number` and `state`. No caller reads 00's output, so the change is safe for all callers. The extra comments on #107, #109 and #114 were deleted so the metrics are right. New test: `factory/runner/tests/test_workflow_00.py`.
