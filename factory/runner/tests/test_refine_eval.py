@@ -54,6 +54,12 @@ def test_over_num_ctx_fails_and_is_reported():
     assert s["over_ctx"] and s["max_ctx_used"] == 8500 and not s["passes"]
 
 
+def test_v3_criteria_are_scored_by_their_check_value():
+    acs = [ac("test"), ac("test"), ac("manual")]
+    s = ev.score({"id": "85-r1", "issue_acs": 3}, spec_with(acs), 8192, calls())
+    assert s["manual_count"] == 1 and s["manual_ok"] and s["unique_names"] and s["passes"]
+
+
 def test_no_spec_scores_as_failed():
     assert ev.score(CASE, None, 8192, calls())["passes"] is False
 
@@ -84,7 +90,11 @@ def test_replay_with_a_fake_model_runs_the_workflow_code(monkeypatch, ref):
                                     {**ac("Manual: open index.html and add one"), "id": "AC2"}],
             "test_plan": "Node tests in mybudget/tests/expenses.test.js.", "depends_on": [], "out_of_scope": [],
             "questions": [], "size": "S", "advice": "Approve."}
-    if "unit_checks" in v["schema"]:  # schema v2 (variant C and later)
+    if "acceptance_criteria" in v["schema"] and '"test", "manual"' in v["schema"]:  # schema v3
+        good = good | {"applied_feedback": [], "acceptance_criteria": [
+            {"given": "no expenses", "when": "Jacob adds 50 kr", "then": "one expense of 50 kr", "check": "test"},
+            {"given": "MyBudget is open", "when": "Jacob adds one", "then": "it is listed", "check": "manual"}]}
+    elif "unit_checks" in v["schema"]:  # schema v2 (variant C)
         good = {k: x for k, x in good.items() if k != "acceptance_criteria"} | {"applied_feedback": [],
                 "unit_checks": [{"test_file": "mybudget/tests/expenses.test.js", "test_name": "adds an expense",
                                  "given": "an empty storage", "call": "addExpense(storage, e)", "expect": "one expense"}],

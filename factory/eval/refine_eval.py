@@ -248,8 +248,11 @@ def score(case, spec, num_ctx, calls):
     if not spec:
         return s | {"passes": False}
     acs = spec["acceptance_criteria"]
-    manual = [i for i, a in enumerate(acs) if re.match(r"(?i)`?manual\s*:", a["check"].strip())]
-    names = [a["check"].replace("`", "").strip().lower() for i, a in enumerate(acs) if i not in manual]
+    # Schema v3 (refine-v3) marks a criterion "test" or "manual" and names no test; older
+    # variants wrote "manual: ..." or a test path, so their scores stay as they were.
+    v3 = all(a["check"] in ("test", "manual") for a in acs)
+    manual = [i for i, a in enumerate(acs) if (a["check"] == "manual" if v3 else re.match(r"(?i)`?manual\s*:", a["check"].strip()))]
+    names = [] if v3 else [a["check"].replace("`", "").strip().lower() for i, a in enumerate(acs) if i not in manual]
     node_acs = [a for i, a in enumerate(acs) if i not in manual]
     calls_named = [a for a in node_acs if re.search(r"\b[a-z]\w*\(", " ".join((a["given"], a["when"], a["then"])))]
     text = json.dumps(spec, ensure_ascii=False).lower()
