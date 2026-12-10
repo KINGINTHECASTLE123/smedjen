@@ -1,13 +1,63 @@
-/* MyBudget styles. */
+/* MyBudget styles: one small set of colours and spacing, used by all four views. */
+:root {
+  --color-text: #1f2933;
+  --color-muted: #5f6b7a;
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #d9dde3;
+  --color-row: #f1f3f6;
+  --color-sidebar: #e9edf2;
+  --color-accent: #2a6fb0;
+  --color-accent-dark: #1f5487;
+  --color-accent-soft: #dce8f5;
+  --color-ok: #1b7f3b;
+  --color-error: #b00020;
+  --color-focus: #f5a623;
+  --radius: 6px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+/* Elements hidden by app.js stay hidden, even when a rule below gives them a display. */
+[hidden] {
+  display: none !important;
 }
 
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
 }
 
+h1, h2 {
+  line-height: 1.25;
+  margin: 0 0 var(--space-3);
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin-top: var(--space-5);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+/* Layout: sidebar on the left, content on the right. */
 #app {
   display: flex;
   min-height: 100vh;
@@ -16,45 +66,143 @@ body {
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  width: 12rem;
-  padding: 1rem;
-  background: #f0f0f0;
+  gap: var(--space-1);
+  flex: 0 0 12rem;
+  padding: var(--space-3);
+  background: var(--color-sidebar);
+  border-right: 1px solid var(--color-border);
 }
 
 .sidebar a {
-  padding: 0.5rem;
-  color: inherit;
+  padding: var(--space-2) 0.75rem;
+  color: var(--color-text);
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--radius);
+}
+
+.sidebar a:hover {
+  background: var(--color-accent-soft);
 }
 
 .sidebar a.active {
-  background: #d8d8d8;
-  font-weight: bold;
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
 }
 
 main {
   flex: 1;
-  padding: 1rem 2rem;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
 }
 
+main > section {
+  max-width: 52rem;
+}
+
+/* Forms: one style for the budget, income, expense and category forms. */
+.entry-form,
 #category-form {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2) 0.75rem;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 
-.entry-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
+label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  min-height: 2.25rem;
+  padding: 0.375rem var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+input,
+select {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+input:hover,
+select:hover {
+  border-color: var(--color-muted);
+}
+
+button {
+  padding: 0.375rem var(--space-3);
+  color: #fff;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--color-accent-dark);
+  border-color: var(--color-accent-dark);
+}
+
+/* Secondary buttons: cancel and the row/category actions (Rediger, Slet, Omdøb). */
+#income-cancel,
+#expense-cancel,
+.actions button {
+  color: var(--color-accent-dark);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+#income-cancel:hover,
+#expense-cancel:hover,
+.actions button:hover {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.actions button {
+  min-height: 2rem;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.9rem;
+}
+
+/* Keyboard focus: a clear ring on every link and control. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.error {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+/* Tables: the wrapper scrolls on its own if a table is wider than the screen. */
+.table-wrap {
+  overflow-x: auto;
+  margin-top: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 #income-table,
 #expense-table {
-  margin-top: 1rem;
+  width: 100%;
   border-collapse: collapse;
 }
 
@@ -62,54 +210,189 @@ main {
 #income-table td,
 #expense-table th,
 #expense-table td {
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-2) 0.75rem;
   text-align: left;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--color-border);
 }
 
-#income-table .actions button {
-  margin-left: 0.25rem;
+#income-table th,
+#expense-table th {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  background: var(--color-row);
 }
 
-#category-list li {
-  margin-bottom: 0.25rem;
+#income-table tbody tr:last-child td,
+#expense-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
-#category-list .actions button {
-  margin-left: 0.5rem;
+#income-table tbody tr:hover,
+#expense-table tbody tr:hover {
+  background: var(--color-row);
 }
 
 #income-table .amount,
 #expense-table .amount {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#income-table .actions,
+#expense-table .actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#income-table .actions button,
+#expense-table .actions button {
+  margin-left: var(--space-1);
+}
+
+/* Categories: one row per category, actions on the right. */
+#category-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+#category-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+#category-list li:last-child {
+  border-bottom: none;
+}
+
+#category-list .actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* Dashboard: the month, four figure cards, the status and the chart. */
+#current-month {
+  color: var(--color-muted);
+  font-size: 1.1rem;
 }
 
 #dashboard-numbers {
   display: grid;
-  grid-template-columns: max-content max-content;
-  gap: 0.25rem 1.5rem;
-  margin: 1rem 0;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+#dashboard-numbers .figure {
+  padding: 0.75rem var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+}
+
+#dashboard-numbers dt {
+  font-size: 0.9rem;
+  color: var(--color-muted);
 }
 
 #dashboard-numbers dd {
-  margin: 0;
-  text-align: right;
+  margin: var(--space-1) 0 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-status {
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 #category-chart-box {
   position: relative;
   width: 100%;
-  max-width: 24rem;
+  max-width: 28rem;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+#category-chart-empty {
+  color: var(--color-muted);
 }
 
 .status-within {
-  color: #1b7f3b;
+  color: var(--color-ok);
 }
 
 .status-over {
-  color: #b00020;
+  color: var(--color-error);
 }
 
-.error {
-  color: #b00020;
+/* Narrow screens (phones, about 375 px): navigation on top, forms in one column. */
+@media (max-width: 600px) {
+  #app {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: var(--space-2);
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sidebar a {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  main {
+    padding: var(--space-3);
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .entry-form,
+  #category-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #income-table th,
+  #income-table td,
+  #expense-table th,
+  #expense-table td {
+    padding: 0.375rem var(--space-2);
+  }
+
+  #dashboard-numbers {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #dashboard-numbers dd {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .budget-status {
+    display: block;
+  }
 }
