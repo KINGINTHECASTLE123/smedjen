@@ -711,4 +711,12 @@ The old thread on #109 (spec rev 1 and 2 and one feedback comment under v2) was 
 | The model adds instead of replacing | AC4 and AC5 were kept next to the new manual AC7 and AC8 | small; the agent can test AC4 and AC5 on the data level |
 | test/manual is still the weak spot | rev 1 marked visible chart behaviour as automatic | Jacob catches it at approval; a reason to keep the human gate |
 
-**Build:** pending (filled in when the run is done).
+**Build (PR #120).** `Approved` → `Building` → `Your QA` in about 2 minutes. The agent finished in 1.4 min, 17 turns, 0.49 USD. The runner's own test run passed (node 35 passed, 0 failed), and the PR was not `Flagged`.
+
+| What the agent chose itself (HOW) | Detail |
+|---|---|
+| Module and functions | new `mybudget/js/category_chart.js` with no DOM or storage access: `categoryTotals(expenses, month)` (sums in øre, largest first, only categories with expenses) and `categoryChartData` (labels and values, or the empty-month text) |
+| Page | `renderCategoryChart` in `app.js`, called from the dashboard render, so it redraws on a month change and after a new expense; one Chart.js pie whose data is replaced; `index.html` loads `vendor/chart.umd.min.js` before the app |
+| Tests | new `mybudget/tests/category_chart.test.js` with 7 tests: AC1 to AC5, income never included, and that `index.html` loads the local Chart.js |
+
+**The missing criterion reached the code.** "Income is never included" was not a criterion in rev 2, but the agent wrote a test for it from Jacob's comment. AC1 uses exactly his values (Bolig 2500, Mad 300 + 200 = 500), and AC2 checks that November is not in December. The same pattern as #107: the spec does not have to be complete when Jacob's comments are clear, because the agent reads both.
