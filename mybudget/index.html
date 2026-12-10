@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MyBudget</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/chart.umd.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -34,6 +35,11 @@
           <dt>Resterende budget</dt><dd id="dashboard-remaining"></dd>
         </dl>
         <p>Status: <strong id="dashboard-status"></strong></p>
+        <h2>Udgifter pr. kategori</h2>
+        <div id="category-chart-box">
+          <canvas id="category-chart" role="img" aria-label="Lagkagediagram over månedens udgifter pr. kategori"></canvas>
+        </div>
+        <p id="category-chart-empty" hidden></p>
       </section>
       <section id="indtaegter" hidden>
         <h1>Indtægter</h1>

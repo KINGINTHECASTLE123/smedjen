@@ -9,6 +9,7 @@ import { loadExpenses, addExpense, monthTotal as expenseMonthTotal } from './exp
 import {
   loadBudgets, setBudget, monthSummary, STATUS_WITHIN, STATUS_OVER,
 } from './budget.js';
+import { categoryChartData } from './category_chart.js';
 
 function showSection(id) {
   for (const section of document.querySelectorAll('main > section')) {
@@ -46,6 +47,43 @@ function renderDashboard() {
   status.classList.toggle('status-over', summary.status === STATUS_OVER);
   const [y, m] = month.split('-').map(Number);
   document.getElementById('current-month').textContent = formatMonth(new Date(y, m - 1, 1));
+  renderCategoryChart(month);
+}
+
+// Pie chart of the month's expenses per category (Chart.js from vendor/, global `Chart`).
+// One chart object is kept and its data replaced, so it redraws instead of stacking canvases.
+const CHART_COLORS = ['#2a6fb0', '#e07b39', '#3a9d5d', '#c94c4c', '#8a63b8', '#c9a227', '#3fa7a3', '#7a7a7a'];
+let categoryChart = null;
+
+function renderCategoryChart(month) {
+  const data = categoryChartData(loadExpenses(localStorage), month);
+  const box = document.getElementById('category-chart-box');
+  const empty = document.getElementById('category-chart-empty');
+  box.hidden = data.message !== null;
+  empty.hidden = data.message === null;
+  empty.textContent = data.message ?? '';
+  if (data.message !== null || typeof Chart === 'undefined') return;
+  const colors = data.labels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+  if (categoryChart) {
+    categoryChart.data.labels = data.labels;
+    categoryChart.data.datasets[0].data = data.values;
+    categoryChart.data.datasets[0].backgroundColor = colors;
+    categoryChart.update();
+    return;
+  }
+  categoryChart = new Chart(document.getElementById('category-chart'), {
+    type: 'pie',
+    data: {
+      labels: data.labels,
+      datasets: [{ data: data.values, backgroundColor: colors, borderColor: '#fff', borderWidth: 2 }],
+    },
+    options: {
+      plugins: {
+        legend: { position: 'right' },
+        tooltip: { callbacks: { label: (item) => `${item.label}: ${formatAmount(item.parsed)}` } },
+      },
+    },
+  });
 }
 
 document.getElementById('dashboard-month').addEventListener('change', () => {

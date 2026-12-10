@@ -84,6 +84,12 @@ main {
   text-align: right;
 }
 
+#category-chart-box {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+}
+
 .status-within {
   color: #1b7f3b;
 }
