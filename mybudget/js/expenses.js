@@ -50,6 +50,36 @@ export function addExpense(storage, input, categories) {
   return { ok: true, expenses: updated };
 }
 
+// Expenses have no id, so edit and delete use the position in the list from loadExpenses
+// (the same approach as income, #114).
+function isValidIndex(expenses, index) {
+  return Number.isInteger(index) && index >= 0 && index < expenses.length;
+}
+
+const NOT_FOUND = 'Udgiften findes ikke længere.';
+
+// Replaces the expense at `index` with the edited values, using the same rules as addExpense.
+// Returns { ok: true, expenses } or { ok: false, error, expenses }. Nothing is saved on error.
+export function updateExpense(storage, index, input, categories) {
+  const expenses = loadExpenses(storage);
+  if (!isValidIndex(expenses, index)) return { ok: false, error: NOT_FOUND, expenses };
+  const result = validateExpense(input, categories);
+  if (!result.ok) return { ok: false, error: result.error, expenses };
+  const updated = expenses.map((expense, i) => (i === index ? result.expense : expense));
+  storage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return { ok: true, expenses: updated };
+}
+
+// Removes the expense at `index`. The confirmation is asked by the page before this is called.
+// Returns { ok: true, expenses } or { ok: false, error, expenses }.
+export function deleteExpense(storage, index) {
+  const expenses = loadExpenses(storage);
+  if (!isValidIndex(expenses, index)) return { ok: false, error: NOT_FOUND, expenses };
+  const updated = expenses.filter((_, i) => i !== index);
+  storage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return { ok: true, expenses: updated };
+}
+
 // Sum of the expenses dated in the same month and year as `today` (same rule as income).
 export function monthTotal(expenses, today) {
   return incomeMonthTotal(expenses, today);

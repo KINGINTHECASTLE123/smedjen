@@ -74,12 +74,13 @@
           <input id="expense-date" type="date">
           <label for="expense-category">Kategori</label>
           <select id="expense-category"></select>
-          <button type="submit">Tilføj</button>
+          <button type="submit" id="expense-submit">Tilføj</button>
+          <button type="button" id="expense-cancel" hidden>Annuller</button>
         </form>
         <p id="expense-error" class="error" role="alert" hidden></p>
         <table id="expense-table">
           <thead>
-            <tr><th>Dato</th><th>Kategori</th><th>Beskrivelse</th><th class="amount">Beløb</th></tr>
+            <tr><th>Dato</th><th>Kategori</th><th>Beskrivelse</th><th class="amount">Beløb</th><th></th></tr>
           </thead>
           <tbody id="expense-list"></tbody>
         </table>
