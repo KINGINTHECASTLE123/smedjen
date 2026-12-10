@@ -784,3 +784,69 @@ After the `MyBudget` scope label (#113), every MyBudget issue has two labels: a 
 | Tests | new `mybudget/tests/expense_edit.test.js` with 8 tests: AC1 to AC6, chart data after a delete, and an unknown index |
 
 **QA.** Jacob checked AC7 to AC9 in the browser and merged PR #123. In Safari the page first did not react to the sidebar and showed no saved data. The cause was Safari's cache: it served the old `expenses.js` with the new `app.js`, so the module import failed and no script ran. After emptying the cache (Option+Cmd+E) everything worked, and the data was still there. Not a code fault, but worth knowing for the demo: empty the cache before a browser QA.
+
+## MyBudget: #116 with refinement v3 (10 Dec)
+
+#116 "Rename and delete custom categories safely" went through with one feedback round, in the same form as #115.
+
+| Step | Result |
+|---|---|
+| Spec rev 1 | 50 s, 1306 + 1118 tokens; 7 automatic + 0 manual criteria |
+| Jacob's feedback | a ready list: 6 automatic criteria with example values ("Fitness" → "Træning", "mad" and an empty name rejected, "fitness" → "Fitness" allowed, delete used/unused, defaults locked) and 3 manual (buttons only on custom categories, error messages on screen, dropdown after reload) |
+| Spec rev 2 | 76 s, 2505 + 1350 tokens; 6 automatic + 3 manual, no warning |
+| Approved → `Your QA` | about 2 minutes (02:11:20 to 02:13:31) |
+
+**Revision 1.** All 7 criteria were "test" again, although the buttons, the messages and the dropdown are only visible in the browser. AC1, AC3 and AC7 overlapped, and the empty-name rule in requirement 2 had no criterion.
+
+**Revision 2.** All 9 points were applied. The model added small details that fit the requirements (AC1 "persists after reloading", AC3 "expenses follow the case change", AC6 "a clear message"). The case-only rename ("fitness" → "Fitness") came from Claude's review of rev 1, not from the issue: an edge case that a model writing WHAT does not think of by itself.
+
+**Build (PR #125).** 1.7 min, 21 turns, 0.62 USD; node 56 passed, 0 failed; not `Flagged`.
+
+| What the agent chose itself (HOW) | Detail |
+|---|---|
+| Module | `renameCategory` and `deleteCategory` in `categories.js`; rename also updates the expenses with the old name; both refuse the defaults and save nothing on error |
+| Page | "Omdøb" with the browser's `prompt` and "Slet" with `confirm` on each custom category; errors in the existing error line; list, dropdown, expense table and dashboard redrawn |
+| Tests | new `category_edit.test.js` with 7 tests (AC1 to AC6) |
+
+The agent wrote that it could not run `node --check` on `app.js` (it needed approval in the container). Claude ran the syntax check and checked that every function `app.js` imports exists in `categories.js` before the QA. That is the kind of fault that stopped the page in Safari during #115. **QA:** Jacob checked AC7 to AC9 in the browser and merged PR #125.
+
+## MyBudget: #117, a styling task (10 Dec)
+
+#117 "Polish MyBudget styling and responsive layout" is different from the other tasks: it is about how the app looks, which `node --test` can hardly check.
+
+| Step | Result |
+|---|---|
+| Spec rev 1 | 41 s, 1354 + 881 tokens; 7 automatic + 0 manual criteria; Context replaced by the model's own text |
+| Jacob's feedback | automatic criteria only for what the code can show (every id used by `app.js` still in `index.html`, `:focus-visible`, a narrow media query, nothing loaded from the internet); the look itself as 3 manual criteria |
+| Spec rev 2 | 59 s, 2278 + 986 tokens; 4 automatic + 3 manual, no warning |
+| Approved → `Your QA` | about 2 minutes (02:23:20 to 02:25:31); 02 waited for #116 to close |
+
+**Revision 1** marked "consistent visual style" and "easy to scan" as automatic tests. The model does not tell "can be checked" from "can be checked by a program". **Revision 2** applied all 7 points word for word.
+
+**The limit of automatic tests.** The four automatic criteria protect the function (a style change cannot remove an id that a button needs without a test failing) and a few code rules. Whether the result looks good, works at 375 px and shows focus could only be judged by Jacob in the browser. This is where the human QA gate is not a formality but the actual check.
+
+**Build (PR #126).** 1.9 min, 18 turns, 0.56 USD; node 61 passed, 0 failed; not `Flagged`. The agent rewrote `style.css` around a few colour and spacing variables (dashboard figures as cards, a focus ring, `@media (max-width: 600px)` with the navigation on top) and changed `index.html` only by wrapping the dashboard figures and the tables. Claude checked that the sections are still direct children of `main`, which the navigation in `app.js` relies on. **QA:** Jacob checked AC5 to AC7 in Safari, including Responsive Design Mode, and merged PR #126.
+
+## Refinement v3 in numbers: six MyBudget tasks (10 Dec)
+
+| Issue | Spec revisions | Feedback form | Rev 1: automatic + manual | Approved → `Your QA` | Agent minutes | Turns | Cost (USD) | Node tests after | Flagged |
+|---|---|---|---|---|---|---|---|---|---|
+| #107 | 2 | description | 4 + 3 | 2 min 11 s | 1.6 | 20 | 0.59 | 28 | no |
+| #109 | 2 | ready list | 4 + 0 | 2 min 11 s | 1.4 | 17 | 0.49 | 35 | no |
+| #114 | 3 + manual edit | description | n/a | 2 min 11 s | 1.4 | 20 | 0.52 | 41 | no |
+| #115 | 2 | ready list | 7 + 0 | 2 min 11 s | 1.4 | 21 | 0.57 | 49 | no |
+| #116 | 2 | ready list | 7 + 0 | 2 min 11 s | 1.7 | 21 | 0.62 | 56 | no |
+| #117 | 2 | ready list | 7 + 0 | 2 min 11 s | 1.9 | 18 | 0.56 | 61 | no |
+| **Total** | **13 + 1 edit** | | | | **9.4** | **117** | **3.35** | +33 | **0** |
+
+The identical 2 min 11 s is the polling rhythm (02 starts the job, 03 picks up the result on the next 2-minute tick), not the agent's time.
+
+**What the six tasks show:**
+
+| Finding | Evidence | Meaning for the report |
+|---|---|---|
+| The 14B model never wrote an approvable rev 1 | 6 of 6 needed feedback; 4 of the 6 rev 1 specs had 0 manual criteria, also for visible UI | the human approval gate is needed, not decoration |
+| A ready list of criteria in the feedback works; a description does not | ready list (#109, #115, #116, #117): one round each, every point applied; description (#107, #114): points claimed but missing, or old criteria kept | the cheapest fix is in how Jacob writes feedback, not a bigger model |
+| Opus builds from both spec and comments | #107 and #109: criteria missing in the spec still got tests from Jacob's comments | WHAT/WHY in the spec plus Jacob's comments is enough; the spec does not have to be perfect |
+| Every build passed on the first attempt | 6 of 6, 0 `Flagged`, 0 questions, 0 stuck; 9.4 agent minutes and 3.35 USD in total | the build step is the most reliable part of the factory |
+| The human still catches what tests cannot | #115 Safari cache, #117 look and layout, #116 a missing syntax check | QA in the browser is a real check, especially for styling |
