@@ -1,4 +1,4 @@
-"""Workflow 01: small context, token budget and rule checks (num_ctx 8192).
+"""Workflow 01: small context, token budget and rule checks (num_ctx 8192, schema v3).
 
 The JavaScript of the Code nodes is run with `node` through a harness that stands in for
 n8n's `$input`, `$runIndex` and `$()`. The comments are the real thread of #107, where
@@ -124,9 +124,11 @@ def test_revision_3_gets_only_the_latest_spec_as_json_and_both_comments(tmp_path
     assert "<!-- smedjen:spec" not in text  # no rendered Markdown, no old spec
     spec = latest_spec(req)
     assert spec["title"] == "Monthly budget and dashboard"
-    assert len(spec["unit_checks"]) == 14 and len(spec["manual_check"]) == 1
-    assert spec["unit_checks"][0]["test_file"] == "mybudget/tests/budget.test.js"
-    assert spec["unit_checks"][0]["test_name"] == "budget is saved with the correct month as the key"
+    # Revision 2 was rendered before schema v3: its test paths read back as "test", no paths kept
+    acs = spec["acceptance_criteria"]
+    assert [a["check"] for a in acs] == ["test"] * 14 + ["manual"]
+    assert set(acs[0]) == {"given", "when", "then", "check"}
+    assert "unit_checks" not in spec and "test_plan" not in spec
     assert spec["out_of_scope"][-1] == "Deleting a budget"
     assert spec["constraints"] == []  # the standard constraints are n8n's, not sent back
     assert spec["questions"] == []
@@ -179,82 +181,133 @@ def test_a_prompt_that_cannot_fit_is_not_sent(tmp_path):
     assert "too large for the model's context" in req["error"]
 
 
+def test_a_prompt_and_schema_from_before_v3_are_not_sent(tmp_path):
+    data = {
+        "Config": config(),
+        "Classify issues": [{"branch": "B", "number": 107, "title": ISSUE["title"], "body": ISSUE["body"],
+                             "issue_list": "#107 x (Refining)", "issue_list_open": "#107 x (Refining)", "known": []}],
+        "Get comments (B)": [],
+        "Get system prompt": {"data": "old prompt"},
+        "Get schema": {"data": json.dumps({"type": "object", "properties": {"unit_checks": {"type": "array"}}})},
+    }
+    req = run(tmp_path, "Build request", data)[0]
+    assert req["tooBig"] is False
+    assert 'do not match workflow 01 (schema v3 with acceptance_criteria)' in req["error"]
+
+
+def test_the_v3_prompt_names_no_implementation_details():
+    text = PROMPT.read_text(encoding="utf-8")
+    assert "WHAT and WHY, not HOW" in text
+    for word in ("income.js", "loadIncomes", "unit_checks", "test_plan", "storage object", "SOURCE POINTS"):
+        assert word not in text, word
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    assert schema["properties"]["acceptance_criteria"]["items"]["properties"]["check"]["enum"] == ["test", "manual"]
+    assert "maxItems" not in schema["properties"]["acceptance_criteria"]  # Jacob's feedback may ask for more
+
+
 def test_prompt_fits_node_routes_a_too_large_prompt_to_the_failure_notice():
     wf = workflow()
     n = {x["name"]: x for x in wf["nodes"]}["Prompt fits?"]
-    assert n["parameters"]["conditions"]["conditions"][0]["leftValue"] == "={{ !$json.tooBig }}"
+    # Any error from Build request (too large, or prompt/schema not v3) stops before Ollama
+    assert n["parameters"]["conditions"]["conditions"][0]["leftValue"] == "={{ !$json.error }}"
     c = wf["connections"]
     assert c["Spec already posted?"]["main"][1] == [{"node": "Prompt fits?", "type": "main", "index": 0}]
     assert c["Prompt fits?"]["main"][0][0]["node"] == "Ollama chat"
     assert c["Prompt fits?"]["main"][1][0]["node"] == "Notice not posted yet?"
 
 
-# ---------- Parse spec: schema v2 and rule checks ----------
+# ---------- Parse spec: schema v3 and the two rule checks ----------
 
-def unit(name, call="loadBudget(storage)", file="mybudget/tests/budget.test.js"):
-    return {"test_file": file, "test_name": name, "given": "a storage with a budget", "call": call, "expect": "the budget"}
+def crit(then="the budget is shown", check="test", when="Jacob saves 3000 kr for 2026-12"):
+    return {"given": "no budget for 2026-12", "when": when, "then": then, "check": check}
 
 
-def answer(units, manual=(), feedback=(), **extra):
+def answer(acs, feedback=(), **extra):
     spec = {"applied_feedback": list(feedback), "title": "t", "goal": "g", "why": "w", "context": "c",
-            "requirements": ["r"], "constraints": [], "unit_checks": list(units),
-            "manual_check": [{"action": m, "expect": "it shows"} for m in manual],
-            "test_plan": "p", "depends_on": [], "out_of_scope": [], "questions": [], "size": "S", "advice": "a"}
+            "requirements": ["r"], "acceptance_criteria": list(acs), "constraints": [], "out_of_scope": [],
+            "questions": [], "depends_on": [], "size": "S", "advice": "a"}
     spec.update(extra)
     return {"message": {"content": json.dumps(spec)}, "prompt_eval_count": 3500, "eval_count": 1200}
 
 
-def parse(tmp_path, resp, run_index=0, has_feedback=False):
-    return run(tmp_path, "Parse spec", {"input": resp, "runIndex": run_index, "Build request": {"hasFeedback": has_feedback}})[0]
+def parse(tmp_path, resp, run_index=0, has_feedback=False, feedback_given=None):
+    req = {"hasFeedback": has_feedback, "feedbackGiven": has_feedback if feedback_given is None else feedback_given}
+    return run(tmp_path, "Parse spec", {"input": resp, "runIndex": run_index, "Build request": req})[0]
 
 
-def test_a_clean_spec_passes_and_becomes_acceptance_criteria(tmp_path):
-    out = parse(tmp_path, answer([unit("a"), unit("b", call="`saveBudget(storage, '2026-12', 3000)`")], manual=["open Dashboard"]))
+def test_a_clean_spec_passes_with_the_manual_criterion_last(tmp_path):
+    out = parse(tmp_path, answer([crit("the page shows it", "manual"), crit("a"), crit("b")]))
     assert out["ok"] is True and out["warnings"] == []
     assert out["tokens"] == {"in": 3500, "out": 1200}
     acs = out["spec"]["acceptance_criteria"]
-    assert [a["id"] for a in acs] == ["AC1", "AC2", "AC3"]
-    assert acs[0]["check"] == "mybudget/tests/budget.test.js::a"
-    assert acs[1]["when"] == "`saveBudget(storage, '2026-12', 3000)`"
-    assert acs[2]["check"] == "manual: in the browser" and acs[2]["when"] == "open Dashboard"
+    assert [(a["id"], a["check"]) for a in acs] == [("AC1", "test"), ("AC2", "test"), ("AC3", "manual")]
+    assert acs[2]["then"] == "the page shows it"
 
 
-@pytest.mark.parametrize("units, manual, reason", [
-    ([unit(f"t{i}") for i in range(8)], [], "8 unit checks; use at most 7"),
-    ([unit("a")], ["one", "two"], "2 manual checks; at most one is allowed"),
-    ([unit("a", call="the budget is loaded")], [], '"call" must be a function call such as loadIncomes(storage), not: the budget is loaded'),
-    ([unit("a", file="mybudget/tests/smoke.test.js")], [], "test_file must be a mybudget/tests/<module>.test.js file (not smoke.test.js): mybudget/tests/smoke.test.js"),
-    ([unit("same"), unit("`Same`")], [], "test names are not unique: same"),
+def test_criteria_in_plain_words_need_no_function_call(tmp_path):
+    """A #85-style layout task: no function, no test file, nothing about implementation."""
+    out = parse(tmp_path, answer([crit("the sidebar lists Dashboard, Indtægter, Udgifter and Kategorier", "manual",
+                                       when="Jacob opens MyBudget")]))
+    assert out["ok"] is True and out["warnings"] == []
+
+
+@pytest.mark.parametrize("tests, manual, reason", [
+    (8, 0, "8 automatic criteria (the standard limit is 7); use at most 7 automatic and 1 manual"),
+    (1, 2, "2 manual criteria (the standard limit is 1); use at most 7 automatic and 1 manual"),
 ])
-def test_a_rule_break_gets_a_retry_with_the_reason(tmp_path, units, manual, reason):
-    out = parse(tmp_path, answer(units, manual))
+def test_above_the_limit_without_feedback_gets_a_retry(tmp_path, tests, manual, reason):
+    acs = [crit(f"t{i}") for i in range(tests)] + [crit(f"m{i}", "manual") for i in range(manual)]
+    out = parse(tmp_path, answer(acs))
     assert out["ok"] is False and out["attempt"] == 1
     assert out["error"] == "rule check: " + reason
 
 
+def test_the_limit_is_an_upper_limit_not_a_target(tmp_path):
+    assert parse(tmp_path, answer([crit("only one")]))["ok"] is True
+
+
+def test_above_the_limit_after_jacobs_feedback_is_kept_with_a_note(tmp_path):
+    acs = [crit(f"t{i}") for i in range(9)]
+    out = parse(tmp_path, answer(acs, feedback=[{"point": "Add AC8 and AC9", "change": "Added"}]), has_feedback=True)
+    assert out["ok"] is True and out["attempt"] == 1  # no retry that could drop what he asked for
+    assert len(out["spec"]["acceptance_criteria"]) == 9
+    assert out["warnings"] == ["9 automatic criteria (the standard limit is 7). Fine if your feedback asked for it"]
+
+
 def test_new_feedback_must_be_answered_in_applied_feedback(tmp_path):
-    out = parse(tmp_path, answer([unit("a")]), has_feedback=True)
+    out = parse(tmp_path, answer([crit()]), has_feedback=True)
     assert out["error"] == "rule check: Jacob gave new feedback but applied_feedback is empty"
-    ok = parse(tmp_path, answer([unit("a")], feedback=[{"point": "Remove AC15", "change": "Removed deleting"}]), has_feedback=True)
+    ok = parse(tmp_path, answer([crit()], feedback=[{"point": "Remove AC15", "change": "Removed deleting"}]), has_feedback=True)
     assert ok["ok"] is True and ok["spec"]["applied_feedback"][0]["point"] == "Remove AC15"
 
 
 def test_a_rule_break_on_the_retry_is_posted_with_a_warning(tmp_path):
-    out = parse(tmp_path, answer([unit("a")], ["one", "two"]), run_index=1)
+    out = parse(tmp_path, answer([crit(), crit("a", "manual"), crit("b", "manual")]), run_index=1)
     assert out["ok"] is True and out["attempt"] == 2
-    assert out["warnings"] == ["2 manual checks; at most one is allowed"]
+    assert out["warnings"] == ["2 manual criteria (the standard limit is 1); use at most 7 automatic and 1 manual"]
 
 
 def test_an_empty_field_still_fails_after_two_attempts(tmp_path):
-    resp = answer([{**unit("a"), "call": ""}])
-    assert parse(tmp_path, resp)["error"] == "an item in unit_checks has no call"
+    resp = answer([{**crit(), "then": ""}])
+    assert parse(tmp_path, resp)["error"] == "an item in acceptance_criteria has no then"
     out = parse(tmp_path, resp, run_index=1)
     assert out["ok"] is False
-    assert out["error"] == "2 attempts failed. Last error: an item in unit_checks has no call"
+    assert out["error"] == "2 attempts failed. Last error: an item in acceptance_criteria has no then"
 
 
-def test_no_unit_checks_is_a_broken_answer(tmp_path):
-    assert parse(tmp_path, answer([]))["error"] == "unit_checks is empty"
+@pytest.mark.parametrize("acs, error", [
+    ([], "acceptance_criteria is empty"),
+    ([{**crit(), "check": "unit"}], 'check must be "test" or "manual"'),
+])
+def test_broken_criteria_are_a_broken_answer(tmp_path, acs, error):
+    assert parse(tmp_path, answer(acs))["error"] == error
+
+
+def test_implementation_details_are_not_checked_any_more(tmp_path):
+    """No function-call regex, test file or unique test name rule: those are the coding agent's."""
+    code = nodes()["Parse spec"]["parameters"]["jsCode"]
+    for gone in ("must be a function call", "test_file", "not unique", "covers", "not_covered"):
+        assert gone not in code, gone
 
 
 # ---------- Build retry and Render spec ----------
@@ -269,44 +322,47 @@ def test_the_retry_does_not_send_the_rejected_answer_back(tmp_path):
     assert all(m["content"] != "{...}" for m in msgs)
 
 
-def test_render_shows_warnings_real_tokens_and_what_was_left_out(tmp_path):
-    spec = parse(tmp_path, answer([unit("a")], feedback=[{"point": "Remove deleting", "change": "AC15 removed"}]),
-                 has_feedback=True)["spec"]
+def render_md(tmp_path, spec, rev=1, warnings=(), trimmed=(), attempt=1):
     data = {
         "Config": config(),
-        "Build request": {"number": 107, "rev": 3, "startedAt": 0, "lastCommentId": None, "trimmed": ["closed issues"],
+        "Build request": {"number": 107, "rev": rev, "startedAt": 0, "lastCommentId": None, "trimmed": list(trimmed),
                           "body": {"model": "qwen3:14b", "options": {"num_ctx": 8192}}},
         "Classify issues": [{"branch": "B", "known": [{"number": 107, "state": "Refining"}]}],
-        "input": {"spec": spec, "attempt": 2, "warnings": ["9 acceptance criteria; use at most 8"], "tokens": {"in": 3512, "out": 1890}},
+        "input": {"spec": spec, "attempt": attempt, "warnings": list(warnings), "tokens": {"in": 3512, "out": 1890}},
     }
-    md = run(tmp_path, "Render spec", data)[0]["comment"]
-    assert "> ⚠️ **n8n check:** 9 acceptance criteria; use at most 8. Check these points before you approve." in md
+    return run(tmp_path, "Render spec", data)[0]["comment"]
+
+
+def test_render_shows_warnings_real_tokens_and_what_was_left_out(tmp_path):
+    spec = parse(tmp_path, answer([crit()], feedback=[{"point": "Remove deleting", "change": "AC15 removed"}]),
+                 has_feedback=True)["spec"]
+    md = render_md(tmp_path, spec, rev=3, warnings=["9 automatic criteria"], trimmed=["closed issues"], attempt=2)
+    assert "> ⚠️ **n8n check:** 9 automatic criteria. Check these points before you approve." in md
     footer = md.splitlines()[-1]
     assert "· tokens 3512 in + 1890 out / 8192 ·" in footer
     assert footer.endswith("· left out to fit: closed issues</sub>")
     assert "### Changes from your feedback\n- Remove deleting → AC15 removed\n" in md
-    assert "| AC1 | a storage with a budget | `loadBudget(storage)` | the budget | `mybudget/tests/budget.test.js::a` |" in md
+    assert "| AC1 | no budget for 2026-12 | Jacob saves 3000 kr for 2026-12 | the budget is shown | Automatic test |" in md
 
 
-def test_a_rendered_v2_spec_reads_back_as_v2_json_for_the_next_revision(tmp_path):
-    spec = parse(tmp_path, answer([unit("a"), unit("b", call="monthSummary(3000, 2500)")], manual=["open Dashboard"]))["spec"]
-    data = {
-        "Config": config(),
-        "Build request": {"number": 107, "rev": 1, "startedAt": 0, "lastCommentId": None, "trimmed": [],
-                          "body": {"model": "qwen3:14b", "options": {"num_ctx": 8192}}},
-        "Classify issues": [{"branch": "B", "known": [{"number": 107, "state": "Refining"}]}],
-        "input": {"spec": spec, "attempt": 1, "warnings": [], "tokens": {"in": 1, "out": 1}},
-    }
-    md = run(tmp_path, "Render spec", data)[0]["comment"]
+def test_a_rendered_v3_spec_reads_back_as_v3_json_for_the_next_revision(tmp_path):
+    a = answer([crit("a"), crit("b"), crit("the page shows it", "manual")],
+               constraints=["Keep the existing income data."], out_of_scope=["Deleting a budget"],
+               questions=["Which currency?"], size="M", advice="Split if it grows.")
+    spec = parse(tmp_path, a)["spec"]
+    md = render_md(tmp_path, spec)
     comments = [{"id": 1, "created_at": "2026-12-10T10:00:00Z", "user": {"login": HUMAN}, "body": md},
                 {"id": 2, "created_at": "2026-12-10T11:00:00Z", "user": {"login": HUMAN}, "body": "Please rename AC2."}]
     req = build(tmp_path, comments)
-    assert req["hasFeedback"] is True
+    assert req["hasFeedback"] is True and req["feedbackGiven"] is True
     back = json.loads(user_text(req).split("LATEST SPEC (revision 1, as JSON):\n", 1)[1].split("\n", 1)[0])
-    assert back["unit_checks"][1] == {"test_file": "mybudget/tests/budget.test.js", "test_name": "b",
-                                      "given": "a storage with a budget", "call": "monthSummary(3000, 2500)", "expect": "the budget"}
-    assert back["manual_check"] == [{"action": "open Dashboard", "expect": "it shows"}]
-    assert "acceptance_criteria" not in back
+    assert back == {"title": "t", "goal": "g", "why": "w", "context": "c", "requirements": ["r"],
+                    "acceptance_criteria": [
+                        {"given": "no budget for 2026-12", "when": "Jacob saves 3000 kr for 2026-12", "then": "a", "check": "test"},
+                        {"given": "no budget for 2026-12", "when": "Jacob saves 3000 kr for 2026-12", "then": "b", "check": "test"},
+                        {"given": "no budget for 2026-12", "when": "Jacob saves 3000 kr for 2026-12", "then": "the page shows it", "check": "manual"}],
+                    "constraints": ["Keep the existing income data."], "out_of_scope": ["Deleting a budget"],
+                    "questions": ["Which currency?"], "size": "M", "advice": "Split if it grows."}
 
 
 def test_failure_notice_uses_the_error_text():

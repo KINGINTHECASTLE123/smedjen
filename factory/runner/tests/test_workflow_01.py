@@ -1,4 +1,4 @@
-"""Workflow 01 for MyBudget: Config and Render spec accept JavaScript product tasks.
+"""Workflow 01 for MyBudget: Config and Render spec (schema v3: criteria marked test or manual).
 
 Render spec's JavaScript is run with `node` through a small harness that stands in for
 n8n's `$input` and `$()`, with Config read from the workflow JSON. The workflow is
@@ -52,14 +52,14 @@ def config(wf):
     return out
 
 
-def spec(checks, constraints=(), requirements=("Add sumExpenses(expenses) to mybudget/js/budget.js.",)):
+def spec(checks, constraints=(), requirements=("Show the sum of all expenses.",)):
     return {
         "title": "Sum of expenses", "goal": "g", "why": "w", "context": "c",
         "requirements": list(requirements), "constraints": list(constraints),
         "acceptance_criteria": [
             {"id": f"AC{i + 1}", "given": "a", "when": "b", "then": "c", "check": c} for i, c in enumerate(checks)
         ],
-        "test_plan": "Create the test file.", "depends_on": [], "out_of_scope": [], "questions": [],
+        "applied_feedback": [], "depends_on": [], "out_of_scope": [], "questions": [],
         "size": "S", "advice": "none",
     }
 
@@ -86,82 +86,40 @@ def section(md, title):
     return md.split(f"### {title}\n", 1)[1].split("\n### ", 1)[0]
 
 
-def test_js_product_task(tmp_path):
-    out = render(tmp_path, spec(["mybudget/tests/budget.test.js::sums all expenses"]))
+def test_product_task_with_automatic_and_manual_criteria(tmp_path):
+    out = render(tmp_path, spec(["test", "manual"]))
 
     assert out["kind"] == "product"
     md = out["comment"]
     assert "kind=product" in md.splitlines()[0]
     assert "- Plain HTML, CSS and JavaScript only: no npm packages, build step or CDN." in md
     assert "- Do not modify anything under factory/ or .github/." in md
-    assert "| AC1 | a | b | c | `mybudget/tests/budget.test.js::sums all expenses` |" in md
-    assert f"Run: `{NODE_CMD}`" in section(md, "Test plan")
+    assert "| AC1 | a | b | c | Automatic test |" in md
+    assert "| AC2 | a | b | c | Manual |" in md
+    assert f"_Automatic criteria run with `{NODE_CMD}`. The coding agent chooses" in md
     assert section(md, "Questions for Jacob").strip() == "_None._"
 
 
-def test_bare_js_test_file_gets_the_product_folder(tmp_path):
-    out = render(tmp_path, spec(["budget.test.js::sums all expenses", "tests/budget.test.js::empty list gives 0"]))
-
-    md = out["comment"]
-    assert out["kind"] == "product"
-    assert "`mybudget/tests/budget.test.js::sums all expenses`" in md
-    assert "`mybudget/tests/budget.test.js::empty list gives 0`" in md
-    assert "test paths completed by n8n" in md
-
-
-def test_node_prefix_and_backticks_are_stripped(tmp_path):
-    out = render(tmp_path, spec(["`node --test mybudget/tests/budget.test.js::sums all expenses`"]))
-
-    assert out["kind"] == "product"
-    assert "| `mybudget/tests/budget.test.js::sums all expenses` |" in out["comment"]
-
-
-def test_manual_check_is_a_product_check_without_backticks(tmp_path):
-    out = render(tmp_path, spec([
-        "mybudget/tests/budget.test.js::sums all expenses",
-        "manual: open the dashboard and see the sidebar on the left",
-    ]))
-
-    md = out["comment"]
-    assert out["kind"] == "product"
-    assert "| AC2 | a | b | c | manual: open the dashboard and see the sidebar on the left |" in md
-    assert section(md, "Questions for Jacob").strip() == "_None._"
-
-
-def test_factory_task_is_unchanged(tmp_path):
-    out = render(tmp_path, spec(["factory/runner/tests/test_app.py::test_health"], requirements=("Add GET /health.",)))
-
-    md = out["comment"]
-    assert out["kind"] == "factory"
-    assert "- Only add or change files under factory/runner/." in md
-    assert "- Do not modify mybudget/ or .github/." in md
-    assert "`factory/runner/tests/test_app.py::test_health`" in md
-    assert f"Run: `{PYTEST_CMD}`" in section(md, "Test plan")
-
-
-def test_mixed_locations_use_product_rules_and_ask(tmp_path):
-    out = render(tmp_path, spec([
-        "mybudget/tests/budget.test.js::sums all expenses",
-        "factory/runner/tests/test_app.py::test_health",
-    ]))
-
-    assert out["kind"] == "product"
-    questions = section(out["comment"], "Questions for Jacob")
-    assert "Is this a product task (mybudget/) or a factory task (factory/runner/)?" in questions
+def test_spec_has_no_test_plan_or_coverage_and_the_v3_section_order(tmp_path):
+    md = render(tmp_path, spec(["test"]))["comment"]
+    heads = [l[4:] for l in md.splitlines() if l.startswith("### ")]
+    assert heads == ["Context", "Requirements", "Acceptance criteria", "Constraints", "Dependencies",
+                     "Out of scope", "Questions for Jacob", "Size and advice"]
+    assert "Test plan" not in md and "Coverage" not in md
 
 
 def test_models_own_standard_rules_are_dropped_but_task_rules_kept(tmp_path):
     out = render(tmp_path, spec(
-        ["mybudget/tests/budget.test.js::sums all expenses"],
-        constraints=["Do not use npm packages.", "Do not touch the DOM in budget.js."],
-        requirements=["Export sumExpenses from mybudget/js/budget.js; do not read localStorage in it."],
+        ["test"],
+        constraints=["Do not use npm packages.", "Do not change how income is stored."],
+        requirements=["Show the total of all expenses.", "Only use npm packages that are installed."],
     ))
 
     md = out["comment"]
     constraints = section(md, "Constraints")
     assert "Do not use npm packages." not in constraints
-    assert "- Do not touch the DOM in budget.js." in constraints
-    assert "1. Export sumExpenses from mybudget/js/budget.js; do not read localStorage in it." in section(md, "Requirements")
+    assert "- Do not change how income is stored." in constraints
+    assert section(md, "Requirements").strip() == "1. Show the total of all expenses."
 
 
 def test_only_config_values_and_render_spec_changed():
