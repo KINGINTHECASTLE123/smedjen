@@ -72,8 +72,8 @@ def test_model_sees_open_and_relevant_closed_issues_but_dependencies_see_all(tmp
         issue(4, "closed", reason="not_planned", title="Tournament data model"),
         issue(21, "closed", labels=["carcost", "Done"], reason="completed", title="Car data model"),
         issue(96, "closed", labels=["Done"], reason="completed", title="Register income"),
-        issue(107, labels=["Refining"], title="Monthly budget and dashboard"),
-        issue(109, labels=["Ready for approval"], title="Chart of spending by category"),
+        issue(107, labels=["MyBudget", "Refining"], title="Monthly budget and dashboard"),
+        issue(109, labels=["MyBudget", "Ready for approval"], title="Chart of spending by category"),
     ]
     out = run(tmp_path, "Classify issues", {"Config": config(), "input": issues})
     b = next(o for o in out if o["branch"] == "B")
@@ -89,6 +89,72 @@ def test_model_sees_open_and_relevant_closed_issues_but_dependencies_see_all(tmp
         "#109 Chart of spending by category (Ready for approval)",
     ]
     assert [k["number"] for k in b["known"]] == [4, 21, 96, 107, 109]
+
+
+# ---------- Scope: only MyBudget issues are worked on ----------
+
+def classify(tmp_path, issues):
+    return run(tmp_path, "Classify issues", {"Config": config(), "input": issues})
+
+
+def test_the_scope_label_is_mybudget():
+    assert config()["scope_label"] == "MyBudget"
+
+
+@pytest.mark.parametrize("state, branch", [("Ideas", "A"), ("Refining", "B"), ("Ready for approval", "C"), ("Waiting for you", "D")])
+def test_a_mybudget_issue_enters_every_branch(tmp_path, state, branch):
+    out = classify(tmp_path, [issue(110, labels=["MyBudget", state])])
+    assert [(o["branch"], o["number"]) for o in out] == [(branch, 110)]
+
+
+@pytest.mark.parametrize("state", ["Ideas", "Refining", "Ready for approval", "Waiting for you"])
+def test_an_issue_without_the_scope_label_is_ignored(tmp_path, state):
+    assert classify(tmp_path, [issue(110, labels=[state])]) == []
+
+
+def test_a_factory_issue_never_enters_refinement_even_before_an_older_mybudget_one(tmp_path):
+    issues = [issue(111, labels=["Ideas"], title="Runner: retry a failed push"),
+              issue(112, labels=["Refining"], title="03: show the runner log"),
+              issue(113, labels=["MyBudget", "Ideas"], title="Export the month as CSV"),
+              issue(114, labels=["MyBudget", "Refining"], title="Edit an expense")]
+    out = classify(tmp_path, issues)
+    assert [(o["branch"], o["number"]) for o in out] == [("A", 113), ("B", 114)]
+
+
+def test_only_issues_cannot_pull_a_factory_issue_into_scope(tmp_path):
+    cfg = {**config(), "only_issues": "111"}
+    out = run(tmp_path, "Classify issues", {"Config": cfg, "input": [issue(111, labels=["Ideas"])]})
+    assert out == []
+
+
+def test_an_out_of_scope_issue_gets_no_label_change_from_a_reply(tmp_path):
+    """A factory issue in Ready for approval with a newer comment from Jacob stays where it is."""
+    issues = [issue(111, labels=["Ready for approval"]), issue(107, labels=["MyBudget", "Ready for approval"])]
+    targets = classify(tmp_path, issues)
+    comment = lambda n, cid, at, body: {"id": cid, "issue_url": f"https://api.github.com/repos/x/y/issues/{n}",
+                                        "created_at": at, "user": {"login": HUMAN}, "body": body}
+    thread = [comment(n, n * 10 + k, at, body) for n in (111, 107) for k, (at, body) in enumerate([
+        ("2026-12-10T10:00:00Z", "<!-- smedjen:spec rev=1 depends= size=S kind=product -->\n## Spec"),
+        ("2026-12-10T11:00:00Z", "Please change AC1.")])]
+    out = run(tmp_path, "Find new replies", {"Config": config(), "Classify issues": targets, "input": thread})
+    assert out == [{"issue_number": 107, "state": "Refining"}]
+
+
+def test_every_label_change_in_01_comes_after_classify_issues():
+    """The scope filter is in Classify issues; every Set state node is downstream of it."""
+    wf = workflow()
+    conn = wf["connections"]
+    seen, todo = set(), ["Classify issues"]
+    while todo:
+        n = todo.pop()
+        for outs in conn.get(n, {}).get("main", []):
+            for e in outs or []:
+                if e["node"] not in seen:
+                    seen.add(e["node"]); todo.append(e["node"])
+    setters = [n["name"] for n in wf["nodes"] if n["name"].startswith("Set state")]
+    assert setters and all(s in seen for s in setters)
+    upstream = {"Every 2 minutes", "Config", "Get issues"}
+    assert {n for n in conn if n not in seen and n != "Classify issues"} == upstream
 
 
 # ---------- Build request: latest spec as JSON, feedback, token budget ----------
@@ -371,7 +437,36 @@ def test_a_rendered_v3_spec_reads_back_as_v3_json_for_the_next_revision(tmp_path
                         {"given": "no budget for 2026-12", "when": "Jacob saves 3000 kr for 2026-12", "then": "b", "check": "test"},
                         {"given": "no budget for 2026-12", "when": "Jacob saves 3000 kr for 2026-12", "then": "the page shows it", "check": "manual"}],
                     "constraints": ["Keep the existing income data."], "out_of_scope": ["Deleting a budget"],
-                    "questions": ["Which currency?"], "size": "M", "advice": "Split if it grows."}
+                    "questions": ["Which currency?"], "depends_on": [], "size": "M", "advice": "Split if it grows."}
+
+
+def test_dependencies_survive_a_revision(tmp_path):
+    """depends_on is written into the marker by Render spec and read back by Build request."""
+    spec = parse(tmp_path, answer([crit()], depends_on=[96, 102, 107]))["spec"]
+    data = {
+        "Config": config(),
+        "Build request": {"number": 109, "rev": 1, "startedAt": 0, "lastCommentId": None, "trimmed": [],
+                          "body": {"model": "qwen3:14b", "options": {"num_ctx": 8192}}},
+        "Classify issues": [{"branch": "B", "known": [{"number": 96, "state": "closed"}, {"number": 102, "state": "closed"},
+                                                      {"number": 107, "state": "Ready for approval"},
+                                                      {"number": 109, "state": "Refining"}]}],
+        "input": {"spec": spec, "attempt": 1, "warnings": [], "tokens": {"in": 1, "out": 1}},
+    }
+    md = run(tmp_path, "Render spec", data)[0]["comment"]
+    assert md.splitlines()[0] == "<!-- smedjen:spec rev=1 depends=96,102,107 size=S kind=product -->"
+    comments = [{"id": 1, "created_at": "2026-12-10T10:00:00Z", "user": {"login": HUMAN}, "body": md},
+                {"id": 2, "created_at": "2026-12-10T11:00:00Z", "user": {"login": HUMAN}, "body": "Please rename AC1."}]
+    back = latest_spec_of(build(tmp_path, comments), 1)
+    assert back["depends_on"] == [96, 102, 107]
+
+
+def test_dependencies_are_read_from_an_old_v2_spec_too(tmp_path):
+    back = latest_spec(build(tmp_path, COMMENTS[:4]))
+    assert back["depends_on"] == [85, 96, 102]
+
+
+def latest_spec_of(req, rev):
+    return json.loads(user_text(req).split(f"LATEST SPEC (revision {rev}, as JSON):\n", 1)[1].split("\n", 1)[0])
 
 
 def test_failure_notice_uses_the_error_text():

@@ -10,7 +10,7 @@
 - **Coding agent**: Claude Code headless (`claude -p --model claude-opus-5-5 --strict-mcp-config`, so no MCP servers; `sonnet` only as fallback when usage limits hit), prompt `factory/prompts/agent-task.md`.
 
 ## State labels (exactly one per open issue)
-`Ideas` → `Refining` → `Ready for approval` → `Approved` → `Building` → `Your QA` → `Done`, plus `Waiting for you` and `Stuck`. Extra label: `Flagged`. Only Jacob sets `Approved` and merges. n8n changes labels only via `00-set-state`.
+`Ideas` → `Refining` → `Ready for approval` → `Approved` → `Building` → `Your QA` → `Done`, plus `Waiting for you` and `Stuck`. Extra label: `Flagged`. Scope label: `MyBudget`; workflow 01 refines only issues with it. Factory tasks get no scope label and are built directly with Claude Code in VS Code. Only Jacob sets `Approved` and merges. n8n changes labels only via `00-set-state`.
 
 ## Conventions
 - Branch per task: `issue-N`. PR title `#N: <title>`, body contains `Closes #N`.

@@ -554,6 +554,7 @@ All exported to `factory/n8n/workflows/*.json`. After a PR changes one, you impo
 ### 01 Refine (Ideas → Refining → Ready for approval; replies)
 
 - Trigger: Schedule, every 2 min.
+- Scope (10 Dec): only open issues with the label `MyBudget` (Config `scope_label`) are worked on, in every branch. The filter is in Classify issues, before any label change. Factory issues get no `MyBudget` label: Jacob builds them directly with Claude Code in VS Code, so 01 never picks them up.
 - Branch A (pick up): GET open issues label `Ideas`, author = human → oldest one → Set state `Refining`.
 - Branch B (refine): GET open issues label `Refining` → oldest one → GET its comments → GET all issues (number, title, state label) → Code: build user message, compute `rev` → HTTP POST Ollama `/api/chat` (`stream:false`, `think:false`, `format` = schema) → Code: `JSON.parse`, check required fields; on failure, retry once with the parse error appended; on second failure, comment `<!-- smedjen:status -->` "AI step failed, will retry" and stop (issue stays in `Refining`) → Code: render Markdown → POST comment → Set state `Ready for approval`.
 - Branch C (feedback): GET issues `Ready for approval` → for each, comments → Code: newest human comment newer than newest spec marker? → Set state `Refining`.

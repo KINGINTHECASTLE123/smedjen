@@ -144,7 +144,11 @@ def fetch(_args):
 # ---------- one replay ----------
 
 def build(v, case):
-    cls = node(v["code"]["Classify issues"], {"Config": v["config"], "input": case["issues"]})
+    issues = case["issues"]
+    if v["config"].get("scope_label"):  # since refine-v3: only issues with the scope label are refined
+        scope = {"name": v["config"]["scope_label"]}
+        issues = [i | {"labels": i["labels"] + [scope]} if i["number"] == case["issue"] else i for i in issues]
+    cls = node(v["code"]["Classify issues"], {"Config": v["config"], "input": issues})
     b = [o for o in cls if o["branch"] == "B" and o["number"] == case["issue"]]
     req = node(v["code"]["Build request"], {
         "Config": v["config"], "Classify issues": b, "Get comments (B)": case["thread"],
