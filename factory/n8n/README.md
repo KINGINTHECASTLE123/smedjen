@@ -9,11 +9,11 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 
 | File | n8n id | Trigger | Status |
 |------|--------|---------|--------|
-| `00-set-state.json` | `WcGWbQ4rOyMFPPo3` | Execute Workflow Trigger (`issue_number`, `state`) | built |
-| `01-refine.json` | `EWkY5jvRGrrViU4N` | Schedule, every 2 min | built, **inactive** (test by hand with "Execute workflow") |
-| `02-start-task.json` | `Sm02StartTask001` | Schedule, every 2 min | built (`manual` and `auto`), **inactive** |
-| `03-collect-results.json` | `Sm03CollectRes01` | Schedule, every minute | built (Basic B), **inactive** |
-| `04-track-prs.json` | `Sm04TrackPRs0001` | Schedule, every 2 min | built, **inactive** |
+| `00-set-state.json` | `WcGWbQ4rOyMFPPo3` | Execute Workflow Trigger (`issue_number`, `state`) | active; always returns one item (`issue_number`, `state`) |
+| `01-refine.json` | `EWkY5jvRGrrViU4N` | Schedule, every 2 min | active |
+| `02-start-task.json` | `Sm02StartTask001` | Schedule, every 2 min | active (`auto`) |
+| `03-collect-results.json` | `Sm03CollectRes01` | Schedule, every minute | active |
+| `04-track-prs.json` | `Sm04TrackPRs0001` | Schedule, every 2 min | active |
 
 01 to 04 call 00 by id. Importing into another n8n instance means re-selecting "00 Set state" in every `Set state: …` node.
 
@@ -33,8 +33,14 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `ollama_url`, `model` | `http://host.docker.internal:11434`, `qwen3:14b` | |
 | `prompt_ref` | `main` | branch/tag the prompt and schema are read from (`factory/prompts/refine-*.{md,json}`) |
 | `only_issues` | empty | limits which issues are worked on; empty = all |
-| `constraints_product`, `constraints_factory` | arrays | guard rails Render spec always puts in the spec, replacing the model's own versions |
-| `test_cmd_product`, `test_cmd_factory` | `node --test 'mybudget/tests/**/*.test.js'`, `python -m pytest factory/runner/tests -q` | appended to the test plan if missing; the first path ending in `/tests` is the test folder |
+| `scope_label` | `MyBudget` | only open issues with this label are refined; factory tasks have no scope label and are built directly in VS Code |
+| `state_labels` | array | the nine state labels |
+| `constraints_product` | array | guard rails Render spec always puts in the spec, replacing the model's own versions |
+| `constraints_factory` | array | no longer rendered (every spec is a product spec); Build request still strips these lines from the latest spec before sending it to the model |
+| `test_cmd_product` | `node --test 'mybudget/tests/**/*.test.js'` | shown under the acceptance criteria as the command the automatic criteria run with |
+| `test_cmd_factory` | `python -m pytest factory/runner/tests -q` | not used since refinement v3 |
+
+**Spec format (refinement v3).** The model writes WHAT and WHY: goal, why, requirements and acceptance criteria (Given, When, Then) with `check` "test" or "manual". It names no files, functions or test names; Claude Code decides HOW. Render spec numbers the criteria (tests first, manual last), shows "Checked by: Automatic test" or "Manual", inserts the standard constraints and the test command, and always writes `kind=product` into the marker. More than 7 automatic or 3 manual criteria gives a note in the spec, not a retry. Details: `PLAN.md` section 4.
 
 ## Config (02 Start task)
 
@@ -92,5 +98,3 @@ One GET of all issues and one of all PRs. Only PRs by `human_login` from a branc
 ## Basic A: `factory/scripts/manual_start.sh N`
 
 Run from the repo root after 02 has moved the issue to `Building`. It checks the issue (opened by `human_login`, open, `Building`), renders `.factory/prompt.md` from `factory/prompts/agent-task.md` with the newest spec and **all** of Jacob's comments without a marker, switches to `issue-N` (from `origin/main`, or the existing branch), and starts an interactive `claude --model claude-opus-5-5 --strict-mcp-config` session. Afterwards it shows `.factory/result.json` and the new commits and asks before it pushes `issue-N` and opens the PR (`#N: <title>`, `Closes #N`). `--dry-run` only renders the prompt.
-
-Task kind is decided by Render spec from where the acceptance-criteria tests live (`factory/` → factory, `mybudget/` → product; the test folders come from `test_cmd_product` / `test_cmd_factory`). A check `manual: ...` (a browser check for Jacob) counts as product and is shown without backticks. A bare test file (`test_x.py::t`, `x.test.js::name`, optionally with `tests/`) gets the folder the other checks use, otherwise the product folder, and the footer says "test paths completed by n8n". Mixed locations or a check that is not a test → product rules plus a question. The kind is written into the spec marker (`kind=`).
