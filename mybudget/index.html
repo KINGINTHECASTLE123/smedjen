@@ -29,12 +29,12 @@
         </form>
         <p id="budget-error" class="error" role="alert" hidden></p>
         <dl id="dashboard-numbers">
-          <dt>Indtægter</dt><dd id="dashboard-income"></dd>
-          <dt>Udgifter</dt><dd id="dashboard-spending"></dd>
-          <dt>Budget</dt><dd id="dashboard-budget"></dd>
-          <dt>Resterende budget</dt><dd id="dashboard-remaining"></dd>
+          <div class="figure"><dt>Indtægter</dt><dd id="dashboard-income"></dd></div>
+          <div class="figure"><dt>Udgifter</dt><dd id="dashboard-spending"></dd></div>
+          <div class="figure"><dt>Budget</dt><dd id="dashboard-budget"></dd></div>
+          <div class="figure"><dt>Resterende budget</dt><dd id="dashboard-remaining"></dd></div>
         </dl>
-        <p>Status: <strong id="dashboard-status"></strong></p>
+        <p class="budget-status">Status: <strong id="dashboard-status"></strong></p>
         <h2>Udgifter pr. kategori</h2>
         <div id="category-chart-box">
           <canvas id="category-chart" role="img" aria-label="Lagkagediagram over månedens udgifter pr. kategori"></canvas>
@@ -55,12 +55,14 @@
           <button type="button" id="income-cancel" hidden>Annuller</button>
         </form>
         <p id="income-error" class="error" role="alert" hidden></p>
-        <table id="income-table">
-          <thead>
-            <tr><th>Dato</th><th>Beskrivelse</th><th class="amount">Beløb</th><th></th></tr>
-          </thead>
-          <tbody id="income-list"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table id="income-table">
+            <thead>
+              <tr><th>Dato</th><th>Beskrivelse</th><th class="amount">Beløb</th><th></th></tr>
+            </thead>
+            <tbody id="income-list"></tbody>
+          </table>
+        </div>
       </section>
       <section id="udgifter" hidden>
         <h1>Udgifter</h1>
@@ -78,12 +80,14 @@
           <button type="button" id="expense-cancel" hidden>Annuller</button>
         </form>
         <p id="expense-error" class="error" role="alert" hidden></p>
-        <table id="expense-table">
-          <thead>
-            <tr><th>Dato</th><th>Kategori</th><th>Beskrivelse</th><th class="amount">Beløb</th><th></th></tr>
-          </thead>
-          <tbody id="expense-list"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table id="expense-table">
+            <thead>
+              <tr><th>Dato</th><th>Kategori</th><th>Beskrivelse</th><th class="amount">Beløb</th><th></th></tr>
+            </thead>
+            <tbody id="expense-list"></tbody>
+          </table>
+        </div>
       </section>
       <section id="kategorier" hidden>
         <h1>Kategorier</h1>
