@@ -36,14 +36,27 @@ Each open issue has exactly one state label:
 
 ## Results
 
+27 tasks have gone through the factory, each with an issue and a merged pull request: 10 for carcost, 7 for the factory itself and 10 for MyBudget. Four ran through Basic A (agent started by hand), 23 through Basic B (the runner), and the last seven with the agent in its sandbox.
+
 Six MyBudget tasks went through the current version of the factory (#107, #109, #114 to #117):
 
 - Every build passed on the first attempt, with no `Flagged` PRs.
-- Together the agent took 9.4 minutes and cost 3.35 USD.
-- MyBudget went from 28 to 61 tests.
+- Together the six runner jobs took 9.4 minutes (the agent plus the runner's own test run) and cost 3.35 USD (API-equivalent).
+- MyBudget went from 20 to 61 tests.
 - Every spec needed Jacob's feedback at least once, so the approval gate is a real check.
 
 The details are in [`docs/eval-log.md`](docs/eval-log.md). Until 9 December the product was carcost, a Python CLI. Its code is in the git history, and its issues are labelled `carcost`.
+
+## Where to find the deliverables
+
+| Deliverable | Where |
+|---|---|
+| Architecture diagram | [`docs/architecture.md`](docs/architecture.md) |
+| Specification template | [`PLAN.md`](PLAN.md) section 4 (rendered by workflow 01, node Render spec) |
+| Prompt for the AI step | [`factory/prompts/refine-system.md`](factory/prompts/refine-system.md) and [`refine-schema.json`](factory/prompts/refine-schema.json) |
+| n8n workflows and runner | [`factory/n8n/workflows/`](factory/n8n/workflows/), [`factory/runner/`](factory/runner/) |
+| Tasks run through the factory | the closed issues and their `#N: ...` pull requests; measurements in [`docs/eval-log.md`](docs/eval-log.md) |
+| Requirements, one by one | [`docs/requirements-checklist.md`](docs/requirements-checklist.md) |
 
 ## Running it
 

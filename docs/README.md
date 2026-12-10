@@ -2,8 +2,11 @@
 
 | File | Content |
 |------|---------|
-| `eval-log.md` | One row per task, plus baseline measurements |
-| `architecture.md` | The two Mermaid diagrams (planned) |
-| `spec-template.md` | The spec template (planned) |
-| `safety.md` | Safety and permissions, PLAN.md section 11 (planned) |
-| `report/` | Report draft, Markdown → PDF (planned) |
+| `architecture.md` | The architecture diagram (as built), the sandbox and the state machine |
+| `architecture.svg` | The architecture diagram as a picture (used in the report) |
+| `eval-log.md` | One section per task with timeline, findings and measurements |
+| `requirements-checklist.md` | Every requirement of the assignment, where it is built and where it is shown |
+| `refine-eval/` | The A/B/C replay evaluation of the refine prompt and the blind review of #107 |
+| `smedjen-flow.gif` | The animated flow in the top-level README |
+
+The specification template is in `PLAN.md` section 4. Safety and permissions are described in `factory/agent/README.md` (the sandbox) and `PLAN.md` section 11 (the permission table).
