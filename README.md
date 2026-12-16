@@ -36,13 +36,13 @@ Each open issue has exactly one state label:
 
 ## Results
 
-27 tasks have gone through the factory, each with an issue and a merged pull request: 10 for carcost, 7 for the factory itself and 10 for MyBudget. Four ran through Basic A (agent started by hand), 23 through Basic B (the runner), and the last seven with the agent in its sandbox.
+28 tasks have gone through the factory, each with an issue and a merged pull request: 10 for carcost, 7 for the factory itself and 11 for MyBudget. Four ran through Basic A (agent started by hand), 24 through Basic B (the runner), and the last eight with the agent in its sandbox.
 
-Six MyBudget tasks went through the current version of the factory (#107, #109, #114 to #117):
+Seven MyBudget tasks went through the current version of the factory (#107, #109, #114 to #117, #135):
 
-- Every build passed on the first attempt, with no `Flagged` PRs.
-- Together the six runner jobs took 9.4 minutes (the agent plus the runner's own test run) and cost 3.35 USD (API-equivalent).
-- MyBudget went from 20 to 61 tests.
+- Six were built in one agent run. In #135 the agent found that the spec contradicted two existing tests, stopped and asked; after Jacob's answer it finished, and the PR was `Flagged` because existing tests had changed.
+- Together the eight runner jobs took 11 minutes (the agent plus the runner's own test run) and cost 4.00 USD (API-equivalent).
+- MyBudget went from 20 to 68 tests.
 - Every spec needed Jacob's feedback at least once, so the approval gate is a real check.
 
 The details are in [`docs/eval-log.md`](docs/eval-log.md). Until 9 December the product was carcost, a Python CLI. Its code is in the git history, and its issues are labelled `carcost`.

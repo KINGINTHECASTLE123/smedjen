@@ -852,3 +852,30 @@ Notes on the numbers (checked against `state/runs.jsonl`, 10 Dec): "Agent minute
 | Opus builds from both spec and comments | #107 and #109: criteria missing in the spec still got tests from Jacob's comments | WHAT/WHY in the spec plus Jacob's comments is enough; the spec does not have to be perfect |
 | Every build passed on the first attempt | 6 of 6, 0 `Flagged`, 0 questions, 0 stuck; 9.4 agent minutes and 3.35 USD in total | the build step is the most reliable part of the factory |
 | The human still catches what tests cannot | #115 Safari cache, #117 look and layout, #116 a missing syntax check | QA in the browser is a real check, especially for styling |
+
+## MyBudget: #135, a spec that contradicts existing tests (16 Dec)
+
+#135 "Warn when spending is close to the budget" was a trial run after the clean-up of the repo (PRs #131 to #134). Claude proposed the idea and drafted the issue, and Jacob approved it. It was chosen on purpose: the new rule contradicts two existing tests, while n8n's standard constraint says "Do not change existing tests". The issue did not mention the conflict.
+
+| Step | Result |
+|---|---|
+| Spec rev 1 | 36 s, 1121 + 574 tokens; 5 automatic + 0 manual criteria, with the exact values from the issue |
+| Jacob's feedback | one manual criterion for the colour, the other five unchanged (written in Danish, in his own words) |
+| Spec rev 2 | 44 s, 1662 + 715 tokens; AC1 to AC5 unchanged, AC6 added as manual, no warning |
+| Attempt 1 | 0.5 min, 8 turns, 0.25 USD → `question`, no code changed |
+| Attempt 2 | 0.9 min, 24 turns, 0.40 USD → `done`, PR #136, `Your QA` + `Flagged` |
+| Jacob's answer → PR | about 4.5 minutes (17:25:02 to 17:29:33), mostly polling |
+
+**The question.** The agent read the code and the tests first and saw that AC3 (3000 of 3000 kr is "Tæt på budget") contradicted lines 53 and 100 in `budget.test.js`. It asked to change exactly those two assertions. The refinement step had not seen the conflict, and it could not: it never reads the code.
+
+**The answer had a slip.** Jacob wrote line 58 instead of 53. The agent compared the answer with its own earlier question, changed line 53 and said so in the PR. This works because workflow 02 sends the agent's earlier question together with the answer.
+
+**First real `Flagged`.** The runner's own tests passed (node: 68 passed, 0 failed), but an existing test file had changed, so the issue got the label and the PR the warning. The runner does not know that Jacob had given permission: `Flagged` means "look here", not "wrong". The diff showed only the two agreed lines changed in the old test file.
+
+**A small error in the summary.** The PR text says 6 new tests; `budget_near.test.js` has 7. The test result in the PR comes from the runner, not from the agent's text.
+
+**QA.** AC6 (the colour) was left for Jacob's browser check. He merged PR #136, and 04 set `Done` within about a minute.
+
+**Operations.** The n8n container had been stopped for 5 days without any message, because nothing watches it. Before a demo: check Docker, n8n and the runner.
+
+**New totals (`metrics.py`):** 28 tasks, 62 spec revisions, 3 questions from the agent, 24 tasks built in one agent run. Refinement v3: 7 tasks, 15 revisions, 8 runner jobs, 4.00 USD.
