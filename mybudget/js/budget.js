@@ -8,6 +8,7 @@ import { parseAmount, monthTotal } from './income.js';
 export const STORAGE_KEY = 'mybudget.budgets';
 
 export const STATUS_WITHIN = 'Inden for budget';
+export const STATUS_NEAR = 'Tæt på budget';
 export const STATUS_OVER = 'Over budget';
 export const STATUS_NONE = 'Intet budget sat';
 
@@ -60,11 +61,19 @@ export function remainingBudget(budget, spending) {
   return (Math.round(budget * 100) - Math.round(spending * 100)) / 100;
 }
 
-// 'Inden for budget' when spending <= budget, 'Over budget' when spending > budget,
-// 'Intet budget sat' when budget is null.
+// Spending at or above this share of the budget counts as 'Tæt på budget' (#135).
+const NEAR_PERCENT = 90;
+
+// 'Intet budget sat' when budget is null, 'Over budget' when spending > budget,
+// 'Tæt på budget' when spending is 90 % to 100 % of the budget, else 'Inden for budget'.
+// Compared in whole øre so 2700 of 3000 is exactly 90 %.
 export function budgetStatus(budget, spending) {
   if (budget === null || budget === undefined) return STATUS_NONE;
-  return remainingBudget(budget, spending) < 0 ? STATUS_OVER : STATUS_WITHIN;
+  const budgetOre = Math.round(budget * 100);
+  const spendingOre = Math.round(spending * 100);
+  if (spendingOre > budgetOre) return STATUS_OVER;
+  if (spendingOre * 100 >= budgetOre * NEAR_PERCENT) return STATUS_NEAR;
+  return STATUS_WITHIN;
 }
 
 // The four dashboard numbers and the status for one month ("YYYY-MM").

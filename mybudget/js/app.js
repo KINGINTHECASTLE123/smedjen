@@ -11,7 +11,7 @@ import {
   loadExpenses, addExpense, updateExpense, deleteExpense, monthTotal as expenseMonthTotal,
 } from './expenses.js';
 import {
-  loadBudgets, setBudget, monthSummary, STATUS_WITHIN, STATUS_OVER,
+  loadBudgets, setBudget, monthSummary, STATUS_WITHIN, STATUS_NEAR, STATUS_OVER,
 } from './budget.js';
 import { categoryChartData } from './category_chart.js';
 
@@ -48,6 +48,7 @@ function renderDashboard() {
   const status = document.getElementById('dashboard-status');
   status.textContent = summary.status;
   status.classList.toggle('status-within', summary.status === STATUS_WITHIN);
+  status.classList.toggle('status-near', summary.status === STATUS_NEAR);
   status.classList.toggle('status-over', summary.status === STATUS_OVER);
   const [y, m] = month.split('-').map(Number);
   document.getElementById('current-month').textContent = formatMonth(new Date(y, m - 1, 1));

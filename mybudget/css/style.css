@@ -12,6 +12,7 @@
   --color-accent-soft: #dce8f5;
   --color-ok: #1b7f3b;
   --color-error: #b00020;
+  --color-warning: #9a5b00;
   --color-focus: #f5a623;
   --radius: 6px;
   --space-1: 0.25rem;
@@ -336,6 +337,10 @@ select:focus-visible {
 
 .status-within {
   color: var(--color-ok);
+}
+
+.status-near {
+  color: var(--color-warning);
 }
 
 .status-over {
