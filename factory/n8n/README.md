@@ -40,7 +40,7 @@ Exported n8n workflows (`workflows/00-04*.json`). The repo must always match wha
 | `test_cmd_product` | `node --test 'mybudget/tests/**/*.test.js'` | shown under the acceptance criteria as the command the automatic criteria run with |
 | `test_cmd_factory` | `python -m pytest factory/runner/tests -q` | not used since refinement v3 |
 
-**Spec format (refinement v3).** The model writes WHAT and WHY: goal, why, requirements and acceptance criteria (Given, When, Then) with `check` "test" or "manual". It names no files, functions or test names; Claude Code decides HOW. Render spec numbers the criteria (tests first, manual last), shows "Checked by: Automatic test" or "Manual", inserts the standard constraints and the test command, and always writes `kind=product` into the marker. More than 7 automatic or 3 manual criteria gives a note in the spec, not a retry. Details: `PLAN.md` section 4.
+**Spec format (refinement v3).** The model writes WHAT and WHY: goal, why, requirements and acceptance criteria (Given, When, Then) with `check` "test" or "manual". It names no files, functions or test names; Claude Code decides HOW. Render spec numbers the criteria (tests first, manual last), shows "Checked by: Automatic test" or "Manual", inserts the standard constraints and the test command, and always writes `kind=product` into the marker. More than 7 automatic or 3 manual criteria gives a note in the spec, not a retry. Details: `docs/spec-template.md`.
 
 ## Config (02 Start task)
 

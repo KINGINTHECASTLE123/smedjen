@@ -104,6 +104,6 @@ An issue closed as *not planned* keeps its label, so a dropped task is not count
 |-------|------|
 | The five workflows, node by node | [`factory/n8n/README.md`](../factory/n8n/README.md) |
 | The sandbox and what was measured | [`factory/agent/README.md`](../factory/agent/README.md), `factory/scripts/check_sandbox.sh` |
-| The spec template | [`PLAN.md`](../PLAN.md) section 4 |
+| The spec template | [`spec-template.md`](spec-template.md) |
 | The prompts | [`factory/prompts/`](../factory/prompts/) |
 | What happened on every task | [`docs/eval-log.md`](eval-log.md) |

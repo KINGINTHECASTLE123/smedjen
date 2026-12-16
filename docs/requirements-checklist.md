@@ -67,7 +67,7 @@ The requirement column quotes or closely follows the assignment.
 |---|---|---|
 | A working factory, including the n8n workflows and the runner | ✅ | `factory/n8n/workflows/`, `factory/runner/` |
 | An architecture diagram | ✅ | `docs/architecture.md` (as built, with the sandbox); the flow as a GIF in `README.md`; the original plan diagram in `PLAN.md` section 2 |
-| The specification template | ✅ | `PLAN.md` section 4; the prompt and `refine-schema.json` |
+| The specification template | ✅ | `docs/spec-template.md`; the prompt and `refine-schema.json` |
 | The prompt for the AI step in n8n | ✅ | `factory/prompts/refine-system.md` |
 | At least 5 tasks run through the factory, with issues and pull requests | ✅ | 27 tasks with a merged PR from `issue-N` (4 Basic A, 23 Basic B), `docs/eval-log.md` |
 | Tasks not about the factory | ✅ | carcost #21 to #30; MyBudget #85, #91, #96, #102, #107, #109, #114 to #117 |

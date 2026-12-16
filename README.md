@@ -52,7 +52,7 @@ The details are in [`docs/eval-log.md`](docs/eval-log.md). Until 9 December the 
 | Deliverable | Where |
 |---|---|
 | Architecture diagram | [`docs/architecture.md`](docs/architecture.md) |
-| Specification template | [`PLAN.md`](PLAN.md) section 4 (rendered by workflow 01, node Render spec) |
+| Specification template | [`docs/spec-template.md`](docs/spec-template.md) (rendered by workflow 01, node Render spec) |
 | Prompt for the AI step | [`factory/prompts/refine-system.md`](factory/prompts/refine-system.md) and [`refine-schema.json`](factory/prompts/refine-schema.json) |
 | n8n workflows and runner | [`factory/n8n/workflows/`](factory/n8n/workflows/), [`factory/runner/`](factory/runner/) |
 | Tasks run through the factory | the closed issues and their `#N: ...` pull requests; measurements in [`docs/eval-log.md`](docs/eval-log.md) |
