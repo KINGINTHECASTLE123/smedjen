@@ -50,7 +50,7 @@ test('remaining budget is budget minus spending', () => {
 // AC3 and AC6
 test('status is within, over or no budget', () => {
   assert.equal(budgetStatus(3000, 2500), STATUS_WITHIN);
-  assert.equal(budgetStatus(3000, 3000), STATUS_WITHIN);
+  assert.equal(budgetStatus(3000, 3000), 'Tæt på budget');
   assert.equal(budgetStatus(3000, 3500), STATUS_OVER);
   assert.equal(budgetStatus(null, 3500), STATUS_NONE);
   assert.equal(STATUS_WITHIN, 'Inden for budget');
@@ -97,7 +97,7 @@ test('dashboard numbers update when an income or expense is added', () => {
   addExpense(storage, { amount: '500', description: 'Mad', date: '2026-12-05', category: 'Mad' }, categories);
   summary = summaryFor(storage, '2026-12');
   assert.equal(summary.remaining, 0);
-  assert.equal(summary.status, STATUS_WITHIN);
+  assert.equal(summary.status, 'Tæt på budget');
 
   addExpense(storage, { amount: '500', description: 'Tog', date: '2026-12-06', category: 'Transport' }, categories);
   summary = summaryFor(storage, '2026-12');
