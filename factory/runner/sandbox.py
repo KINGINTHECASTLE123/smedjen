@@ -15,7 +15,6 @@ the runner never falls back to it by itself.
 from __future__ import annotations
 
 import os
-import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -91,26 +90,17 @@ class Sandbox:
 
 
 def read_untrusted(root: Path, *parts: str, max_bytes: int = MAX_FILE_BYTES) -> bytes | None:
-    """Read root/parts... written by the agent, without following any symlink.
+    """Read root/parts... written by the agent, or None if it is not a plain file inside root.
 
-    Every directory and the file itself are opened with O_NOFOLLOW relative to the
-    previous one, so a symlink planted by the agent (for example .factory -> ~/.ssh)
-    is refused instead of read. Only a regular file up to max_bytes is returned.
+    The agent could plant a symlink (for example .factory -> ~/.ssh) to make the runner
+    read a file on the Mac. A symlink anywhere on the way makes the real path differ from
+    the expected one, and the file is refused. The container has stopped before this runs,
+    so nothing can swap the file between the check and the read.
     """
-    fds: list[int] = []
+    path = Path(root).resolve().joinpath(*parts)
     try:
-        fds.append(os.open(root, os.O_RDONLY | os.O_DIRECTORY))
-        for part in parts[:-1]:
-            fds.append(os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1]))
-        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=fds[-1])
-        fds.append(fd)
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > max_bytes:
+        if os.path.realpath(path) != str(path) or not path.is_file() or path.stat().st_size > max_bytes:
             return None
-        with os.fdopen(os.dup(fd), "rb") as handle:
-            return handle.read(max_bytes + 1)[:max_bytes]
+        return path.read_bytes()
     except OSError:
         return None
-    finally:
-        for fd in reversed(fds):
-            os.close(fd)
