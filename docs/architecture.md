@@ -96,7 +96,7 @@ An issue closed as *not planned* keeps its label, so a dropped task is not count
 | Approve | reads the spec; comments for a new revision, or sets `Approved` (label, or dragging the card on the project board) | no workflow decides to approve: 02 only copies Jacob's board drag to the label, and 01 only returns a task to `Approved` after Jacob answered the agent's question |
 | Review | checks the PR and the manual criteria in the browser, then merges | the n8n token cannot write code (Contents: read), the agent has no GitHub token, and the runner, which holds the only token that can write code, only ever pushes an `issue-N` branch |
 
-`main` has no branch protection rule: the control is who holds which token, not a GitHub rule.
+A GitHub ruleset on `main` (since 16 Dec) adds to this: every change needs a PR, and force pushes and deletion are blocked, also for Jacob. It requires no approval, because Jacob cannot approve PRs opened from his own account, so the review itself is still his responsibility.
 
 ## Where to read more
 

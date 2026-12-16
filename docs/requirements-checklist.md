@@ -16,7 +16,7 @@ The requirement column quotes or closely follows the assignment.
 | "you start the coding agent by hand, with the issue as its input. It works in its own branch" | ✅ | `factory/scripts/manual_start.sh N` (branch `issue-N`) | #1 to #3 and #21 through Basic A (PRs #38, #39, #41) |
 | "the agent asks instead of guessing. You answer … in the agent's session" | ✅ | `factory/prompts/agent-task.md`, CLAUDE.md "Ask instead of guessing" | Basic A tasks, eval log |
 | "the result is a pull request with a summary, and test results" | ✅ | PR body: agent summary + test result | every PR since #38 |
-| "nothing is merged into main without your review" | ✅ | only Jacob merges; the n8n token has Contents: Read only, the agent has no GitHub token. `main` has no branch protection rule | every PR merged by Jacob |
+| "nothing is merged into main without your review" | ✅ | only Jacob merges; the n8n token has Contents: Read only, the agent has no GitHub token. A GitHub ruleset on `main` (since 16 Dec) requires a PR for every change | every PR merged by Jacob |
 | Track pull requests: Your QA and Done | ✅ | workflow 04 | every merged task |
 
 ## Basic B: automated factory
@@ -81,8 +81,8 @@ The requirement column quotes or closely follows the assignment.
 1. **Runner tests fail → `Stuck`**: not yet seen with a real task.
 2. **Send back from `Your QA`**: not yet seen with a real task.
 3. **Dropped tasks** (closed as not planned) keep their label instead of `Done`. This is on purpose, so metrics do not count a dropped task as done. State it in the report.
-4. **No branch protection on `main`**: the control is that only Jacob's account can merge, not a GitHub rule.
+4. **The ruleset on `main` requires a PR, not an approval**: n8n opens the PRs from Jacob's account, and GitHub does not let an author approve their own PR. That Jacob reads a PR before merging is a working rule.
 5. **The factory acts as Jacob on GitHub**: n8n uses his token, so label events and comments all show his login. Factory comments are told apart by the hidden marker, not by the author.
-6. **The agent holds its own model token** inside the container. It cannot send it anywhere but the model API, but nothing scans a pushed branch for it. The control is that only Jacob's own issues and comments reach the agent, and that he reviews every PR.
+6. **The agent holds its own model token** inside the container. It cannot send it anywhere but the model API, but the runner does not scan a branch for it before pushing. GitHub secret scanning and push protection are on, but it is not tested that they recognise this token, and an encoded copy would probably get through. The control is that only Jacob's own issues and comments reach the agent, and that he reviews every PR.
 
 Points 1 and 2 can be shown on purpose with a small product task, or described in the report as tested but not seen live.
