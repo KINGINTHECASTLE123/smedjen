@@ -24,4 +24,4 @@ else
   echo "start_runner: real agent (Claude Code, see agent.py)"
 fi
 echo "start_runner: work clone ${WORK_DIR:-~/smedjen-work} (unless WORK_DIR is set in .env), state in factory/runner/state/"
-exec python3 -m uvicorn app:app --host 127.0.0.1 --port "${RUNNER_PORT:-8787}"
+exec python3 -m uvicorn app:create_app --factory --host 127.0.0.1 --port "${RUNNER_PORT:-8787}"
