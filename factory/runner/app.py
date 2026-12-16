@@ -1,7 +1,7 @@
 """Smedjen runner: FastAPI endpoints and token check.
 
 Start with factory/scripts/start_runner.sh (or as a LaunchAgent, install_runner_service.sh):
-    python3 -m uvicorn app:app --host 127.0.0.1 --port 8787
+    python3 -m uvicorn app:create_app --factory --host 127.0.0.1 --port 8787
 It listens on the Mac's loopback only; n8n in Docker reaches it at host.docker.internal:8787.
 """
 
@@ -95,17 +95,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return store.ack(issue)
 
     return app
-
-
-_app: FastAPI | None = None
-
-
-def __getattr__(name: str):
-    # `uvicorn app:app` builds the app on first access, so importing this module
-    # (e.g. in tests) never touches the real state/jobs.json.
-    global _app
-    if name == "app":
-        if _app is None:
-            _app = create_app()
-        return _app
-    raise AttributeError(name)
