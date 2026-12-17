@@ -9,11 +9,11 @@
       "typeVersion": 1,
       "position": [
         32,
-        -240
+        -288
       ],
       "parameters": {
-        "content": "## 03 Collect results (Basic B: Building -> Your QA / Waiting for you / Stuck)\n**Results** (top): GET runner `/jobs?unacked=1` -> per finished job:\n- `done` -> open PR from `issue-N` (or a comment on the open one, on a retry)\n- `question` -> `smedjen:question` comment (01 moves it to `Approved` when Jacob answers)\n- `stuck` -> `smedjen:status stuck` comment\n-> POST `/jobs/N/ack` -> **00 Set state**. Ack comes after the GitHub write, so a failed write is retried next minute.\n\n**Watchdog** (bottom): open `Building` issues whose newest start comment has `mode=auto` -> GET `/jobs/N`:\n- 404 -> comment + `Stuck` (runner lost the job); running longer than `watchdog_minutes` -> comment + `Stuck`\n- finished + acked more than 3 min ago but still `Building` -> set the state from the job (repairs a failed 00 call)\n\nRunner offline: both runner calls go to their error output and nothing changes. Credential **Smedjen runner** = header `X-Factory-Token`.",
-        "height": 292,
+        "content": "## 03 Collect results (Basic B: Building -> Your QA / Waiting for you / Stuck)\n**Results** (top): GET runner `/jobs?unacked=1` -> per finished job:\n- `done` -> open PR from `issue-N` (or a comment on the open one, on a retry)\n- `question` -> `smedjen:question` comment (01 moves it to `Approved` when Jacob answers)\n- `stuck` -> `smedjen:status stuck` comment\n\nAll three: -> POST `/jobs/N/ack` -> **00 Set state** -> add the label `Flagged` if the runner's own check raised flags (tests failed, or an existing test or `.github/` was changed). Failed tests in that check also turn `done` into `stuck`, so no PR is opened. Ack comes after the GitHub write, so a failed write is retried next minute.\n\n**Watchdog** (bottom): open `Building` issues whose newest start comment has `mode=auto` -> GET `/jobs/N`:\n- 404 -> comment + `Stuck` (runner lost the job); running longer than `watchdog_minutes` -> comment + `Stuck`\n- finished + acked more than 3 min ago but still `Building` -> set the state from the job (repairs a failed 00 call)\n\nRunner offline: both GET calls to the runner go to their error output and nothing changes. Credential **Smedjen runner** = header `X-Factory-Token`.",
+        "height": 340,
         "width": 956
       }
     },
@@ -546,7 +546,7 @@
       "typeVersion": 4.2,
       "position": [
         2464,
-        96
+        144
       ],
       "parameters": {
         "method": "POST",

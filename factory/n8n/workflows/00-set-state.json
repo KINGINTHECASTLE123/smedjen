@@ -9,7 +9,7 @@
       "typeVersion": 1.1,
       "position": [
         0,
-        0
+        16
       ],
       "parameters": {
         "inputSource": "workflowInputs",
@@ -33,11 +33,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        0
+        224,
+        16
       ],
       "parameters": {
-        "mode": "manual",
         "assignments": {
           "assignments": [
             {
@@ -60,8 +59,9 @@
             }
           ]
         },
-        "includeOtherFields": false,
-        "options": {}
+        "options": {},
+        "mode": "manual",
+        "includeOtherFields": false
       }
     },
     {
@@ -70,8 +70,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        0
+        448,
+        16
       ],
       "parameters": {
         "conditions": {
@@ -104,8 +104,8 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        660,
-        160
+        672,
+        112
       ],
       "parameters": {
         "errorMessage": "={{ '00 Set state: invalid input issue_number=' + $('When called by another workflow').item.json.issue_number + ' state=' + $('When called by another workflow').item.json.state }}"
@@ -118,11 +118,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
+        672,
         -80
       ],
       "parameters": {
-        "method": "GET",
         "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $('When called by another workflow').item.json.issue_number }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "githubApi",
@@ -139,7 +138,8 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "method": "GET"
       },
       "credentials": {
         "githubApi": {
@@ -155,7 +155,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        896,
         -80
       ],
       "parameters": {
@@ -189,8 +189,17 @@
       }
     },
     {
+      "id": "6f0c2a10-0000-4000-8000-000000000007",
+      "name": "Result",
+      "notes": "Why: the label PUT returns one item per label; callers must get exactly one item, or every node after their 'Set state' call runs once per label.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": true,
+      "position": [
+        1120,
+        -80
+      ],
       "parameters": {
-        "mode": "manual",
         "assignments": {
           "assignments": [
             {
@@ -207,19 +216,25 @@
             }
           ]
         },
-        "includeOtherFields": false,
-        "options": {}
-      },
-      "id": "6f0c2a10-0000-4000-8000-000000000007",
-      "name": "Result",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+        "options": {},
+        "mode": "manual",
+        "includeOtherFields": false
+      }
+    },
+    {
+      "id": "6f0c2a10-0000-4000-8000-000000000008",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
       "position": [
-        1100,
-        -80
+        -48,
+        -448
       ],
-      "executeOnce": true,
-      "notes": "Why: the label PUT returns one item per label; callers must get exactly one item, or every node after their 'Set state' call runs once per label."
+      "parameters": {
+        "content": "## 00 Set state (called by 01 to 04)\nThe only place where n8n changes a state label, so an open issue always has exactly one.\n\n**Input:** `issue_number`, `state` (one of the nine `state_labels` in Config).\n- Unknown state or invalid issue number -> stop with an error; nothing on GitHub changes.\n- Else read the issue's labels -> remove every state label, add the new one, keep all other labels (`MyBudget`, `Flagged`) -> write the whole list in one PUT.\n\n**Output:** always one item (`issue_number`, `state`). GitHub returns one item per label; without `Result`, the caller's next nodes would run once per label.\n\n00 does not check whether a move is allowed (e.g. `Ideas` -> `Done`); the calling workflow decides that. Outside n8n, only Jacob sets labels by hand.",
+        "height": 320,
+        "width": 576
+      }
     }
   ],
   "connections": {
@@ -287,7 +302,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  "pinData": null
+  "pinData": {}
 }
