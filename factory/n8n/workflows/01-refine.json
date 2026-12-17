@@ -172,9 +172,11 @@
         "options": {
           "pagination": {
             "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
               "parameters": {
                 "parameters": [
                   {
+                    "type": "qs",
                     "name": "page",
                     "value": "={{ $pageCount + 1 }}"
                   }
