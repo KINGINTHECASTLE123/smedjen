@@ -3,29 +3,21 @@
   "name": "04 Track PRs",
   "nodes": [
     {
+      "parameters": {
+        "content": "## 04 Track PRs (Building / Your QA -> Done)\nOne GET of all issues and one GET of all PRs. Only PRs by `human_login` from branch `issue-N` in this repo count (never forks).\n- `Building` + open manual PR (`mode=manual`, opened by manual_start.sh) -> `Your QA`. Auto PRs: 03 sets `Your QA`, so a PR still open from an earlier attempt does not end a rebuild\n- `Building` / `Your QA` + merged PR -> `Done`\n- `Your QA` + PR closed without merge -> comment + `Stuck` (Jacob sets `Approved` to retry, or closes the issue)\n- issue closed as completed without `Done` -> `Done` (closed as not planned: left alone)\n\nAll label changes go through **00 Set state**. Changes are idempotent, so every run handles all issues.",
+        "height": 220,
+        "width": 856
+      },
       "id": "d9152a89-d79b-4b92-9217-51c4ed2ff70c",
       "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        32,
-        -48
-      ],
-      "parameters": {
-        "width": 856,
-        "height": 220,
-        "content": "## 04 Track PRs (Building / Your QA -> Done)\nOne GET of all issues and one GET of all PRs. Only PRs by `human_login` from branch `issue-N` in this repo count (never forks).\n- `Building` + open manual PR (`mode=manual`, opened by manual_start.sh) -> `Your QA`. Auto PRs: 03 sets `Your QA`, so a PR still open from an earlier attempt does not end a rebuild\n- `Building` / `Your QA` + merged PR -> `Done`\n- `Your QA` + PR closed without merge -> comment + `Stuck` (Jacob sets `Approved` to retry, or closes the issue)\n- issue closed as completed without `Done` -> `Done` (closed as not planned: left alone)\n\nAll label changes go through **00 Set state**. Changes are idempotent, so every run handles all issues."
-      }
+        -16,
+        16
+      ]
     },
     {
-      "id": "41094502-4166-4e76-9724-41c271e06e0d",
-      "name": "Every 2 minutes",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        304
-      ],
       "parameters": {
         "rule": {
           "interval": [
@@ -35,19 +27,18 @@
             }
           ]
         }
-      }
+      },
+      "id": "41094502-4166-4e76-9724-41c271e06e0d",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        304
+      ]
     },
     {
-      "id": "08667388-1f60-40a3-85ce-49e7594cf714",
-      "name": "Config",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        224,
-        304
-      ],
       "parameters": {
-        "options": {},
         "assignments": {
           "assignments": [
             {
@@ -75,25 +66,19 @@
               "type": "array"
             }
           ]
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "08667388-1f60-40a3-85ce-49e7594cf714",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        304
+      ]
     },
     {
-      "id": "4b003777-19e9-4aa2-9ea6-dfa7524b8b94",
-      "name": "Get issues",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        448,
-        304
-      ],
-      "credentials": {
-        "githubApi": {
-          "id": "HznMUMgogetKnGTD",
-          "name": "GitHub smedjen"
-        }
-      },
-      "notes": "Why HTTP: one call for all issues (open and closed, filtered by creator). The GitHub node cannot filter by creator.",
       "parameters": {
         "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues",
         "authentication": "predefinedCredentialType",
@@ -139,11 +124,9 @@
         "options": {
           "pagination": {
             "pagination": {
-              "paginationMode": "updateAParameterInEachRequest",
               "parameters": {
                 "parameters": [
                   {
-                    "type": "qs",
                     "name": "page",
                     "value": "={{ $pageCount + 1 }}"
                   }
@@ -156,15 +139,13 @@
             }
           }
         }
-      }
-    },
-    {
-      "id": "4f907a6e-20da-4698-a5d8-484e10525e2d",
-      "name": "Get PRs",
+      },
+      "id": "4b003777-19e9-4aa2-9ea6-dfa7524b8b94",
+      "name": "Get issues",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        672,
+        448,
         304
       ],
       "credentials": {
@@ -173,7 +154,9 @@
           "name": "GitHub smedjen"
         }
       },
-      "notes": "Why HTTP: one call for all PRs (newest first); matched to issues by branch issue-N in Decide. Runs once, not per issue.",
+      "notes": "Why HTTP: one call for all issues (open and closed, filtered by creator). The GitHub node cannot filter by creator."
+    },
+    {
       "parameters": {
         "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/pulls",
         "authentication": "predefinedCredentialType",
@@ -214,9 +197,27 @@
         },
         "options": {}
       },
-      "executeOnce": true
+      "id": "4f907a6e-20da-4698-a5d8-484e10525e2d",
+      "name": "Get PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "position": [
+        672,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: one call for all PRs (newest first); matched to issues by branch issue-N in Decide. Runs once, not per issue."
     },
     {
+      "parameters": {
+        "jsCode": "// Label changes from PRs on branch issue-N (only PRs by human_login from this repo, never forks):\n//   Building + open manual PR           -> Your QA   (auto PRs, marker mode=auto: 03 sets Your QA itself;\n//                                       a PR still open from an earlier attempt must not end a rebuild)\n//   Building/Your QA + merged PR        -> Done\n//   Your QA + PR closed without merge   -> Stuck + one comment (the label change keeps it to one)\n//   issue closed as completed, not Done -> Done   (closed as not planned: left alone)\nconst cfg = $('Config').first().json;\nconst STATES = cfg.state_labels;\nconst full = `${cfg.owner}/${cfg.repo}`;\nconst prs = $input.all().map(i => i.json).filter(p => p && p.number && p.head && p.head.repo\n  && p.head.repo.full_name === full && p.user && p.user.login === cfg.human_login && /^issue-\\d+$/.test(p.head.ref));\nconst newest = {};\nfor (const p of prs) {\n  const n = Number(p.head.ref.slice(6));\n  if (!newest[n] || p.number > newest[n].number) newest[n] = p;\n}\nconst issues = $('Get issues').all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request && i.user && i.user.login === cfg.human_login);\nconst out = [];\nfor (const i of issues) {\n  const state = (i.labels || []).map(l => l.name).find(n => STATES.includes(n)) || null;\n  if (i.state === 'closed') {\n    if (i.state_reason === 'completed' && state !== 'Done') out.push({ number: i.number, state: 'Done', why: 'issue closed' });\n    continue;\n  }\n  const pr = newest[i.number];\n  if (!pr) continue;\n  if (pr.merged_at && (state === 'Building' || state === 'Your QA')) {\n    out.push({ number: i.number, state: 'Done', why: `PR #${pr.number} merged` });\n  } else if (pr.state === 'open' && state === 'Building' && !/<!-- smedjen:pr [^>]*mode=auto/.test(pr.body || '')) {\n    out.push({ number: i.number, state: 'Your QA', why: `PR #${pr.number} open` });\n  } else if (pr.state === 'closed' && !pr.merged_at && state === 'Your QA') {\n    out.push({ number: i.number, state: 'Stuck', why: `PR #${pr.number} closed without merge`, comment: [\n      `<!-- smedjen:status pr-closed pr=${pr.number} -->`,\n      `**Stuck.** PR #${pr.number} was closed without merge.`,\n      '',\n      `Set \\`Approved\\` to try again (the agent continues on \\`issue-${i.number}\\`), or close the issue.`\n    ].join('\\n') });\n  }\n}\nreturn out.map(json => ({ json, pairedItem: { item: 0 } }));"
+      },
       "id": "edf44d5d-219b-4488-bf93-40744b4d9a62",
       "name": "Decide",
       "type": "n8n-nodes-base.code",
@@ -225,22 +226,10 @@
         896,
         304
       ],
-      "notes": "Why Code: matches every issue to the newest PR from its issue-N branch and applies the transition table; a Merge + Switch chain would need 5+ nodes.",
-      "parameters": {
-        "jsCode": "// Label changes from PRs on branch issue-N (only PRs by human_login from this repo, never forks):\n//   Building + open manual PR           -> Your QA   (auto PRs, marker mode=auto: 03 sets Your QA itself;\n//                                       a PR still open from an earlier attempt must not end a rebuild)\n//   Building/Your QA + merged PR        -> Done\n//   Your QA + PR closed without merge   -> Stuck + one comment (the label change keeps it to one)\n//   issue closed as completed, not Done -> Done   (closed as not planned: left alone)\nconst cfg = $('Config').first().json;\nconst STATES = cfg.state_labels;\nconst full = `${cfg.owner}/${cfg.repo}`;\nconst prs = $input.all().map(i => i.json).filter(p => p && p.number && p.head && p.head.repo\n  && p.head.repo.full_name === full && p.user && p.user.login === cfg.human_login && /^issue-\\d+$/.test(p.head.ref));\nconst newest = {};\nfor (const p of prs) {\n  const n = Number(p.head.ref.slice(6));\n  if (!newest[n] || p.number > newest[n].number) newest[n] = p;\n}\nconst issues = $('Get issues').all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request && i.user && i.user.login === cfg.human_login);\nconst out = [];\nfor (const i of issues) {\n  const state = (i.labels || []).map(l => l.name).find(n => STATES.includes(n)) || null;\n  if (i.state === 'closed') {\n    if (i.state_reason === 'completed' && state !== 'Done') out.push({ number: i.number, state: 'Done', why: 'issue closed' });\n    continue;\n  }\n  const pr = newest[i.number];\n  if (!pr) continue;\n  if (pr.merged_at && (state === 'Building' || state === 'Your QA')) {\n    out.push({ number: i.number, state: 'Done', why: `PR #${pr.number} merged` });\n  } else if (pr.state === 'open' && state === 'Building' && !/<!-- smedjen:pr [^>]*mode=auto/.test(pr.body || '')) {\n    out.push({ number: i.number, state: 'Your QA', why: `PR #${pr.number} open` });\n  } else if (pr.state === 'closed' && !pr.merged_at && state === 'Your QA') {\n    out.push({ number: i.number, state: 'Stuck', why: `PR #${pr.number} closed without merge`, comment: [\n      `<!-- smedjen:status pr-closed pr=${pr.number} -->`,\n      `**Stuck.** PR #${pr.number} was closed without merge.`,\n      '',\n      `Set \\`Approved\\` to try again (the agent continues on \\`issue-${i.number}\\`), or close the issue.`\n    ].join('\\n') });\n  }\n}\nreturn out.map(json => ({ json, pairedItem: { item: 0 } }));"
-      }
+      "notes": "Why Code: matches every issue to the newest PR from its issue-N branch and applies the transition table; a Merge + Switch chain would need 5+ nodes."
     },
     {
-      "id": "bd1ad3df-d758-4a4f-b9dd-43c2514c101b",
-      "name": "Needs comment?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1120,
-        304
-      ],
       "parameters": {
-        "options": {},
         "conditions": {
           "options": {
             "caseSensitive": true,
@@ -261,25 +250,19 @@
               }
             }
           ]
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "bd1ad3df-d758-4a4f-b9dd-43c2514c101b",
+      "name": "Needs comment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        304
+      ]
     },
     {
-      "id": "ec9e3d1d-55e4-4b75-bbd3-b0e76b1f38b0",
-      "name": "Post comment",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1344,
-        208
-      ],
-      "credentials": {
-        "githubApi": {
-          "id": "HznMUMgogetKnGTD",
-          "name": "GitHub smedjen"
-        }
-      },
-      "notes": "Why HTTP: same auth style as the other GitHub calls.",
       "parameters": {
         "method": "POST",
         "url": "=https://api.github.com/repos/{{ $('Config').item.json.owner }}/{{ $('Config').item.json.repo }}/issues/{{ $json.number }}/comments",
@@ -302,27 +285,30 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ body: $json.comment }) }}",
         "options": {}
-      }
-    },
-    {
-      "id": "f762e57b-8a33-418e-9f92-2fd0f0e0604e",
-      "name": "Set state: Stuck",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
+      },
+      "id": "ec9e3d1d-55e4-4b75-bbd3-b0e76b1f38b0",
+      "name": "Post comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        1568,
+        1344,
         208
       ],
+      "credentials": {
+        "githubApi": {
+          "id": "HznMUMgogetKnGTD",
+          "name": "GitHub smedjen"
+        }
+      },
+      "notes": "Why HTTP: same auth style as the other GitHub calls."
+    },
+    {
       "parameters": {
         "workflowId": {
           "__rl": true,
           "value": "WcGWbQ4rOyMFPPo3",
           "mode": "list",
           "cachedResultName": "00 Set state"
-        },
-        "mode": "each",
-        "options": {
-          "waitForSubWorkflow": true
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -355,28 +341,28 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
         }
-      }
-    },
-    {
-      "id": "7c0ffa47-5b45-4438-8b7e-fffcb2ddb286",
-      "name": "Set state",
+      },
+      "id": "f762e57b-8a33-418e-9f92-2fd0f0e0604e",
+      "name": "Set state: Stuck",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1344,
-        400
-      ],
+        1568,
+        208
+      ]
+    },
+    {
       "parameters": {
         "workflowId": {
           "__rl": true,
           "value": "WcGWbQ4rOyMFPPo3",
           "mode": "list",
           "cachedResultName": "00 Set state"
-        },
-        "mode": "each",
-        "options": {
-          "waitForSubWorkflow": true
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -409,8 +395,20 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
         }
-      }
+      },
+      "id": "7c0ffa47-5b45-4438-8b7e-fffcb2ddb286",
+      "name": "Set state",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        400
+      ]
     }
   ],
   "connections": {

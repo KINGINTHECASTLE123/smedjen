@@ -5,8 +5,8 @@
     {
       "parameters": {
         "content": "## 02 Start task (Approved -> Building)\n**Board first:** GraphQL read of project `project_number`. A card dragged to `Approved` whose label is still `Ready for approval`, `Stuck` or `Your QA` (open, by `human_login`) -> **00 Set state** -> `Approved`, wait 3 s, then the normal run below. Board errors are ignored (credential **GitHub project board**, header `Authorization: Bearer <PAT with project scope>`).\n\nOne GET of all issues by `human_login`.\n- If any open issue is `Building`: stop (one task at a time).\n- Else the oldest `Approved` issue (within `only_issues`) whose spec marker `depends=` are all closed.\n- `mode=manual` (Basic A): **00 Set state** -> `Building`, then a `smedjen:status start mode=manual` comment with `./factory/scripts/manual_start.sh N`.\n- `mode=auto` (Basic B): POST runner `/jobs` with the spec, the issue text and ALL of Jacob's comments (plus the agent's earlier questions) as `answers`.\n  202 -> **00 Set state** -> `Building` -> `smedjen:status start mode=auto attempt=A` comment. 409 / runner offline -> nothing changes; the issue stays `Approved` and is tried again next run.\n  Workflow 03 collects the result.\n\nCredential **Smedjen runner** = header `X-Factory-Token`.",
-        "height": 420,
-        "width": 1000
+        "height": 372,
+        "width": 952
       },
       "id": "53fedf61-b4e8-4233-a34a-19f6a7fc6e5d",
       "name": "Overview",
@@ -14,7 +14,7 @@
       "typeVersion": 1,
       "position": [
         -48,
-        -208
+        -176
       ]
     },
     {
@@ -34,7 +34,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        256
+        224
       ]
     },
     {
@@ -99,7 +99,7 @@
       "typeVersion": 3.4,
       "position": [
         224,
-        256
+        224
       ]
     },
     {
@@ -148,11 +148,9 @@
         "options": {
           "pagination": {
             "pagination": {
-              "paginationMode": "updateAParameterInEachRequest",
               "parameters": {
                 "parameters": [
                   {
-                    "type": "qs",
                     "name": "page",
                     "value": "={{ $pageCount + 1 }}"
                   }
@@ -172,7 +170,7 @@
       "typeVersion": 4.2,
       "position": [
         1792,
-        256
+        224
       ],
       "credentials": {
         "githubApi": {
@@ -192,7 +190,7 @@
       "typeVersion": 2,
       "position": [
         2016,
-        256
+        224
       ],
       "notes": "Why Code: the Building lock, author filter and only_issues in one pass; Filter + IF + Sort would need four nodes."
     },
@@ -229,11 +227,11 @@
       "name": "Get comments",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "alwaysOutputData": true,
       "position": [
         2240,
-        256
+        224
       ],
-      "alwaysOutputData": true,
       "credentials": {
         "githubApi": {
           "id": "HznMUMgogetKnGTD",
@@ -252,7 +250,7 @@
       "typeVersion": 2,
       "position": [
         2464,
-        256
+        224
       ],
       "notes": "Why Code: reads depends= from the newest spec marker per issue and checks each dependency; no native node parses markers."
     },
@@ -318,7 +316,7 @@
       "typeVersion": 3.2,
       "position": [
         2688,
-        256
+        224
       ]
     },
     {
@@ -372,7 +370,7 @@
       "typeVersion": 1.2,
       "position": [
         2912,
-        160
+        128
       ]
     },
     {
@@ -405,7 +403,7 @@
       "typeVersion": 4.2,
       "position": [
         3136,
-        160
+        128
       ],
       "credentials": {
         "githubApi": {
@@ -425,7 +423,7 @@
       "typeVersion": 2,
       "position": [
         2912,
-        352
+        320
       ],
       "notes": "Why Code: collects the spec, issue text and every human comment in order into the runner request, and counts attempts; no native node parses markers."
     },
@@ -446,7 +444,7 @@
       "typeVersion": 4.2,
       "position": [
         3136,
-        352
+        320
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -465,7 +463,7 @@
       "typeVersion": 1,
       "position": [
         3360,
-        448
+        416
       ]
     },
     {
@@ -519,7 +517,7 @@
       "typeVersion": 1.2,
       "position": [
         3360,
-        256
+        224
       ]
     },
     {
@@ -552,7 +550,7 @@
       "typeVersion": 4.2,
       "position": [
         3584,
-        256
+        224
       ],
       "credentials": {
         "githubApi": {
@@ -579,7 +577,7 @@
       "typeVersion": 4.2,
       "position": [
         448,
-        256
+        224
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -596,13 +594,13 @@
       },
       "id": "d1377ba3-1c3f-4406-9991-9e0a67dcb7bc",
       "name": "Board drags",
+      "notesInFlow": false,
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         672,
-        256
+        224
       ],
-      "notesInFlow": false,
       "notes": "Why Code: Filter + Split Out considered: needs nested GraphQL paths, label/state cross-check and always one output item for the Switch."
     },
     {
@@ -667,7 +665,7 @@
       "typeVersion": 3.2,
       "position": [
         896,
-        256
+        224
       ]
     },
     {
@@ -681,7 +679,7 @@
       "typeVersion": 1.1,
       "position": [
         1120,
-        128
+        160
       ]
     },
     {
@@ -735,7 +733,7 @@
       "typeVersion": 1.2,
       "position": [
         1344,
-        128
+        160
       ]
     },
     {
@@ -744,14 +742,14 @@
       },
       "id": "308d24be-d2cc-4a1c-a113-6331995d9b97",
       "name": "Let GitHub catch up",
+      "webhookId": "0f35ecef-33d0-4d82-bd4f-976f1ff65436",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
+      "executeOnce": true,
       "position": [
         1568,
-        128
-      ],
-      "executeOnce": true,
-      "webhookId": "0f35ecef-33d0-4d82-bd4f-976f1ff65436"
+        160
+      ]
     }
   ],
   "connections": {
