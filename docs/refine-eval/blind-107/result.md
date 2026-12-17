@@ -1,6 +1,6 @@
 # Blind review of issue #107: result
 
-Jacob scored 12 specs blind (`review1.md`) before opening `key.json`. Each spec: Idea + Scope + Buildable, 0 to 2 each (max 6).
+Claude scored 12 specs without being shown which variant each came from (`review1.md`). Jacob went through the scores afterwards; he did not score the specs independently. Each spec: Idea + Scope + Buildable, 0 to 2 each (max 6).
 
 | Variant | Revision 1 (2 runs) | Revision 2, after feedback (2 runs) | Total (max 24) |
 |---|---|---|---|
