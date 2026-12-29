@@ -1,21 +1,30 @@
 // MyBudget entry point, loaded by index.html as an ES module.
 // DOM code starts here; budget logic goes in its own modules under js/ (see README.md).
-import { formatMonth } from './month_formatter.js';
+import { formatMonth, MONTHS } from './month_formatter.js';
+import {
+  loadMonth, saveMonth, entriesInMonth, defaultDate,
+} from './month.js';
 import {
   loadCategories, addCategory, renameCategory, deleteCategory, DEFAULT_CATEGORIES,
 } from './categories.js';
 import {
-  loadIncomes, addIncome, updateIncome, deleteIncome, monthTotal, formatAmount, formatDate, toISODate,
+  loadIncomes, addIncome, updateIncome, deleteIncome, monthTotal, formatAmount, formatDate,
 } from './income.js';
 import {
   loadExpenses, addExpense, updateExpense, deleteExpense, monthTotal as expenseMonthTotal,
 } from './expenses.js';
 import {
-  loadBudgets, setBudget, monthSummary, budgetUsedPercent, STATUS_WITHIN, STATUS_NEAR, STATUS_OVER,
+  loadBudgets, setBudget, monthSummary, monthToDate, budgetUsedPercent, STATUS_WITHIN, STATUS_NEAR, STATUS_OVER,
 } from './budget.js';
 import { categoryChartData } from './category_chart.js';
 
+// The month ("YYYY-MM") shown on Dashboard, Indtægter and Udgifter.
+let selectedMonth = loadMonth(localStorage, new Date());
+
 function showSection(id) {
+  closeMonthPanel();
+  // Categories are the same in every month, so the month picker is hidden there.
+  document.getElementById('month-picker').hidden = id === 'kategorier';
   for (const section of document.querySelectorAll('main > section')) {
     section.hidden = section.id !== id;
   }
@@ -31,10 +40,79 @@ document.querySelector('.sidebar').addEventListener('click', (event) => {
   showSection(link.dataset.section);
 });
 
-// Dashboard: the four numbers and the status for the month chosen in the month field.
+// Month picker: our own small calendar, because Safari and Firefox show
+// <input type="month"> as a plain text field.
+let panelYear = 0;
+
+function renderMonthPanel() {
+  document.getElementById('month-year').textContent = panelYear;
+  document.getElementById('month-grid').replaceChildren(...MONTHS.map((name, i) => {
+    const month = `${panelYear}-${String(i + 1).padStart(2, '0')}`;
+    const button = actionButton(name.slice(0, 3), () => {
+      selectMonth(month);
+      closeMonthPanel();
+      document.getElementById('month-button').focus();
+    });
+    button.setAttribute('aria-label', `${name} ${panelYear}`);
+    button.setAttribute('aria-pressed', String(month === selectedMonth));
+    return button;
+  }));
+}
+
+function openMonthPanel() {
+  panelYear = Number(selectedMonth.slice(0, 4));
+  renderMonthPanel();
+  document.getElementById('month-panel').hidden = false;
+  document.getElementById('month-button').setAttribute('aria-expanded', 'true');
+}
+
+function closeMonthPanel() {
+  document.getElementById('month-panel').hidden = true;
+  document.getElementById('month-button').setAttribute('aria-expanded', 'false');
+}
+
+function changePanelYear(step) {
+  panelYear = Math.min(2100, Math.max(2000, panelYear + step));
+  renderMonthPanel();
+}
+
+document.getElementById('month-button').addEventListener('click', () => {
+  if (document.getElementById('month-panel').hidden) openMonthPanel();
+  else closeMonthPanel();
+});
+document.getElementById('month-prev-year').addEventListener('click', () => changePanelYear(-1));
+document.getElementById('month-next-year').addEventListener('click', () => changePanelYear(1));
+document.addEventListener('pointerdown', (event) => {
+  if (!event.target.closest('#month-picker')) closeMonthPanel();
+});
+document.getElementById('month-picker').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  closeMonthPanel();
+  document.getElementById('month-button').focus();
+});
+
+// Shows, remembers and redraws everything for `month`. Half-filled forms are reset,
+// so an entry is not saved in the wrong month by accident.
+function selectMonth(month) {
+  if (month === selectedMonth) return;
+  selectedMonth = month;
+  saveMonth(localStorage, month);
+  showSelectedMonth();
+}
+
+function showSelectedMonth() {
+  document.getElementById('month-button').textContent = formatMonth(monthToDate(selectedMonth));
+  document.getElementById('budget-amount').value = '';
+  document.getElementById('budget-error').hidden = true;
+  resetIncomeForm();
+  resetExpenseForm();
+  renderIncomes(loadIncomes(localStorage));
+  renderExpenses(loadExpenses(localStorage));
+}
+
+// Dashboard: the numbers, the status and the chart for the selected month.
 function renderDashboard() {
-  const month = document.getElementById('dashboard-month').value;
-  if (!month) return;
+  const month = selectedMonth;
   const summary = monthSummary({
     incomes: loadIncomes(localStorage),
     expenses: loadExpenses(localStorage),
@@ -51,8 +129,6 @@ function renderDashboard() {
   status.classList.toggle('status-within', summary.status === STATUS_WITHIN);
   status.classList.toggle('status-near', summary.status === STATUS_NEAR);
   status.classList.toggle('status-over', summary.status === STATUS_OVER);
-  const [y, m] = month.split('-').map(Number);
-  document.getElementById('current-month').textContent = formatMonth(new Date(y, m - 1, 1));
   renderCategoryChart(month);
 }
 
@@ -92,18 +168,11 @@ function renderCategoryChart(month) {
   });
 }
 
-document.getElementById('dashboard-month').addEventListener('change', () => {
-  document.getElementById('budget-amount').value = '';
-  document.getElementById('budget-error').hidden = true;
-  renderDashboard();
-});
-
 document.getElementById('budget-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const month = document.getElementById('dashboard-month').value;
   const amount = document.getElementById('budget-amount');
   const error = document.getElementById('budget-error');
-  const result = setBudget(localStorage, month, amount.value);
+  const result = setBudget(localStorage, selectedMonth, amount.value);
   if (result.ok) {
     amount.value = '';
     error.hidden = true;
@@ -209,13 +278,13 @@ function incomeFields() {
   };
 }
 
-// Back to "add" mode: empty form, today's date, no error.
+// Back to "add" mode: empty form, a date in the selected month, no error.
 function resetIncomeForm() {
   const fields = incomeFields();
   editingIncome = null;
   fields.amount.value = '';
   fields.description.value = '';
-  fields.date.value = toISODate(new Date());
+  fields.date.value = defaultDate(selectedMonth, new Date());
   fields.error.hidden = true;
   document.getElementById('income-submit').textContent = 'Tilføj';
   document.getElementById('income-cancel').hidden = true;
@@ -253,7 +322,7 @@ function actionButton(text, onClick) {
 
 function renderIncomes(incomes) {
   const list = document.getElementById('income-list');
-  list.replaceChildren(...incomes.map((income, index) => {
+  list.replaceChildren(...entriesInMonth(incomes, selectedMonth).map(({ entry: income, index }) => {
     const row = document.createElement('tr');
     const amountCell = document.createElement('td');
     amountCell.className = 'amount';
@@ -271,7 +340,7 @@ function renderIncomes(incomes) {
     row.append(dateCell, descriptionCell, amountCell, actionsCell);
     return row;
   }));
-  document.getElementById('income-total').textContent = formatAmount(monthTotal(incomes, new Date()));
+  document.getElementById('income-total').textContent = formatAmount(monthTotal(incomes, monthToDate(selectedMonth)));
   renderDashboard();
 }
 
@@ -285,6 +354,8 @@ document.getElementById('income-form').addEventListener('submit', (event) => {
   if (result.ok) {
     renderIncomes(result.incomes);
     resetIncomeForm();
+    // Follow the entry if it was dated in another month, so it does not seem to vanish.
+    selectMonth(input.date.slice(0, 7));
     amount.focus();
   } else {
     error.textContent = result.error;
@@ -310,13 +381,13 @@ function expenseFields() {
   };
 }
 
-// Back to "add" mode: empty form, today's date, no category, no error.
+// Back to "add" mode: empty form, a date in the selected month, no category, no error.
 function resetExpenseForm() {
   const fields = expenseFields();
   editingExpense = null;
   fields.amount.value = '';
   fields.description.value = '';
-  fields.date.value = toISODate(new Date());
+  fields.date.value = defaultDate(selectedMonth, new Date());
   fields.category.value = '';
   fields.error.hidden = true;
   document.getElementById('expense-submit').textContent = 'Tilføj';
@@ -348,7 +419,7 @@ function confirmDeleteExpense(index, expense) {
 
 function renderExpenses(expenses) {
   const list = document.getElementById('expense-list');
-  list.replaceChildren(...expenses.map((expense, index) => {
+  list.replaceChildren(...entriesInMonth(expenses, selectedMonth).map(({ entry: expense, index }) => {
     const row = document.createElement('tr');
     const cells = [formatDate(expense.date), expense.category, expense.description]
       .map((text) => {
@@ -368,7 +439,7 @@ function renderExpenses(expenses) {
     row.append(...cells, amountCell, actionsCell);
     return row;
   }));
-  document.getElementById('expense-total').textContent = formatAmount(expenseMonthTotal(expenses, new Date()));
+  document.getElementById('expense-total').textContent = formatAmount(expenseMonthTotal(expenses, monthToDate(selectedMonth)));
   renderDashboard();
 }
 
@@ -387,6 +458,8 @@ document.getElementById('expense-form').addEventListener('submit', (event) => {
   if (result.ok) {
     renderExpenses(result.expenses);
     resetExpenseForm();
+    // Follow the entry if it was dated in another month, so it does not seem to vanish.
+    selectMonth(input.date.slice(0, 7));
     amount.focus();
   } else {
     error.textContent = result.error;
@@ -399,11 +472,6 @@ document.getElementById('expense-cancel').addEventListener('click', () => {
   document.getElementById('expense-amount').focus();
 });
 
-document.getElementById('current-month').textContent = formatMonth(new Date());
-document.getElementById('dashboard-month').value = toISODate(new Date()).slice(0, 7);
-document.getElementById('income-date').value = toISODate(new Date());
 renderCategories(loadCategories(localStorage));
-renderIncomes(loadIncomes(localStorage));
-document.getElementById('expense-date').value = toISODate(new Date());
-renderExpenses(loadExpenses(localStorage));
+showSelectedMonth();
 showSection('dashboard');

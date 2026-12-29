@@ -17,12 +17,20 @@
       <a href="#kategorier" data-section="kategorier">Kategorier</a>
     </nav>
     <main>
+      <div id="month-picker" class="month-picker">
+        <button type="button" id="month-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="month-panel"></button>
+        <div id="month-panel" class="month-panel" role="dialog" aria-label="Vælg måned" hidden>
+          <div class="month-year">
+            <button type="button" id="month-prev-year" aria-label="Forrige år">‹</button>
+            <strong id="month-year" aria-live="polite"></strong>
+            <button type="button" id="month-next-year" aria-label="Næste år">›</button>
+          </div>
+          <div id="month-grid" class="month-grid"></div>
+        </div>
+      </div>
       <section id="dashboard">
         <h1>MyBudget</h1>
-        <p id="current-month"></p>
         <form id="budget-form" class="entry-form" novalidate>
-          <label for="dashboard-month">Måned</label>
-          <input id="dashboard-month" type="month">
           <label for="budget-amount">Budget (kr.)</label>
           <input id="budget-amount" type="text" inputmode="decimal" autocomplete="off">
           <button type="submit">Gem budget</button>
@@ -44,7 +52,7 @@
       </section>
       <section id="indtaegter" hidden>
         <h1>Indtægter</h1>
-        <p>Indtægter denne måned: <strong id="income-total"></strong></p>
+        <p>Indtægter i alt: <strong id="income-total"></strong></p>
         <form id="income-form" class="entry-form" novalidate>
           <label for="income-amount">Beløb (kr.)</label>
           <input id="income-amount" type="text" inputmode="decimal" autocomplete="off">
@@ -67,7 +75,7 @@
       </section>
       <section id="udgifter" hidden>
         <h1>Udgifter</h1>
-        <p>Udgifter denne måned: <strong id="expense-total"></strong></p>
+        <p>Udgifter i alt: <strong id="expense-total"></strong></p>
         <form id="expense-form" class="entry-form" novalidate>
           <label for="expense-amount">Beløb (kr.)</label>
           <input id="expense-amount" type="text" inputmode="decimal" autocomplete="off">

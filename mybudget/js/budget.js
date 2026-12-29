@@ -14,12 +14,12 @@ export const STATUS_NONE = 'Intet budget sat';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-function isValidMonth(month) {
+export function isValidMonth(month) {
   return MONTH_PATTERN.test(String(month ?? ''));
 }
 
 // "YYYY-MM" -> a Date in that month, so the existing monthTotal can be reused.
-function monthToDate(month) {
+export function monthToDate(month) {
   const [y, m] = month.split('-').map(Number);
   return new Date(y, m - 1, 1);
 }
