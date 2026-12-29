@@ -564,7 +564,7 @@ smedjen/                         public GitHub repo
 │   ├── ISSUE_TEMPLATE/idea.md   one-field template: "What do you want? (rough is fine)"
 │   └── workflows/ci.yml         pytest for carcost/ and factory/runner/ on every PR
 ├── docs/
-│   ├── architecture.md          the two Mermaid diagrams
+│   ├── architecture.md          the architecture and state diagrams
 │   ├── spec-template.md
 │   ├── safety.md                section 11 of this plan
 │   ├── eval-log.md              one row per task (filled by hand after every task)

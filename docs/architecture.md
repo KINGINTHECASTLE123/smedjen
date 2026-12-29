@@ -2,7 +2,9 @@
 
 Smedjen has four parts: **GitHub** holds the tasks and the code, **n8n** orchestrates, the **runner** starts and checks the coding agent, and the **coding agent** (Claude Code) builds. A local model in **Ollama** writes the specification. Jacob approves the spec and merges the pull request.
 
-![Smedjen architecture](architecture.svg)
+![Arkitekturdiagram: GitHub, n8n, Ollama, runneren og agent-sandkassen](arkitektur-da.png)
+
+_The diagrams are in Danish, the same as in the report._
 
 The animated flow of one task is in the top-level [`README.md`](../README.md). The plan the design started from is in [`PLAN.md`](../PLAN.md) section 2.
 
@@ -18,43 +20,6 @@ The animated flow of one task is in the top-level [`README.md`](../README.md). T
 
 ## How they talk
 
-```mermaid
-flowchart LR
-  J((Jacob))
-
-  subgraph GH["GitHub: repo smedjen"]
-    I["Issues + state labels<br/>comments: spec, question, status"]
-    BR["Branches issue-N"]
-    PR["Pull requests"]
-    CI["Actions CI:<br/>node --test, pytest"]
-  end
-
-  subgraph MAC["MacBook (local)"]
-    N["n8n in Docker<br/>workflows 00 to 04"]
-    O["Ollama<br/>qwen3:14b"]
-    R["Runner<br/>FastAPI :8787<br/>trusted clone + GitHub token"]
-    subgraph BOX["Agent sandbox (Docker)"]
-      A["Agent container<br/>Claude Code (Opus)<br/>copy of issue-N only"]
-      P["Proxy<br/>allow-list: api.anthropic.com"]
-      T["Test container<br/>no network, no secrets"]
-    end
-  end
-
-  M["Model API<br/>api.anthropic.com"]
-
-  J -- "writes ideas, gives feedback,<br/>sets Approved, merges" --> GH
-  N -- "poll REST every 1 to 2 min" --> I
-  N -- "labels, comments, open PR" --> GH
-  N -- "refine prompt, spec JSON" --> O
-  N -- "POST /jobs, GET /jobs, ack<br/>host.docker.internal" --> R
-  R -- "docker run per job" --> A
-  A -- "commits as a git bundle" --> R
-  A --> P --> M
-  R -- "runs the tests itself" --> T
-  R -- "git push issue-N" --> BR
-  BR --> PR --> CI
-```
-
 - **n8n → GitHub**: REST, on schedule triggers. All issue pages are read (GitHub counts PRs as issues).
 - **n8n → Ollama**: `POST /api/chat` with the prompt and JSON schema read from the repo (`factory/prompts/`).
 - **n8n → Runner**: `POST /jobs` (202 at once, 409 when busy), `GET /jobs?unacked=1`, `POST /jobs/N/ack`, with the header `X-Factory-Token`. A result is acked only after n8n has written it to GitHub, so it is never lost and never handled twice.
@@ -65,27 +30,16 @@ flowchart LR
 
 Exactly one state label per open issue. Only workflow 00 changes labels.
 
-```mermaid
-stateDiagram-v2
-  state "Ready for approval" as RFA
-  state "Waiting for you" as WFY
-  state "Your QA" as QA
+![Tilstandsdiagram: fra Ideas til Done, med Waiting for you og Stuck](tilstande-da.png)
 
-  [*] --> Ideas: Jacob opens an issue (label MyBudget)
-  Ideas --> Refining: n8n (01)
-  Refining --> RFA: n8n posts the spec (01)
-  RFA --> Refining: Jacob comments (01)
-  RFA --> Approved: Jacob only (label or board drag)
-  Approved --> Building: n8n, runner free, dependencies closed (02)
-  Building --> WFY: the agent asks (03)
-  WFY --> Approved: Jacob answers (01)
-  Building --> Stuck: agent failed, tests failed in the runner, or over 30 min (03)
-  Stuck --> Approved: Jacob retries
-  Building --> QA: done and verified, n8n opens the PR (03)
-  QA --> Approved: Jacob comments and sends it back
-  QA --> Done: Jacob merges the PR (04)
-  Done --> [*]
-```
+| Workflow | Moves a task |
+|----------|--------------|
+| 01 | `Ideas` → `Refining` → `Ready for approval`; back to `Refining` when Jacob comments on the spec; `Waiting for you` → `Approved` when Jacob has answered |
+| 02 | `Approved` → `Building`, when the runner is free and the dependencies are closed |
+| 03 | `Building` → `Your QA` (done and verified, n8n opens the PR), `Waiting for you` (the agent asks) or `Stuck` (the agent or the tests failed, or over 30 minutes) |
+| 04 | `Your QA` → `Done`, when Jacob has merged the PR; `Stuck` if the PR is closed without merge |
+
+Not in the diagram: Jacob can also send a task from `Your QA` back to `Approved` with a comment on the issue.
 
 An issue closed as *not planned* keeps its label, so a dropped task is not counted as done.
 

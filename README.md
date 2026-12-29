@@ -4,7 +4,7 @@ A small software factory, built as an individual exam project in *AI-agenter og 
 
 A GitHub issue goes in, and a reviewed pull request comes out. A local model writes the specification, a coding agent builds it, and a human approves the spec and merges the result.
 
-![How Smedjen works](docs/smedjen-flow.gif)
+![Sådan virker Smedjen: fra issue til merget pull request](docs/smedjen-flow.gif)
 
 ## The flow
 
