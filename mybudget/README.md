@@ -14,6 +14,8 @@ mybudget/
   package.json   only "type": "module"; no dependencies
 ```
 
+The page works on one month at a time. The month chosen in the month picker applies to Dashboard, Indtægter and Udgifter and is saved in LocalStorage (`js/month.js`), so a refresh keeps it.
+
 Budget logic lives in plain ES modules under `js/` that do not touch `document` or `localStorage` directly, so `node --test` can import them. Code that needs storage gets it as a parameter (anything with `getItem`/`setItem`), and tests pass a small in-memory object.
 
 ## Tests
