@@ -61,6 +61,12 @@ export function remainingBudget(budget, spending) {
   return (Math.round(budget * 100) - Math.round(spending * 100)) / 100;
 }
 
+// The month's savings for the dashboard (#146): income minus spending, in øre like
+// remainingBudget. Negative when more is spent than earned.
+export function monthSavings(income, spending) {
+  return (Math.round(income * 100) - Math.round(spending * 100)) / 100;
+}
+
 // Spending at or above this share of the budget counts as 'Tæt på budget' (#135).
 const NEAR_PERCENT = 90;
 
