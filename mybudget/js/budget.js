@@ -76,6 +76,16 @@ export function budgetStatus(budget, spending) {
   return STATUS_WITHIN;
 }
 
+// The share of the budget that is spent, as text for the dashboard (#141):
+// rounded to a whole percent, e.g. '25 %' or '125 %', and '–' when no budget is set.
+// Computed in whole øre so 1500 of 4000 is exactly 37.5 and rounds up to 38.
+export function budgetUsedPercent(budget, spending) {
+  if (budget === null || budget === undefined) return '–';
+  const budgetOre = Math.round(budget * 100);
+  const spendingOre = Math.round(spending * 100);
+  return `${Math.round((spendingOre * 100) / budgetOre)} %`;
+}
+
 // The four dashboard numbers and the status for one month ("YYYY-MM").
 // `remaining` is null when no budget is set.
 export function monthSummary({ incomes, expenses, budgets }, month) {

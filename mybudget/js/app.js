@@ -11,7 +11,7 @@ import {
   loadExpenses, addExpense, updateExpense, deleteExpense, monthTotal as expenseMonthTotal,
 } from './expenses.js';
 import {
-  loadBudgets, setBudget, monthSummary, STATUS_WITHIN, STATUS_NEAR, STATUS_OVER,
+  loadBudgets, setBudget, monthSummary, budgetUsedPercent, STATUS_WITHIN, STATUS_NEAR, STATUS_OVER,
 } from './budget.js';
 import { categoryChartData } from './category_chart.js';
 
@@ -45,6 +45,7 @@ function renderDashboard() {
   document.getElementById('dashboard-spending').textContent = money(summary.spending);
   document.getElementById('dashboard-budget').textContent = money(summary.budget);
   document.getElementById('dashboard-remaining').textContent = money(summary.remaining);
+  document.getElementById('dashboard-percent').textContent = budgetUsedPercent(summary.budget, summary.spending);
   const status = document.getElementById('dashboard-status');
   status.textContent = summary.status;
   status.classList.toggle('status-within', summary.status === STATUS_WITHIN);
