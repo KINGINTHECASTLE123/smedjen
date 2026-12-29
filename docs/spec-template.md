@@ -2,6 +2,10 @@
 
 **Schema v3 (10 Dec):** Ollama describes WHAT and WHY; the coding agent decides HOW. The AI step outputs JSON matching `factory/prompts/refine-schema.json`; Render spec in workflow 01 renders it as Markdown in the spec comment. The rendered comment is what you approve and what the agent receives. Earlier versions (v1 to v2) asked the model for test files, test names and exact function calls; see `docs/eval-log.md`, "Refinement v3".
 
+![Specifikation: fra løs idé til godkendt specifikation, og hvordan evalueringen ændrede designet](specifikation-da.png)
+
+_The diagram is in Danish, the same as in the report._
+
 ```markdown
 <!-- smedjen:spec rev={{rev}} depends={{depends_on}} size={{size}} kind=product -->
 ## Spec for #{{number}}: {{title}}
